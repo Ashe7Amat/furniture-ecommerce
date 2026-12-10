@@ -74,7 +74,11 @@ CREATE TABLE public.muebles (
   created_at timestamptz DEFAULT now(),
   estado varchar(20) DEFAULT 'disponible',
   categoria_id integer REFERENCES public.categorias(id) ON DELETE SET NULL,
-  referencia text UNIQUE
+  referencia text UNIQUE,
+  stock integer NOT NULL DEFAULT 1 CHECK (stock >= 0),
+  material text,
+  epoca text,
+  medidas text
 );
 
 -- ─── Cuentas ───────────────────────────────────────────────────────────────────────────────────────
@@ -263,6 +267,13 @@ CREATE TABLE public.mensajes_contacto (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Suscriptores a la newsletter del pie de página (solo acceso desde el servidor).
+CREATE TABLE public.newsletter_suscriptores (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Ajustes de la portada (fotos del hero y de las secciones, piezas destacadas): una sola fila, id = 1.
 CREATE TABLE public.ajustes_home (
   id integer PRIMARY KEY CHECK (id = 1),
@@ -378,6 +389,7 @@ ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reservas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mensajes_contacto ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.newsletter_suscriptores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ajustes_home ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Catálogo de muebles visible públicamente"
