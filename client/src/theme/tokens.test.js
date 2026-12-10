@@ -14,7 +14,7 @@ const archivos = (filtro, dir = SRC) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const ruta = join(dir, e.name);
     if (e.isDirectory()) return e.name === 'theme' ? [] : archivos(filtro, ruta);
-    return filtro(e.name) ? [`../${relative(SRC, ruta)}`] : [];
+    return filtro(e.name) ? [`../${relative(SRC, ruta).replace(/\\/g, '/')}`] : [];
   });
 // Todas las hojas de la web menos las del tema (tokens.css y los temas de ejemplo)
 const HOJAS = archivos((nombre) => nombre.endsWith('.css'));

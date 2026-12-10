@@ -741,10 +741,10 @@ const ProductDetail = () => {
               />
               <div className="pd-sticky-text">
                 <span className="pd-sticky-nombre font-display">{mueble.nombre}</span>
-                <span className="pd-sticky-meta">
-                  {textoPrecio(mueble)}
-                  {mueble.referencia ? ` · Ref. ${mueble.referencia}` : ''}
-                </span>
+                <div className="pd-sticky-meta">
+                  <span>{textoPrecio(mueble)}</span>
+                  {mueble.referencia && <span className="pd-sticky-ref">Ref. {mueble.referencia}</span>}
+                </div>
               </div>
             </div>
             <div className="pd-sticky-actions">
@@ -753,14 +753,23 @@ const ProductDetail = () => {
               ) : mueble.estado === 'alquilado' ? (
                 <button className="pd-sticky-btn" disabled>Alquilado</button>
               ) : !preguntar && !sinCompra && !noComprable ? (
-                <button
-                  type="button"
-                  className="pd-sticky-btn pd-sticky-btn-primary"
-                  disabled={cestaLlena}
-                  onClick={handleAddToCart}
-                >
-                  {cestaLlena ? 'Cesta llena' : 'Añadir a mi cesta'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="pd-sticky-btn pd-sticky-btn-primary"
+                    disabled={cestaLlena}
+                    onClick={handleAddToCart}
+                  >
+                    {cestaLlena ? 'Cesta llena' : 'Añadir a mi cesta'}
+                  </button>
+                  <button
+                    type="button"
+                    className="pd-sticky-btn"
+                    onClick={() => setModalContactoAbierto(true)}
+                  >
+                    Solicitar información
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"

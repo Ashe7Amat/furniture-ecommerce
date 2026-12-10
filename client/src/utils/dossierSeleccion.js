@@ -89,6 +89,6 @@ export const abrirDossierImprimible = (muebles = [], brand = BRAND) => {
     ventana.print?.();
     return 'impreso';
   }
-  descargarArchivo(new Blob([html], { type: 'text/html;charset=utf-8' }), 'seleccion-nave5.html');
+  descargarArchivo(new Blob([html], { type: 'text/html;charset=utf-8' }), `seleccion-${brand.idInterno || BRAND.idInterno}.html`);
   return 'descargado';
 };

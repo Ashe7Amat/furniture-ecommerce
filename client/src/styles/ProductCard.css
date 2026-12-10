@@ -61,8 +61,8 @@
   bottom: 12px;
   left: 12px;
   z-index: 10;
-  background: rgba(26, 21, 16, 0.72);
-  color: #FFFFFF;
+  background: rgba(var(--color-cta-rgb), 0.72);
+  color: var(--color-white);
   font-size: 0.7rem;
   font-weight: 500;
   padding: 4px 8px;
@@ -117,7 +117,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #4ade80;
+  background-color: var(--color-success);
   flex-shrink: 0;
 }
 

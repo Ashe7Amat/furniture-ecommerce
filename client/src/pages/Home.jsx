@@ -9,7 +9,6 @@ import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
 import { BRAND } from '../theme/brand.config';
 import '../styles/Home.css';
-import { BRAND } from '../theme/brand.config';
 
 // Fotos reales del almacén para el slider del hero (estilo banner rotativo tipo IKEA/Kave Home).
 // H42: cada foto en tres tamaños. El hero ocupa todo el ancho de la pantalla: en el móvil (la foto
@@ -319,7 +318,7 @@ export default function Home() {
                 <section className="home-steps-section" aria-labelledby="home-steps-title">
                     <div className="home-steps-head">
                         <span className="home-steps-eyebrow">De nuestro almacén a tu proyecto</span>
-                        <h2 id="home-steps-title" className="home-section-title">Cómo funciona Nave 5</h2>
+                        <h2 id="home-steps-title" className="home-section-title">{`Cómo funciona ${BRAND.nombreCorto}`}</h2>
                     </div>
                     <div className="home-steps-grid">
                         <article className="home-step-card">
@@ -330,7 +329,7 @@ export default function Home() {
                         <article className="home-step-card">
                             <span className="home-step-num">02</span>
                             <h3>Visita el almacén o reserva</h3>
-                            <p>Ven a ver las piezas bajo cita previa en Barcelona o consulta fechas de alquiler directamente.</p>
+                            <p>{`Ven a ver las piezas bajo cita previa en ${BRAND.contacto.ciudad} o consulta fechas de alquiler directamente.`}</p>
                         </article>
                         <article className="home-step-card">
                             <span className="home-step-num">03</span>

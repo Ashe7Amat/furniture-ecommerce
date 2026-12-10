@@ -72,5 +72,4 @@ describe('descripcionParaMeta', () => {
     expect(descripcionParaMeta({})).toBe(esperado);
     expect(descripcionParaMeta()).toBe(esperado);
   });
-  });
 });

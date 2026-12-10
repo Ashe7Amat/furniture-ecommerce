@@ -262,7 +262,7 @@ describe('ProductDetail — "Cantidad" y "Modalidad" como títulos de grupo (H53
 
     expect(screen.getByRole('group', { name: 'Cantidad' })).toBeInTheDocument();
     const modalidad = screen.getByRole('group', { name: 'Modalidad' });
-    const comprar = within(modalidad).getByRole('button', { name: /Comprar pieza/ });
+    const comprar = within(modalidad).getByRole('button', { name: /Comprar/ });
     const alquilar = within(modalidad).getByRole('button', { name: /Alquilar por días/ });
     expect(comprar).toHaveAttribute('aria-pressed', 'true');
     expect(alquilar).toHaveAttribute('aria-pressed', 'false');

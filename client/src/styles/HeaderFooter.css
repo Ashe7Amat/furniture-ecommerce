@@ -746,10 +746,10 @@
   font-size: 0.85rem;
 }
 .newsletter-feedback--success {
-  color: var(--color-success, #2f6f44);
+  color: var(--color-success);
 }
 .newsletter-feedback--error {
-  color: var(--color-danger, #b83232);
+  color: var(--color-danger);
 }
 .sr-only {
   position: absolute;

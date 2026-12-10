@@ -380,7 +380,7 @@
 
 .pd-stock-hint {
   font-size: 0.82rem;
-  color: var(--secondary-color);
+  color: var(--color-secondary);
 }
 
 .pd-quantity-selector {
@@ -658,8 +658,16 @@
   text-overflow: ellipsis;
 }
 
-.pd-sticky-ref,
 .pd-sticky-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  color: var(--color-secondary);
+}
+
+.pd-sticky-ref {
   font-size: 0.78rem;
   font-family: var(--font-mono);
   color: var(--color-secondary);
@@ -677,9 +685,9 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(26, 21, 16, 0.72);
-  color: #FFFFFF;
+  border: 1px solid rgba(var(--color-white-rgb), 0.25);
+  background: rgba(var(--color-cta-rgb), 0.72);
+  color: var(--color-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -690,7 +698,7 @@
 
 .pd-zoom-btn:hover {
   transform: scale(1.06);
-  background: rgba(26, 21, 16, 0.9);
+  background: rgba(var(--color-cta-rgb), 0.9);
 }
 
 .pd-share-row {
@@ -705,10 +713,10 @@
   align-items: center;
   justify-content: center;
   padding: 9px 14px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   background: transparent;
-  color: var(--primary-color);
+  color: var(--color-primary);
   font-size: 0.84rem;
   font-weight: 500;
   text-decoration: none;
@@ -717,21 +725,21 @@
 }
 
 .pd-share-btn:hover {
-  border-color: var(--accent-color);
-  background: var(--surface-alt);
+  border-color: var(--color-accent);
+  background: var(--color-surface-alt);
 }
 
 .pd-related-section {
   max-width: 1360px;
   margin: 64px auto 20px;
   padding-top: 36px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 
 .pd-related-title {
   font-size: 1.75rem;
   font-weight: 500;
-  color: var(--primary-color);
+  color: var(--color-primary);
   margin: 0 0 24px;
 }
 
@@ -754,6 +762,9 @@
 }
 
 .pd-sticky-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
 }
 
