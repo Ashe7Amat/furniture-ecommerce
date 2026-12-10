@@ -6,6 +6,7 @@ import { RUTA_ALQUILER } from '../utils/preguntarPorPieza';
 import ProductCard from '../components/ProductCard';
 import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
+import { BRAND } from '../theme/brand.config';
 import '../styles/Home.css';
 
 // Fotos reales del almacén para el slider del hero (estilo banner rotativo tipo IKEA/Kave Home).
@@ -93,22 +94,22 @@ export default function Home() {
     const jsonLdLocalBusiness = {
         '@context': 'https://schema.org',
         '@type': 'LocalBusiness',
-        '@id': 'https://www.nave5barcelona.com/#localbusiness',
-        'name': 'Nave 5 Barcelona',
-        'image': 'https://www.nave5barcelona.com/og-image.png',
-        'url': 'https://www.nave5barcelona.com',
-        'telephone': '+34 930 00 00 00',
+        '@id': `${BRAND.web}/#localbusiness`,
+        'name': BRAND.nombre,
+        'image': `${BRAND.web}/og-image.png`,
+        'url': BRAND.web,
+        ...(BRAND.contacto.telefono ? { 'telephone': BRAND.contacto.telefono } : {}),
         'address': {
             '@type': 'PostalAddress',
-            'streetAddress': 'Carrer del Plom, 32-34, interior',
-            'addressLocality': 'Barcelona',
-            'postalCode': '08038',
-            'addressCountry': 'ES'
+            'streetAddress': BRAND.contacto.direccion,
+            'addressLocality': BRAND.contacto.ciudad,
+            'postalCode': BRAND.contacto.codigoPostal,
+            'addressCountry': BRAND.contacto.pais
         },
-        'openingHours': 'Mo-Fr 10:00-19:00',
+        'openingHours': BRAND.contacto.horario,
         'sameAs': [
-            'https://www.instagram.com/nave5bcn'
-        ]
+            BRAND.redes.instagram
+        ].filter(Boolean)
     };
 
     return (

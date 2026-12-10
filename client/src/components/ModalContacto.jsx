@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { enviarContacto } from '../services/api';
+import { trackEvent } from '../utils/analytics';
 import useDialogoModal from '../utils/useDialogoModal';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import '../styles/ModalContacto.css';
@@ -56,6 +57,10 @@ const ModalContacto = ({ mueble, onClose }) => {
     }
 
     setStatus('sent');
+    trackEvent('solicitar_informacion', {
+      item_id: mueble?.id || null,
+      referencia: mueble?.referencia || null
+    });
   };
 
   const imagen = mueble?.imagenes?.[0] || PLACEHOLDER_IMG;

@@ -9,6 +9,7 @@ import { AuthContext } from '../context/AuthContext';
 import { formatPrice, textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza, TEXTO_PREGUNTAR } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG, obtenerVariantesWebp } from '../utils/images';
+import { trackEvent } from '../utils/analytics';
 import '../styles/ProductDetail.css';
 import ReferenciaProducto from '../components/ReferenciaProducto';
 import ModalContacto from '../components/ModalContacto';
@@ -59,6 +60,11 @@ const ProductDetail = () => {
             ? data.imagenes[0] 
             : PLACEHOLDER_IMG);
           setModalidad(data.precio_venta ? 'compra' : 'alquiler');
+          trackEvent('view_item', {
+            item_id: data.id,
+            item_name: data.nombre,
+            item_category: data.categoria || ''
+          });
         }
       } catch (error) {
         console.error(error);
@@ -248,19 +254,6 @@ const ProductDetail = () => {
     precio_dia_centimos: datosDisp.precio_dia_centimos ?? (mueble.precio_alquiler_dia ? Math.round(Number(mueble.precio_alquiler_dia) * 100) : null)
   } : null;
 
-  if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
-    console.log('[ProductDetail Reservas]', {
-      conReservas,
-      muebleId: mueble.id,
-      referencia: mueble.referencia,
-      precioAlquilerDia: mueble.precio_alquiler_dia,
-      estado: mueble.estado,
-      disponibilidad,
-      datosDisp,
-      conCalendario
-    });
-  }
-
   const bloqueadaPorReservas =
     datosDisp?.comprable === false && datosDisp.motivo_no_comprable === 'reservas_activas';
   const noComprable = datosDisp?.comprable === false;
@@ -402,7 +395,7 @@ const ProductDetail = () => {
           <nav className="pd-breadcrumbs" aria-label="Migas de pan">
             <Link to="/" className="pd-breadcrumb-link">Inicio</Link>
             <span className="pd-breadcrumb-sep">/</span>
-            <Link to="/#catalogo" className="pd-breadcrumb-link">Catálogo</Link>
+            <Link to="/catalogo" className="pd-breadcrumb-link">Catálogo</Link>
             <span className="pd-breadcrumb-sep">/</span>
             <span className="pd-breadcrumb-current">{mueble.categoria || 'Selected Collection'}</span>
           </nav>

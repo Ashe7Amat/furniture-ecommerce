@@ -10,6 +10,13 @@
   top: 0;
   z-index: 100;
   gap: 20px;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.kave-header.is-scrolled {
+  background-color: color-mix(in srgb, var(--bg-color) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
 }
 .header-left {
   display: flex;
@@ -42,7 +49,9 @@
 
 /* Nav */
 .header-center {
+  flex: 1;
   display: flex;
+  justify-content: center;
   gap: 30px;
 }
 .nav-link {
@@ -717,10 +726,15 @@
 }
 .payment-icons {
   display: flex;
-  gap: 15px;
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 1px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.payment-badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bg-color);
+  opacity: 0.9;
 }
 
 /* Legacy fadeIn kept for user dropdown */

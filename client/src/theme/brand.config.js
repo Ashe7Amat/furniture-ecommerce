@@ -19,15 +19,16 @@ export const BRAND = {
 
   // Datos de contacto y fiscales
   contacto: {
-    email: 'info@nave5barcelona.com',
-    telefono: '+34 930 00 00 00',
+    email: 'hola@nave5barcelona.com',
+    telefono: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CONTACTO_TELEFONO) || '',
+    whatsapp: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_WHATSAPP_TELEFONO) || '',
     direccion: 'Carrer del Plom, 32-34, interior',
     ciudad: 'Barcelona',
     codigoPostal: '08038',
     pais: 'ES',
     horario: 'Mo-Fr 10:00-19:00',
     razonSocial: 'Nave 5 Barcelona S.L.',
-    cif: 'B-00000000'
+    cif: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_EMPRESA_CIF) || ''
   },
 
   // Presencia online

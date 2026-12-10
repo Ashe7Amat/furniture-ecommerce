@@ -51,7 +51,17 @@
   margin-top: 20px;
 }
 
-.catalog-header h1 {
+.catalog-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--secondary-color);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.catalog-header h1,
+.catalog-title {
   font-family: var(--font-display);
   font-size: 3.5rem;
   color: var(--primary-color);

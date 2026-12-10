@@ -35,3 +35,10 @@ export const initAnalytics = () => {
   script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
   document.head.appendChild(script);
 };
+
+// Envía eventos de negocio a GA4 solo si gtag ya está inicializado (consentimiento aceptado).
+export const trackEvent = (eventName, params = {}) => {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', eventName, params);
+  }
+};

@@ -3,6 +3,7 @@ import { useState, useContext, useEffect, useRef } from 'react';
 import { CartContext, lineaSinPrecio, SIN_PRECIO_EN_CESTA } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
 import { crearSesionPago } from '../services/api';
+import { trackEvent } from '../utils/analytics';
 import useDialogoModal from '../utils/useDialogoModal';
 import '../styles/CheckoutModal.css';
 
@@ -143,6 +144,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
     }
 
     setPaymentStatus('redirecting');
+    trackEvent('begin_checkout', { value: cartTotal, items_count: cartItems.length });
 
     const itemsToSend = cartItems.map(item => ({
       productId: item.productId,

@@ -249,6 +249,7 @@ describe('crear-sesion-pago: rechazos con un mensaje claro y sin llegar a Stripe
 
     assert.equal(res.status, 200);
     assert.equal(consultasMuebles, 1);
+    assert.equal(crearSesionDeStripe.mock.calls[0].arguments[0].allow_promotion_codes, true);
     const lineas = crearSesionDeStripe.mock.calls[0].arguments[0].line_items;
     assert.deepEqual(
       lineas.map((l) => l.price_data.product_data.name),

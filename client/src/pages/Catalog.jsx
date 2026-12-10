@@ -199,10 +199,10 @@ export default function Catalog() {
       />
       {/* CABECERA EDITORIAL (TU DISEÑO ORIGINAL) */}
       <header className="catalog-header">
-        <span style={{ fontSize: '11px', letterSpacing: '2px', color: 'var(--secondary-color)', textTransform: 'uppercase' }}>
+        <span className="catalog-eyebrow">
           {showFavorites ? 'Tu Selección' : (categoriaUrl ? 'Colección Seleccionada' : 'Catálogo')}
         </span>
-        <h1 style={{ textTransform: 'capitalize' }}>
+        <h1 className="catalog-title">
           {showFavorites ? 'Tus Favoritos' : (categoriaUrl || 'Colección Completa')}
         </h1>
         <p>

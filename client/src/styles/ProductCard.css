@@ -81,6 +81,16 @@
   background: rgba(26, 21, 16, 0.7);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.2);
+  gap: 6px;
+}
+
+.product-badge--available::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #4ade80;
+  flex-shrink: 0;
 }
 
 .product-badge--sold {

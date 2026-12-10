@@ -748,7 +748,7 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
 
     const breadcrumbs = screen.getByRole('navigation', { name: 'Migas de pan' });
     expect(within(breadcrumbs).getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
-    expect(within(breadcrumbs).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/#catalogo');
+    expect(within(breadcrumbs).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/catalogo');
     expect(within(breadcrumbs).getByText('Iluminación y lámparas')).toBeInTheDocument();
   });
 

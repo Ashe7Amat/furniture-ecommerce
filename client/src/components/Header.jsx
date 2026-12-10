@@ -32,6 +32,7 @@ const Header = () => {
   // Megamenu state
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProductsMenuOpen, setIsProductsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   // Tema (claro/oscuro)
   const [isDarkTheme, setIsDarkTheme] = useState(() => {
@@ -53,6 +54,13 @@ const Header = () => {
     if (saved === 'dark' || saved === 'light') {
       document.documentElement.setAttribute('data-theme', saved);
     }
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const toggleTheme = () => {
@@ -154,13 +162,24 @@ const Header = () => {
 
   return (
     <>
-      <header className="kave-header">
+      <header className={`kave-header${isScrolled ? ' is-scrolled' : ''}`}>
         <div className="header-left">
-          <button className="hamburger-btn icon-btn" onClick={() => setIsMenuOpen(true)} aria-label="Abrir el menú" aria-expanded={isMenuOpen}>☰</button>
+          <button
+            className="hamburger-btn icon-btn"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Abrir el menú"
+            aria-expanded={isMenuOpen}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="header-icon-svg" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <Link to="/" className="logo" aria-label="Nave 5, ir al inicio"><Logo className="logo-svg" /></Link>
         </div>
         
-        <div className="header-center" style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+        <div className="header-center">
           <button type="button" className="header-search-bar" onClick={openSearch}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--secondary-color)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: '16px' }} aria-hidden="true">
               <circle cx="11" cy="11" r="8" />

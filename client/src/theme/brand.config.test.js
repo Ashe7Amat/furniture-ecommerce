@@ -11,12 +11,13 @@ describe('brand.config.js', () => {
     expect(BRAND.locale).toBe('es-ES');
     expect(BRAND.modulos).toEqual({ ecommerce: true, bookings: true });
     expect(BRAND.contacto.email).toContain('@');
-    expect(BRAND.contacto.telefono).toBeTruthy();
+    expect(typeof BRAND.contacto.telefono).toBe('string');
+    expect(typeof BRAND.contacto.whatsapp).toBe('string');
   });
 
   it('brand.get resuelve rutas anidadas y proporciona valor por defecto', () => {
     expect(brand.get('prefijoSku')).toBe('NAV');
-    expect(brand.get('contacto.email')).toBe('info@nave5barcelona.com');
+    expect(brand.get('contacto.email')).toBe('hola@nave5barcelona.com');
     expect(brand.get('modulos.bookings')).toBe(true);
     expect(brand.get('inexistente', 'defecto')).toBe('defecto');
     expect(brand.get()).toEqual(BRAND);

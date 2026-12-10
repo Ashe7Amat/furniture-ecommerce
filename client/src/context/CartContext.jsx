@@ -2,6 +2,7 @@ import { createContext, useState, useEffect, useContext } from 'react';
 import { AuthContext } from './AuthContext';
 import { ToastContext } from './ToastContext';
 import { PLACEHOLDER_IMG } from '../utils/images';
+import { trackEvent } from '../utils/analytics';
 import { getMuebleById } from '../services/api';
 
 export const CartContext = createContext();
@@ -73,6 +74,7 @@ export const CartProvider = ({ children }) => {
       cantidad: 1
     };
     setCartItems(prev => (estaEnLaCesta(prev) || prev.length >= MAX_PIEZAS_CESTA ? prev : [...prev, newItem]));
+    trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
     showToast('Producto añadido a la cesta.', 'success');
     setIsCartOpen(true);
   };

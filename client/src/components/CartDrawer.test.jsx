@@ -123,27 +123,11 @@ describe('CartDrawer — con productos', () => {
   });
 });
 
-describe('CartDrawer — cupón de descuento', () => {
-  it('un código válido aplica el 10% de descuento y muestra el precio original tachado', async () => {
-    const user = userEvent.setup();
-    const { showToast } = renderDrawer({ cartItems: [itemBase()], cartTotal: 100 });
+describe('CartDrawer — códigos promocionales en Stripe', () => {
+  it('informa de que los códigos promocionales se aplican en la pasarela segura', () => {
+    renderDrawer({ cartItems: [itemBase()], cartTotal: 100 });
 
-    await user.type(screen.getByPlaceholderText('Código de descuento'), 'bienvenida10');
-    await user.click(screen.getByText('Aplicar'));
-
-    expect(showToast).toHaveBeenCalledWith('Cupón del 10% aplicado con éxito', 'success');
-    expect(screen.getByText('100.00 €')).toBeInTheDocument();
-    expect(screen.getByText('90.00 €')).toBeInTheDocument();
-  });
-
-  it('un código inválido no aplica descuento y avisa con un toast de error', async () => {
-    const user = userEvent.setup();
-    const { showToast } = renderDrawer({ cartItems: [itemBase()], cartTotal: 100 });
-
-    await user.type(screen.getByPlaceholderText('Código de descuento'), 'CUALQUIERA');
-    await user.click(screen.getByText('Aplicar'));
-
-    expect(showToast).toHaveBeenCalledWith('Cupón inválido', 'error');
+    expect(screen.getByText(/código promocional/i)).toBeInTheDocument();
     expect(screen.getByText('100.00 €')).toBeInTheDocument();
   });
 });
