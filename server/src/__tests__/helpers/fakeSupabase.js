@@ -171,6 +171,7 @@ const crearFakeSupabase = ({
   clientes = [],
   refresh_tokens = [],
   mensajes_contacto = [],
+  newsletter_suscriptores = [],
   verificaciones_email = [],
   password_resets = [],
   audit_log = [],
@@ -186,6 +187,7 @@ const crearFakeSupabase = ({
     clientes: clientes.map((fila) => ({ ...fila })),
     refresh_tokens: refresh_tokens.map((fila) => ({ ...fila })),
     mensajes_contacto: mensajes_contacto.map((fila) => ({ ...fila })),
+    newsletter_suscriptores: newsletter_suscriptores.map((fila) => ({ ...fila })),
     verificaciones_email: verificaciones_email.map((fila) => ({ ...fila })),
     password_resets: password_resets.map((fila) => ({ ...fila })),
     audit_log: audit_log.map((fila) => ({ ...fila })),
@@ -313,12 +315,16 @@ const crearFakeSupabase = ({
 
       for (const [i, fila] of nuevasFilas.entries()) {
         const duplicaId = filas.some((f) => f.id === fila.id);
+        const duplicaEmailNewsletter =
+          nombre === 'newsletter_suscriptores' &&
+          fila.email &&
+          filas.some((f) => f.email === fila.email);
         const duplicaSesion =
           nombre === 'pedidos' &&
           indiceUnicoStripe &&
           fila.stripe_session_id &&
           filas.some((f) => f.stripe_session_id === fila.stripe_session_id);
-        if (duplicaId || duplicaSesion) {
+        if (duplicaId || duplicaEmailNewsletter || duplicaSesion) {
           return rechazarEscritura({
             code: '23505',
             message: 'duplicate key value violates unique constraint'

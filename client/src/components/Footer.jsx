@@ -1,22 +1,81 @@
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { suscribirNewsletter } from '../services/api';
+import { trackEvent } from '../utils/analytics';
 import EnlaceComoLlegar from './EnlaceComoLlegar';
 import '../styles/HeaderFooter.css';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const Footer = () => {
   const { user } = useContext(AuthContext);
-  
+  const [email, setEmail] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [estado, setEstado] = useState({ tipo: 'idle', texto: '' });
+
+  const handleNewsletterSubmit = async (e) => {
+    e.preventDefault();
+    const limpio = email.trim();
+    if (!EMAIL_REGEX.test(limpio)) {
+      setEstado({ tipo: 'error', texto: 'Introduce un correo electrónico válido.' });
+      return;
+    }
+
+    setEstado({ tipo: 'sending', texto: '' });
+    const res = await suscribirNewsletter(limpio, honeypot);
+    if (res?.error) {
+      setEstado({ tipo: 'error', texto: res.error });
+      return;
+    }
+
+    setEmail('');
+    setHoneypot('');
+    setEstado({
+      tipo: 'success',
+      texto: res?.message || '¡Gracias por suscribirte!'
+    });
+    trackEvent('newsletter_signup');
+  };
+
   return (
     <footer className="kave-footer">
       <div className="footer-top">
         <div className="footer-newsletter">
           <h2>Únete a nuestra newsletter</h2>
           <p>Y recibe nuestras novedades y tendencias de diseño.</p>
-          <div className="newsletter-form">
-            <input type="email" placeholder="Tu email" />
-            <button>Suscribirme</button>
-          </div>
+          <form className="newsletter-form" onSubmit={handleNewsletterSubmit} noValidate>
+            <input
+              type="text"
+              name="web"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              autoComplete="off"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="newsletter-honeypot"
+            />
+            <input
+              type="email"
+              placeholder="Tu email"
+              aria-label="Correo electrónico para la newsletter"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={estado.tipo === 'sending'}
+              required
+            />
+            <button type="submit" disabled={estado.tipo === 'sending'}>
+              {estado.tipo === 'sending' ? 'Enviando...' : 'Suscribirme'}
+            </button>
+          </form>
+          {estado.texto && (
+            <p
+              className={`newsletter-feedback newsletter-feedback--${estado.tipo}`}
+              role={estado.tipo === 'error' ? 'alert' : 'status'}
+            >
+              {estado.texto}
+            </p>
+          )}
 
           {/* DIRECCIÓN FÍSICA */}
           <div className="footer-address">

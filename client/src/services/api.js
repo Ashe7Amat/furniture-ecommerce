@@ -805,4 +805,21 @@ export const subirImagenHero = async (file) => {
   }
 };
 
+export const suscribirNewsletter = async (email, web = '') => {
+  try {
+    const response = await fetch(`${API_URL}/newsletter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, ...(web ? { web } : {}) })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { error: data.error || 'No se pudo completar la suscripción.' };
+    }
+    return data;
+  } catch {
+    return { error: 'Error de conexión con el servidor.' };
+  }
+};
+
 

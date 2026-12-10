@@ -690,6 +690,28 @@
   text-transform: uppercase;
   font-size: 0.8rem;
 }
+.newsletter-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.newsletter-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.newsletter-feedback {
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+.newsletter-feedback--success {
+  color: var(--color-success, #2f6f44);
+}
+.newsletter-feedback--error {
+  color: var(--color-danger, #b83232);
+}
 .footer-links {
   display: flex;
   justify-content: space-between;

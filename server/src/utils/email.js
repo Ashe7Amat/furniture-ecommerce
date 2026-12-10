@@ -413,6 +413,56 @@ const construirHtmlBienvenida = (nombreCliente) => `
   </div>
 `;
 
+const construirHtmlNewsletter = () => `
+  <div style="font-family: Helvetica, Arial, sans-serif; color: #3E322A; max-width: 600px; margin: 0 auto; background-color: #FCFAF8; border: 1px solid #E2DCD0; border-radius: 6px; overflow: hidden;">
+    <div style="background-color: #3E322A; padding: 36px 30px; text-align: center;">
+      <h1 style="color: #FCFAF8; font-size: 1.5rem; font-weight: 300; text-transform: uppercase; letter-spacing: 3px; margin: 0 0 10px 0;">Nave 5 Barcelona</h1>
+      <p style="color: #B38A70; font-size: 0.85rem; margin: 0; letter-spacing: 1px; font-style: italic;">Almacén de ideas · Newsletter</p>
+    </div>
+    <div style="padding: 40px 30px; line-height: 1.6;">
+      <h2 style="font-size: 1.25rem; font-weight: 400; margin-top: 0; color: #3E322A;">¡Gracias por unirte a Nave 5 Barcelona!</h2>
+      <p style="font-size: 0.95rem; color: #857468; margin-bottom: 20px;">
+        A partir de ahora recibirás novedades de nuestro catálogo, piezas recién restauradas en taller y selecciones de temporada.
+      </p>
+      <div style="text-align: center; margin: 35px 0 15px 0;">
+        <a href="https://www.nave5barcelona.com/catalogo" style="background-color: #B38A70; color: #FCFAF8; text-decoration: none; padding: 14px 28px; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 500; border-radius: 4px; display: inline-block;">Explorar catálogo</a>
+      </div>
+    </div>
+    <div style="background-color: #F5F2EC; border-top: 1px solid #E2DCD0; padding: 24px 30px; text-align: center; font-size: 0.8rem; color: #857468;">
+      <p style="margin: 4px 0;"><strong>Nave 5 Barcelona | Almacén de ideas</strong></p>
+      <p style="margin: 4px 0;">Carrer del Plom, 32-34, interior, 08038 Barcelona</p>
+    </div>
+  </div>
+`;
+
+// Envía correo de confirmación al suscribirse a la newsletter; nunca lanza para no bloquear el alta.
+const enviarBienvenidaNewsletter = async ({ email }) => {
+  try {
+    if (!resend) {
+      registrarSimulacion('newsletter', () =>
+        console.log(`Suscripción a newsletter registrada para ${email}`)
+      );
+      return;
+    }
+
+    const { data, error } = await resend.emails.send({
+      from: REMITENTE,
+      to: email,
+      subject: '¡Bienvenido/a a la newsletter de Nave 5 Barcelona!',
+      html: construirHtmlNewsletter()
+    });
+
+    if (error) {
+      console.error('Error al enviar email de newsletter (Resend):', error);
+      return;
+    }
+
+    console.log('Correo de newsletter enviado. ID Resend:', data?.id);
+  } catch (error) {
+    console.error('Error al enviar email de newsletter (Resend):', error.message || error);
+  }
+};
+
 // Envía el correo de bienvenida a una cuenta recién registrada. Antes esta web usaba
 // Nodemailer con un SMTP de prueba (Ethereal) solo para este correo, mientras que las
 // notificaciones de venta ya usaban Resend -- dos proveedores de email distintos para
@@ -847,7 +897,7 @@ const enviarEmailRecuperacion = async (destinatario, urlOpciones) => {
 };
 
 module.exports = {
-  enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarMensajeContacto, enviarAlertaAdmin,
+  enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarBienvenidaNewsletter, enviarMensajeContacto, enviarAlertaAdmin,
   enviarConfirmarRegistro, enviarCuentaActivada, enviarConfirmarCambioEmail, enviarAvisoCambioEmail,
   enviarCuentaProtegida, ocultarEmail, enviarConfirmacionReserva, enviarConflictoReserva,
   enviarEmailRecuperacion

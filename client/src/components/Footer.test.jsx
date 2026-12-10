@@ -5,6 +5,11 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Footer from './Footer';
 import ProtectedRoute from './ProtectedRoute';
 import { AuthContext } from '../context/AuthContext';
+import { suscribirNewsletter } from '../services/api';
+
+vi.mock('../services/api', () => ({
+  suscribirNewsletter: vi.fn()
+}));
 
 const pintar = (user = null) =>
   render(
@@ -86,5 +91,41 @@ describe('Footer', () => {
   it('un usuario sin rol (p. ej. datos guardados de una versión antigua) tampoco lo ve', () => {
     pintar({ nombre: 'Ana' });
     expect(screen.queryByRole('link', { name: 'Panel Admin' })).not.toBeInTheDocument();
+  });
+
+  it('newsletter: valida el formato de email antes de enviar', async () => {
+    const user = userEvent.setup();
+    pintar();
+
+    await user.type(screen.getByLabelText('Correo electrónico para la newsletter'), 'invalido');
+    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/correo electrónico válido/i);
+    expect(suscribirNewsletter).not.toHaveBeenCalled();
+  });
+
+  it('newsletter: envía el correo, limpia el campo y muestra confirmación', async () => {
+    const user = userEvent.setup();
+    suscribirNewsletter.mockResolvedValue({ success: true, message: '¡Gracias por suscribirte! Revisa tu correo.' });
+    pintar();
+
+    const input = screen.getByLabelText('Correo electrónico para la newsletter');
+    await user.type(input, 'ana@ejemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
+
+    expect(suscribirNewsletter).toHaveBeenCalledWith('ana@ejemplo.com', '');
+    expect(await screen.findByRole('status')).toHaveTextContent(/Gracias por suscribirte/i);
+    expect(input).toHaveValue('');
+  });
+
+  it('newsletter: muestra error cuando la API responde con fallo', async () => {
+    const user = userEvent.setup();
+    suscribirNewsletter.mockResolvedValue({ error: 'No se pudo completar la suscripción.' });
+    pintar();
+
+    await user.type(screen.getByLabelText('Correo electrónico para la newsletter'), 'ana@ejemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No se pudo completar la suscripción/i);
   });
 });
