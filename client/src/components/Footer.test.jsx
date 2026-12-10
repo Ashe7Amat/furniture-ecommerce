@@ -6,6 +6,7 @@ import Footer from './Footer';
 import ProtectedRoute from './ProtectedRoute';
 import { AuthContext } from '../context/AuthContext';
 import { suscribirNewsletter } from '../services/api';
+import { BRAND } from '../theme/brand.config';
 
 vi.mock('../services/api', () => ({
   suscribirNewsletter: vi.fn()
@@ -32,10 +33,27 @@ describe('Footer', () => {
     expect(enlace('Contacto')).toHaveAttribute('href', '/contacto');
   });
 
+  it('solo anuncia los medios de pago que funcionan: tarjeta, sin PayPal ni Apple Pay', () => {
+    const { container } = pintar();
+    const medios = container.querySelector('.payment-icons');
+    expect(medios).toHaveTextContent('Visa');
+    expect(medios).toHaveTextContent('Mastercard');
+    expect(medios).not.toHaveTextContent('PayPal');
+    expect(medios).not.toHaveTextContent('Apple Pay');
+  });
+
+  it('muestra la dirección y la newsletter funcional con enlace a privacidad', () => {
+    pintar();
+    expect(screen.getByRole('button', { name: 'Suscribirme' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Tu email')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', '/privacidad');
+    expect(screen.getByText(BRAND.contacto.direccion, { exact: false })).toBeInTheDocument();
+  });
+
   it('Instagram se abre en otra pestaña, sin darle acceso a esta (noopener)', () => {
     pintar();
-    const instagram = enlace('Instagram @nave5bcn');
-    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/nave5bcn');
+    const instagram = enlace(`Instagram @${BRAND.redes.instagramUsuario}`);
+    expect(instagram).toHaveAttribute('href', BRAND.redes.instagram);
     expect(instagram).toHaveAttribute('target', '_blank');
     expect(instagram).toHaveAttribute('rel', 'noopener noreferrer');
   });

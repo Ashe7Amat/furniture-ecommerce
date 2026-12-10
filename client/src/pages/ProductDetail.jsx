@@ -2,6 +2,7 @@ import { useEffect, useState, useContext, lazy, Suspense, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { descripcionParaMeta } from '../utils/descripcionMeta';
+import { productoJsonLd, migasJsonLd } from '../utils/datosEstructurados';
 import { getMuebleById, getMuebles, getDisponibilidad } from '../services/api';
 import { CartContext, CESTA_LLENA } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
@@ -19,6 +20,7 @@ import ProductCard from '../components/ProductCard';
 import ImageLightbox from '../components/ImageLightbox';
 import { reservasActivas, sumarDias, fechaSinDia } from '../utils/reservas';
 import { extraerMedidas } from '../utils/medidas';
+import { BRAND } from '../theme/brand.config';
 
 // Reservas por fechas (docs/reservas-diseno.md, 6.2): el calendario y el paso de confirmación solo se
 // descargan si el interruptor está encendido y la pieza se puede alquilar.
@@ -175,55 +177,11 @@ const ProductDetail = () => {
     };
   }, [stickyVisible]);
 
-  const jsonLdFicha = mueble ? {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Product',
-        'name': mueble.nombre,
-        'image': (mueble.imagenes && mueble.imagenes.length > 0) ? mueble.imagenes : ['https://www.nave5barcelona.com/og-image.png'],
-        'description': descripcionParaMeta(mueble),
-        'itemCondition': 'https://schema.org/UsedCondition',
-        'offers': {
-          '@type': 'Offer',
-          'price': mueble.precio_venta || (mueble.precio_alquiler_dia ? mueble.precio_alquiler_dia : 0),
-          'priceCurrency': 'EUR',
-          'availability': mueble.estado === 'disponible' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          'url': `https://www.nave5barcelona.com/mueble/${mueble.id}`,
-          'itemCondition': 'https://schema.org/UsedCondition'
-        }
-      },
-      {
-        '@type': 'BreadcrumbList',
-        'itemListElement': [
-          {
-            '@type': 'ListItem',
-            'position': 1,
-            'name': 'Inicio',
-            'item': 'https://www.nave5barcelona.com/'
-          },
-          {
-            '@type': 'ListItem',
-            'position': 2,
-            'name': 'Catálogo',
-            'item': 'https://www.nave5barcelona.com/catalogo'
-          },
-          ...(mueble.categoria ? [{
-            '@type': 'ListItem',
-            'position': 3,
-            'name': mueble.categoria,
-            'item': `https://www.nave5barcelona.com/catalogo?categoria=${encodeURIComponent(mueble.categoria)}`
-          }] : []),
-          {
-            '@type': 'ListItem',
-            'position': mueble.categoria ? 4 : 3,
-            'name': mueble.nombre,
-            'item': `https://www.nave5barcelona.com/mueble/${mueble.id}`
-          }
-        ]
-      }
-    ]
-  } : null;
+  // Datos estructurados de la ficha (SEO del catálogo, 28 oct 2026): sin oferta mientras los precios
+  // estén ocultos. Antes iba una oferta con precio 0, que Google tomaba como «gratis».
+  const jsonLdFicha = mueble
+    ? { '@context': 'https://schema.org', '@graph': [productoJsonLd(mueble), migasJsonLd(mueble)] }
+    : null;
 
   useDocumentMeta({
     title: mueble?.nombre,
@@ -442,7 +400,7 @@ const ProductDetail = () => {
                         />
                         <img
                           src={img}
-                          alt={`Miniatura ${index + 1}`}
+                          alt={`${mueble.nombre}, foto ${index + 1} de ${mueble.imagenes.length}`}
                           className="pd-thumbnail-img"
                           width="80"
                           height="80"
@@ -455,7 +413,7 @@ const ProductDetail = () => {
                     ) : (
                       <img
                         src={img}
-                        alt={`Miniatura ${index + 1}`}
+                        alt={`${mueble.nombre}, foto ${index + 1} de ${mueble.imagenes.length}`}
                         className="pd-thumbnail-img"
                         width="80"
                         height="80"
@@ -479,8 +437,17 @@ const ProductDetail = () => {
             <Link to="/" className="pd-breadcrumb-link">Inicio</Link>
             <span className="pd-breadcrumb-sep">/</span>
             <Link to="/catalogo" className="pd-breadcrumb-link">Catálogo</Link>
-            <span className="pd-breadcrumb-sep">/</span>
-            <span className="pd-breadcrumb-current">{mueble.categoria || 'Selected Collection'}</span>
+            {mueble.categoria && (
+              <>
+                <span className="pd-breadcrumb-sep">/</span>
+                <Link
+                  to={`/catalogo?categoria=${encodeURIComponent(mueble.categoria)}`}
+                  className="pd-breadcrumb-link"
+                >
+                  {mueble.categoria}
+                </Link>
+              </>
+            )}
           </nav>
 
           {/* Título Enorme y Favoritos */}
@@ -541,8 +508,10 @@ const ProductDetail = () => {
               )
             ) : (
               <>
-                <div className="pd-quantity-wrapper">
-                  <label className="pd-label">Cantidad</label>
+                {/* H53: "Cantidad" y "Modalidad" titulan un grupo de botones, no un campo: role="group" con
+                    aria-labelledby, en vez de un <label> sin campo al que apuntar. */}
+                <div className="pd-quantity-wrapper" role="group" aria-labelledby="pd-cantidad-titulo">
+                  <span className="pd-label" id="pd-cantidad-titulo">Cantidad</span>
                   <div className="pd-quantity-row">
                     <div className="pd-quantity-selector">
                       <button
@@ -572,12 +541,13 @@ const ProductDetail = () => {
                 </div>
 
                 {!conReservas && (
-                  <div className="pd-options-wrapper">
-                    <label className="pd-label">Modalidad</label>
+                  <div className="pd-options-wrapper" role="group" aria-labelledby="pd-modalidad-titulo">
+                    <span className="pd-label" id="pd-modalidad-titulo">Modalidad</span>
                     <div className="pd-options-grid">
                       <button 
                         className={`pd-option-btn ${modalidad === 'compra' ? 'active' : ''}`}
                         disabled={mueble.estado === 'vendido'}
+                        aria-pressed={modalidad === 'compra'}
                         onClick={() => setModalidad('compra')}
                       >
                         <span className="pd-opt-title">Comprar</span>
@@ -586,6 +556,7 @@ const ProductDetail = () => {
                       <button 
                         className={`pd-option-btn outline ${modalidad === 'alquiler' ? 'active' : ''}`}
                         disabled={!mueble.precio_alquiler_dia || mueble.estado === 'vendido'}
+                        aria-pressed={modalidad === 'alquiler'}
                         onClick={() => setModalidad('alquiler')}
                       >
                         <span className="pd-opt-title">Alquilar por días</span>
@@ -669,7 +640,7 @@ const ProductDetail = () => {
                 </svg>
               </div>
               <div className="pd-trust-content">
-                <strong className="pd-trust-title">Envío desde Barcelona</strong>
+                <strong className="pd-trust-title">{`Envío desde ${BRAND.contacto.ciudad}`}</strong>
                 <span className="pd-trust-desc">Transporte especializado</span>
               </div>
             </div>
@@ -722,9 +693,8 @@ const ProductDetail = () => {
                     <span className="pd-tech-val">{disponibilidadTexto}</span>
                   </div>
                 </div>
-                <p className="pd-tech-p">
-                  Esta pieza ha sido cuidadosamente restaurada en nuestro taller. Conserva su carácter original pero con acabados renovados para garantizar su durabilidad y adaptabilidad a espacios modernos.
-                </p>
+                {/* Sin material, época ni estado fijos: eran iguales para todas las piezas y no eran
+                    ciertos para la mayoría. Lo que se sepa de cada pieza va en su descripción. */}
               </div>
             </div>
             

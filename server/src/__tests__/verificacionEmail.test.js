@@ -9,6 +9,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 require('./helpers/testEnv');
+const { BRAND } = require('../config/brand.config');
 
 process.env.JWT_SECRET = 'secreto-jwt-de-prueba-para-este-archivo';
 process.env.GOOGLE_CLIENT_ID = 'cliente-google-de-prueba';
@@ -140,7 +141,7 @@ describe('registro', () => {
       await registrar();
       assert.match(
         espias.registro.mock.calls[0].arguments[0].url,
-        /^https:\/\/nave5barcelona\.com\/verificar-email\?token=/
+        new RegExp(`^https://${BRAND.dominio.replace(/\./g, '\\.')}/verificar-email\\?token=`)
       );
     } finally {
       process.env.CLIENT_URL = antes;
@@ -327,7 +328,10 @@ describe('POST /api/auth/verificar-email', () => {
     process.env.EMAIL_TOKEN_HASH_SECRET_PREVIOUS = secretoAnterior;
     try {
       const tokenViejo = 'token-emitido-con-secreto-anterior-1234';
-      const hashViejo = crypto.createHmac('sha256', secretoAnterior).update(tokenViejo).digest('hex');
+      const hashViejo = crypto
+        .createHmac('sha256', secretoAnterior)
+        .update(tokenViejo)
+        .digest('hex');
 
       instalar({
         clientes: [{ ...ANA }],

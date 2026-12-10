@@ -175,7 +175,9 @@ const CartDrawer = () => {
 
             <div className="cart-subtotal-row">
               <span>Subtotal</span>
-              <span>{cartTotal.toFixed(2)} €</span>
+              <div>
+                <span>{cartTotal.toFixed(2)} €</span>
+              </div>
             </div>
             
             {/* C4: con alguna pieza sin precio (precios ocultos) no se puede pagar */}

@@ -16,8 +16,8 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -48,8 +48,8 @@ jobs:
       SUPABASE_URL: https://ci-test.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: clave-de-prueba-solo-para-ci
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -69,7 +69,9 @@ jobs:
 
   e2e:
     name: E2E (Playwright, no bloqueante)
-    runs-on: ubuntu-latest
+    # Fijado a 24.04: desde oct 2026 ubuntu-latest es Ubuntu 26.04, y Playwright 1.56 no instala Chromium ahí
+    # ("Playwright does not support chromium on ubuntu26.04-x64"). Se puede volver a latest al subir Playwright.
+    runs-on: ubuntu-24.04
     # De momento no bloquea: si falla, el job sale en rojo pero el CI sigue en verde. Cuando lleven
     # un tiempo estables, se quita esta línea (ver docs/testing-e2e.md).
     continue-on-error: true
@@ -77,8 +79,8 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -90,7 +92,7 @@ jobs:
       # Arranca la web con Vite (webServer en playwright.config.js) y simula la API en el navegador:
       # no hace falta servidor ni base de datos.
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: informe-playwright

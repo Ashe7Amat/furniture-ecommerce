@@ -1,6 +1,9 @@
 import { BRAND } from '../theme/brand.config';
 
-export const urlWhatsappPieza = (mueble, { telefono = BRAND.contacto.whatsapp || BRAND.contacto.telefono, url } = {}) => {
+export const urlWhatsappPieza = (
+  mueble,
+  { telefono = BRAND.contacto.whatsapp || (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_WHATSAPP_TELEFONO : '') || '', url } = {}
+) => {
   const enlace = url || (typeof window !== 'undefined' ? window.location.href : `${BRAND.web}/mueble/${mueble?.id || ''}`);
   const ref = mueble?.referencia ? ` (Ref. ${mueble.referencia})` : '';
   const texto = `Hola, me interesa "${mueble?.nombre || 'esta pieza'}"${ref}: ${enlace}`;

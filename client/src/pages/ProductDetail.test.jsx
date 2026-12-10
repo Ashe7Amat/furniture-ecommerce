@@ -16,6 +16,7 @@ import { act, waitFor } from '@testing-library/react';
 import { getDisponibilidad, getPresupuestoReserva, crearSesionPagoReserva } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
+import { BRAND } from '../theme/brand.config';
 
 vi.mock('../services/api');
 
@@ -158,9 +159,9 @@ describe('ProductDetail', () => {
     const { user } = await montar();
     expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
 
-    await user.click(screen.getByRole('img', { name: 'Miniatura 2' }).closest('button'));
+    await user.click(screen.getByRole('img', { name: /, foto 2 de \d+$/ }).closest('button'));
     expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/2.jpg');
-    expect(screen.getByRole('img', { name: 'Miniatura 2' }).closest('button')).toHaveClass('active');
+    expect(screen.getByRole('img', { name: /, foto 2 de \d+$/ }).closest('button')).toHaveClass('active');
   });
 
   it('la foto principal es la grande aunque tenga miniatura para las tarjetas (H61)', async () => {
@@ -227,9 +228,11 @@ describe('ProductDetail', () => {
     expect(screen.getByRole('button', { name: boton })).toBeDisabled();
   });
 
-  it('sin categoría, enseña "Selected Collection"', async () => {
+  it('sin categoría, las migas acaban en "Catálogo" (antes salía "Selected Collection", en inglés)', async () => {
     await montar({ ...MUEBLE, categoria: null });
-    expect(screen.getByText('Selected Collection')).toBeInTheDocument();
+    const breadcrumbs = screen.getByRole('navigation', { name: 'Migas de pan' });
+    expect(within(breadcrumbs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Catálogo']);
+    expect(screen.queryByText('Selected Collection')).not.toBeInTheDocument();
   });
 
   it('el acordeón abre una sección cada vez y se cierra al pulsarla otra vez', async () => {
@@ -253,6 +256,29 @@ describe('ProductDetail', () => {
 
 // CAMBIADO A PROPÓSITO (rediseño premium, 22 oct 2026): sin precios a la vista, el CTA principal es
 // el botón negro "Solicitar información", que abre el modal de contacto con la referencia pre-rellenada.
+describe('ProductDetail — "Cantidad" y "Modalidad" como títulos de grupo (H53)', () => {
+  it('son grupos con nombre, y la modalidad elegida se anuncia como pulsada', async () => {
+    const { user } = await montar();
+
+    expect(screen.getByRole('group', { name: 'Cantidad' })).toBeInTheDocument();
+    const modalidad = screen.getByRole('group', { name: 'Modalidad' });
+    const comprar = within(modalidad).getByRole('button', { name: /Comprar pieza/ });
+    const alquilar = within(modalidad).getByRole('button', { name: /Alquilar por días/ });
+    expect(comprar).toHaveAttribute('aria-pressed', 'true');
+    expect(alquilar).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(alquilar);
+    expect(comprar).toHaveAttribute('aria-pressed', 'false');
+    expect(alquilar).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ya no son <label> sin campo', async () => {
+    await montar();
+    expect(screen.getByText('Cantidad').tagName).not.toBe('LABEL');
+    expect(screen.getByText('Modalidad').tagName).not.toBe('LABEL');
+  });
+});
+
 describe('ProductDetail — sin precios, "Solicitar información" (rediseño premium)', () => {
   const SIN_PRECIOS = { ...MUEBLE, precio_venta: null, precio_alquiler_dia: null };
 
@@ -332,10 +358,10 @@ describe('ProductDetail — título, descripción y og:image de la ficha', () =>
   it('al abrir una ficha: título con el nombre, su descripción y su primera foto', async () => {
     await montar();
 
-    expect(document.title).toBe('Aparador de roble | Nave 5 Barcelona');
-    expect(meta('meta[name="description"]')).toBe('Restaurado en el taller');
-    expect(meta('meta[property="og:description"]')).toBe('Restaurado en el taller');
-    expect(meta('meta[property="og:title"]')).toBe('Aparador de roble | Nave 5 Barcelona');
+    expect(document.title).toBe(`Aparador de roble | ${BRAND.nombre}`);
+    expect(meta('meta[name="description"]')).toBe(`Aparador de roble. Restaurado en el taller. Disponible en ${BRAND.nombre}.`);
+    expect(meta('meta[property="og:description"]')).toBe(`Aparador de roble. Restaurado en el taller. Disponible en ${BRAND.nombre}.`);
+    expect(meta('meta[property="og:title"]')).toBe(`Aparador de roble | ${BRAND.nombre}`);
     expect(meta('meta[property="og:image"]')).toBe('https://img.test/1.jpg');
     expect(meta('meta[name="twitter:image"]')).toBe('https://img.test/1.jpg');
   });
@@ -353,7 +379,7 @@ describe('ProductDetail — título, descripción y og:image de la ficha', () =>
   it('el og:image sigue siendo la primera foto aunque se mire otra en la ficha', async () => {
     const { user } = await montar();
 
-    await user.click(screen.getByRole('img', { name: 'Miniatura 2' }).closest('button'));
+    await user.click(screen.getByRole('img', { name: /, foto 2 de \d+$/ }).closest('button'));
 
     expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/2.jpg');
     expect(meta('meta[property="og:image"]')).toBe('https://img.test/1.jpg');
@@ -371,17 +397,17 @@ describe('ProductDetail — título, descripción y og:image de la ficha', () =>
     await user.click(screen.getByRole('link', { name: 'Ir a la otra pieza' }));
     await screen.findByRole('heading', { level: 1, name: OTRA.nombre });
 
-    expect(document.title).toBe('Lámpara de latón | Nave 5 Barcelona');
+    expect(document.title).toBe(`Lámpara de latón | ${BRAND.nombre}`);
     expect(meta('meta[name="description"]')).toBe(
-      'Lámpara de latón — disponible en Nave 5 Barcelona.'
+      `Lámpara de latón — disponible en ${BRAND.nombre}, ${BRAND.tipoNegocio} en ${BRAND.contacto.ciudad}.`
     );
     expect(meta('meta[property="og:image"]')).toBe('https://img.test/lampara-1.jpg');
 
     await user.click(screen.getByRole('link', { name: 'Ir a la portada' }));
     expect(await screen.findByText('Portada')).toBeInTheDocument();
-    expect(document.title).toBe('Nave 5 Barcelona | Almacén de ideas');
+    expect(document.title).toBe(`${BRAND.nombre} | ${BRAND.eslogan}`);
     expect(meta('meta[property="og:image"]')).toBe('/og-image.png');
-    expect(meta('meta[name="description"]')).toMatch(/^Almacén de ideas en el corazón de Barcelona/);
+    expect(meta('meta[name="description"]')).toBe(BRAND.descripcion);
   });
 });
 
@@ -749,15 +775,18 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     const breadcrumbs = screen.getByRole('navigation', { name: 'Migas de pan' });
     expect(within(breadcrumbs).getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
     expect(within(breadcrumbs).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/catalogo');
-    expect(within(breadcrumbs).getByText('Iluminación y lámparas')).toBeInTheDocument();
+    expect(within(breadcrumbs).getByRole('link', { name: 'Iluminación y lámparas' })).toHaveAttribute(
+      'href',
+      '/catalogo?categoria=Iluminaci%C3%B3n%20y%20l%C3%A1mparas'
+    );
   });
 
-  it('muestra los dos sellos de confianza de Nave 5', async () => {
+  it('muestra los dos sellos de confianza de la tienda', async () => {
     await montar();
 
     expect(screen.queryByText('Pieza Única')).not.toBeInTheDocument();
     expect(screen.getByText('Restaurado a mano')).toBeInTheDocument();
-    expect(screen.getByText('Envío desde Barcelona')).toBeInTheDocument();
+    expect(screen.getByText(`Envío desde ${BRAND.contacto.ciudad}`)).toBeInTheDocument();
   });
 
   it('muestra detalles técnicos en el acordeón con medidas extraídas y sin inventar material ni época', async () => {
@@ -773,6 +802,9 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(screen.queryByText('Material:')).not.toBeInTheDocument();
     expect(screen.queryByText('Año / Época:')).not.toBeInTheDocument();
     expect(screen.getByText('Disponible')).toBeInTheDocument();
+    // Sin datos inventados iguales para todas las piezas
+    expect(screen.queryByText(/Madera noble/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/siglo XX|c\. 1960/)).not.toBeInTheDocument();
   });
 
   it('muestra medidas, material, época y stock real cuando el mueble los tiene', async () => {
@@ -884,3 +916,42 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
   });
 });
 
+
+describe('ProductDetail, SEO: datos estructurados y canonical', () => {
+  // useDocumentMeta pone un solo bloque JSON-LD; la ficha lleva dentro un @graph con los dos.
+  const TIPOS = { producto: 'Product', migas: 'BreadcrumbList' };
+  const jsonLd = (id) => {
+    const script = document.getElementById('structured-data-jsonld');
+    return script ? JSON.parse(script.textContent)['@graph']?.find((d) => d['@type'] === TIPOS[id]) ?? null : null;
+  };
+
+  it('pone el Product y las migas de la pieza, y el canonical a /mueble/:id', async () => {
+    await montar();
+    await waitFor(() => expect(jsonLd('producto')).not.toBeNull());
+
+    expect(jsonLd('producto')).toMatchObject({
+      '@type': 'Product',
+      name: 'Aparador de roble',
+      sku: 'NAV-MES-004',
+      url: `${BRAND.web}/mueble/${MUEBLE.id}`,
+    });
+    expect(jsonLd('migas').itemListElement.map((m) => m.name)).toEqual([
+      'Inicio',
+      'Catálogo',
+      'Mesas y mobiliario',
+      'Aparador de roble',
+    ]);
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `${BRAND.web}/mueble/${MUEBLE.id}`
+    );
+  });
+
+  it('con los precios ocultos (la API los manda a null), el Product no lleva oferta ni precio', async () => {
+    await montar({ ...MUEBLE, precio_venta: null, precio_alquiler_dia: null });
+    await waitFor(() => expect(jsonLd('producto')).not.toBeNull());
+
+    expect(jsonLd('producto').offers).toBeUndefined();
+    expect(document.head.innerHTML).not.toMatch(/"price"/);
+  });
+});

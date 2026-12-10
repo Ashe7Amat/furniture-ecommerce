@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './Home';
 import { getMuebles, getCategorias, getAjustesHome } from '../services/api';
+import { BRAND } from '../theme/brand.config';
 
 vi.mock('../services/api', () => ({
   getMuebles: vi.fn(),
@@ -31,11 +32,11 @@ beforeEach(() => {
 });
 
 describe('Home — hero', () => {
-  it('el título es "Nave 5" con "Barcelona" en su propia línea, y sigue leyéndose entero', async () => {
+  it('el título es el nombre corto con la ciudad en su propia línea, y sigue leyéndose entero', async () => {
     await renderHome();
-    const titulo = screen.getByRole('heading', { level: 1, name: 'Nave 5 Barcelona' });
-    expect(titulo.querySelector('.hero-title-ciudad')).toHaveTextContent('Barcelona');
-    expect(screen.getByText('Almacén de ideas')).toBeInTheDocument();
+    const titulo = screen.getByRole('heading', { level: 1, name: `${BRAND.nombreCorto} ${BRAND.contacto.ciudad}` });
+    expect(titulo.querySelector('.hero-title-ciudad')).toHaveTextContent(BRAND.contacto.ciudad);
+    expect(screen.getByText(BRAND.eslogan)).toBeInTheDocument();
     // CAMBIADO A PROPÓSITO (12 oct 2026): el único botón "Descubrir" pasa a ser dos, catálogo y alquiler.
     expect(screen.getByRole('link', { name: 'Ver catálogo' })).toHaveAttribute('href', '/catalogo');
   });
@@ -246,6 +247,16 @@ describe('Home — textos y piezas destacadas', () => {
     expect(screen.getByText('Solicitar información →')).toBeInTheDocument();
   });
 
+  it('el nombre de cada destacada es un h3, debajo del h2 «Piezas destacadas»', async () => {
+    getMuebles.mockResolvedValue([
+      { id: 1, nombre: 'Aparador nórdico', estado: 'disponible', imagenes: [] }
+    ]);
+    await renderHome();
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Aparador nórdico' })).toHaveClass('product-title');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Aparador nórdico' })).toBeNull();
+  });
+
   it('la sección "Vistos en" no sale mientras no haya producciones', async () => {
     await renderHome();
     expect(screen.queryByText('Nuestras piezas han salido en')).toBeNull();
@@ -282,7 +293,7 @@ describe('Home — carrusel hero estático con 4 fotos de siempre', () => {
     await renderHome();
     const sources = document.querySelectorAll('.hero-image-box picture source');
     expect(sources.length).toBeGreaterThan(0);
-    expect(document.querySelector('.hero-slide-img')).toHaveAttribute('alt', 'Vista general del almacén de Nave 5 Barcelona');
+    expect(document.querySelector('.hero-slide-img')).toHaveAttribute('alt', `Vista general del almacén de ${BRAND.nombre}`);
   });
 });
 
@@ -355,6 +366,10 @@ describe('Home — galería de inspiración y sostenibilidad estáticas', () => 
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toHaveAttribute('src', '/img/galeria-rincon.webp');
     expect(imgs[1]).toHaveAttribute('src', '/img/galeria-butacas.webp');
+    // En el móvil, la versión de 800 px (las fotos de la galería pesan 167 y 311 KB a 1200 px).
+    expect(imgs[0]).toHaveAttribute('srcset', '/img/galeria-rincon-800.webp 800w, /img/galeria-rincon.webp 1200w');
+    expect(imgs[1]).toHaveAttribute('srcset', '/img/galeria-butacas-800.webp 800w, /img/galeria-butacas.webp 1200w');
+    expect(imgs[1]).toHaveAttribute('sizes', '(max-width: 768px) 100vw, 34vw');
     expect(screen.getByText('El mueble más sostenible es el que ya existe')).toBeInTheDocument();
   });
 });

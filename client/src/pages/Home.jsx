@@ -9,16 +9,20 @@ import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
 import { BRAND } from '../theme/brand.config';
 import '../styles/Home.css';
+import { BRAND } from '../theme/brand.config';
 
 // Fotos reales del almacén para el slider del hero (estilo banner rotativo tipo IKEA/Kave Home).
 // H42: cada foto en tres tamaños. El hero ocupa todo el ancho de la pantalla: en el móvil (la foto
 // arriba, en 4:3) va la de 800 px; hasta 1200 px de pantalla, la de 1200; por encima, el original de
 // 1600. hero-showroom es vertical y ya mide 1200 de ancho: no tiene versión de 1200.
+// Texto de la portada: el párrafo del hero y la descripción para buscadores
+const DESCRIPCION_PORTADA = `Un espacio único en el corazón de ${BRAND.contacto.ciudad} donde el diseño, la restauración y la creatividad se encuentran. Piezas con historia, cuidadas al detalle para dar vida a tus espacios.`;
+
 const HERO_SLIDES = [
-    { src: '/img/hero-almacen.webp', movil: '/img/hero-almacen-800.webp', tableta: '/img/hero-almacen-1200.webp', alt: 'Vista general del almacén de Nave 5 Barcelona' },
-    { src: '/img/hero-aerea.webp', movil: '/img/hero-aerea-800.webp', tableta: '/img/hero-aerea-1200.webp', alt: 'Vista aérea del almacén de Nave 5 Barcelona' },
-    { src: '/img/hero-sillones.webp', movil: '/img/hero-sillones-800.webp', tableta: '/img/hero-sillones-1200.webp', alt: 'Butacas de cine rojas de época en el almacén de Nave 5' },
-    { src: '/img/hero-showroom.webp', movil: '/img/hero-showroom-800.webp', alt: 'Rincón de showroom con sofás y decoración en Nave 5' },
+    { src: '/img/hero-almacen.webp', movil: '/img/hero-almacen-800.webp', tableta: '/img/hero-almacen-1200.webp', alt: `Vista general del almacén de ${BRAND.nombre}` },
+    { src: '/img/hero-aerea.webp', movil: '/img/hero-aerea-800.webp', tableta: '/img/hero-aerea-1200.webp', alt: `Vista aérea del almacén de ${BRAND.nombre}` },
+    { src: '/img/hero-sillones.webp', movil: '/img/hero-sillones-800.webp', tableta: '/img/hero-sillones-1200.webp', alt: `Butacas de cine rojas de época en el almacén de ${BRAND.nombreCorto}` },
+    { src: '/img/hero-showroom.webp', movil: '/img/hero-showroom-800.webp', alt: `Rincón de showroom con sofás y decoración en ${BRAND.nombreCorto}` },
 ];
 // El mismo corte que el CSS del hero (Home.css): por debajo de 768 px, foto arriba y texto debajo.
 const HERO_MEDIA_MOVIL = '(max-width: 767.98px)';
@@ -97,15 +101,21 @@ export default function Home() {
     }, []);
 
     const fotosGaleria = ['/img/galeria-rincon.webp', '/img/galeria-butacas.webp'];
+    // En el móvil la galería va a todo el ancho y 300 px de alto: basta la versión de 800 px de cada foto
+    // (61 y 121 KB en vez de 167 y 311). Los originales miden 1200 de ancho.
+    const srcSetGaleria = (src) => `${src.replace(/\.webp$/, '-800.webp')} 800w, ${src} 1200w`;
+    const sizesGaleria = '(max-width: 768px) 100vw, 34vw';
 
     const jsonLdLocalBusiness = {
         '@context': 'https://schema.org',
-        '@type': 'LocalBusiness',
+        // FurnitureStore es el tipo de LocalBusiness para una tienda de muebles. Sin teléfono ni horario:
+        // los de brand.config.js son de ejemplo, y Google los enseñaría como reales.
+        '@type': 'FurnitureStore',
         '@id': `${BRAND.web}/#localbusiness`,
         'name': BRAND.nombre,
         'image': `${BRAND.web}/og-image.png`,
         'url': BRAND.web,
-        ...(BRAND.contacto.telefono ? { 'telephone': BRAND.contacto.telefono } : {}),
+        'email': BRAND.contacto.email,
         'address': {
             '@type': 'PostalAddress',
             'streetAddress': BRAND.contacto.direccion,
@@ -113,7 +123,6 @@ export default function Home() {
             'postalCode': BRAND.contacto.codigoPostal,
             'addressCountry': BRAND.contacto.pais
         },
-        'openingHours': BRAND.contacto.horario,
         'sameAs': [
             BRAND.redes.instagram
         ].filter(Boolean)
@@ -122,8 +131,8 @@ export default function Home() {
     return (
         <>
             <Seo
-                title="Nave 5 Barcelona · Muebles vintage y alquiler"
-                description="Un espacio único en el corazón de Barcelona donde el diseño, la restauración y la creatividad se encuentran. Piezas con historia, cuidadas al detalle para dar vida a tus espacios."
+                title={`${BRAND.nombre} · Muebles vintage y alquiler`}
+                description={DESCRIPCION_PORTADA}
                 url="/"
                 canonical="/"
                 jsonLd={jsonLdLocalBusiness}
@@ -132,10 +141,10 @@ export default function Home() {
                 ni a su relleno lateral. En móvil, foto arriba y texto debajo sobre fondo oscuro. */}
             <section className="home-hero">
                 <div className="hero-content">
-                    <span className="hero-subtitle">Almacén de ideas</span>
-                    <h1 className="hero-title">Nave 5{' '}<span className="hero-title-ciudad">Barcelona</span></h1>
+                    <span className="hero-subtitle">{BRAND.eslogan}</span>
+                    <h1 className="hero-title">{BRAND.nombreCorto}{' '}<span className="hero-title-ciudad">{BRAND.contacto.ciudad}</span></h1>
                     <p className="hero-description">
-                        Un espacio único en el corazón de Barcelona donde el diseño, la restauración y la creatividad se encuentran. Piezas con historia, cuidadas al detalle para dar vida a tus espacios.
+                        {DESCRIPCION_PORTADA}
                     </p>
                     {/* Los dos caminos de Nave 5: piezas para casa y piezas para producciones. */}
                     <div className="hero-acciones">
@@ -249,7 +258,7 @@ export default function Home() {
                     ) : (
                         <div className="home-products-grid">
                             {destacados.map(mueble => (
-                                <ProductCard key={mueble.id} mueble={mueble} />
+                                <ProductCard key={mueble.id} mueble={mueble} nivelTitulo="h3" />
                             ))}
                         </div>
                     )}
@@ -263,7 +272,9 @@ export default function Home() {
                     <div className={`gallery-grid${fotosGaleria.length >= 3 ? ' gallery-grid--tres' : ''}`}>
                         <img
                             src={fotosGaleria[0]}
-                            alt="Espacio decorativo en Nave 5 Barcelona"
+                            srcSet={srcSetGaleria(fotosGaleria[0])}
+                            sizes={sizesGaleria}
+                            alt={`Espacio decorativo en ${BRAND.nombre}`}
                             className="gallery-img"
                             loading="lazy"
                             decoding="async"
@@ -277,13 +288,15 @@ export default function Home() {
                                     rel="noopener noreferrer"
                                     className="gallery-hashtag"
                                 >
-                                    #Nave5Barcelona
+                                    {BRAND.hashtag}
                                 </a>.
                             </p>
                         </div>
                         <img
                             src={fotosGaleria[1]}
-                            alt="Detalle de muebles restaurados en Nave 5 Barcelona"
+                            srcSet={srcSetGaleria(fotosGaleria[1])}
+                            sizes={sizesGaleria}
+                            alt={`Detalle de muebles restaurados en ${BRAND.nombre}`}
                             className="gallery-img"
                             loading="lazy"
                             decoding="async"
@@ -291,7 +304,9 @@ export default function Home() {
                         {fotosGaleria.length >= 3 && (
                             <img
                                 src={fotosGaleria[2]}
-                                alt="Ambiente singular en Nave 5 Barcelona"
+                                srcSet={srcSetGaleria(fotosGaleria[2])}
+                                sizes={sizesGaleria}
+                                alt={`Ambiente singular en ${BRAND.nombre}`}
                                 className="gallery-img"
                                 loading="lazy"
                                 decoding="async"

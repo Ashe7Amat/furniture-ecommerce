@@ -129,9 +129,11 @@ describe('CartDrawer — con productos', () => {
 });
 
 describe('CartDrawer — códigos promocionales en Stripe', () => {
-  it('informa de que los códigos promocionales se aplican en la pasarela segura', () => {
+  it('no hay casilla de cupón ficticio, informa de promociones en el pago seguro y mantiene el subtotal', () => {
     renderDrawer({ cartItems: [itemBase()], cartTotal: 100 });
 
+    expect(screen.queryByPlaceholderText('Código de descuento')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aplicar' })).not.toBeInTheDocument();
     expect(screen.getByText(/código promocional/i)).toBeInTheDocument();
     expect(screen.getByText('100.00 €')).toBeInTheDocument();
   });
