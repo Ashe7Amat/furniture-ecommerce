@@ -193,7 +193,7 @@ describe('Catalog — ordenar por referencia', () => {
     );
     expect(nombres()).toEqual(['Cómoda', 'Diván', 'Aparador']);
 
-    await user.click(screen.getByText('Disponible', { exact: true }));
+    await user.click(screen.getByRole('checkbox', { name: 'Disponible' }));
     expect(nombres()).toEqual(['Diván', 'Aparador']);
   });
 });

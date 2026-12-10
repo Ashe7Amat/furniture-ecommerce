@@ -425,13 +425,11 @@ const construirLineasDesdeCarrito = async (items) => {
       throw new ErrorValidacion(`La pieza con ID ${item.productId} no existe en catálogo.`);
     }
     if (mueble.estado === 'vendido') {
-      throw new ErrorValidacion(
-        `Lo sentimos, la pieza única "${mueble.nombre}" ya ha sido vendida.`
-      );
+      throw new ErrorValidacion(`Lo sentimos, la pieza "${mueble.nombre}" ya ha sido vendida.`);
     }
     if (mueble.estado === 'alquilado' && item.modalidad === 'compra') {
       throw new ErrorValidacion(
-        `Lo sentimos, la pieza única "${mueble.nombre}" está alquilada y no se puede comprar.`
+        `Lo sentimos, la pieza "${mueble.nombre}" está alquilada y no se puede comprar.`
       );
     }
 
@@ -447,7 +445,7 @@ const construirLineasDesdeCarrito = async (items) => {
       productId: mueble.id,
       nombre: mueble.nombre,
       modalidad: item.modalidad === 'alquiler' ? 'alquiler' : 'compra',
-      cantidad: 1, // son piezas únicas: siempre 1
+      cantidad: 1, // por ahora 1 unidad por línea
       precio: precioReal
     });
   }
@@ -467,9 +465,7 @@ const comprobarCalendarioDeCompras = async (lineas) => {
     const ocupada = ocupacion.get(linea.productId);
     if (!ocupada) continue;
     if (ocupada.vendida || ocupada.hasta === null) {
-      throw new ErrorValidacion(
-        `Lo sentimos, la pieza única "${linea.nombre}" ya ha sido vendida.`
-      );
+      throw new ErrorValidacion(`Lo sentimos, la pieza "${linea.nombre}" ya ha sido vendida.`);
     }
     // `hasta` es el primer día libre: el último ocupado es el anterior.
     throw new ErrorValidacion(

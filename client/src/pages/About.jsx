@@ -15,7 +15,7 @@ const About = () => {
       </div>
 
       <p>
-        Cada pieza que entra en nuestro taller es sometida a un cuidadoso proceso de restauración artesanal. Respetamos su autenticidad y su historia, saneando las estructuras mediante técnicas respetuosas con los materiales originales y aplicando acabados naturales como aceites orgánicos, cera de abejas y pigmentos ecológicos. El resultado son muebles únicos, cargados de carácter, listos para escribir un nuevo capítulo en tu espacio.
+        Cada pieza que entra en nuestro taller es sometida a un cuidadoso proceso de restauración artesanal. Respetamos su autenticidad y su historia, saneando las estructuras mediante técnicas respetuosas con los materiales originales y aplicando acabados naturales como aceites orgánicos, cera de abejas y pigmentos ecológicos. El resultado son muebles con alma, cargados de carácter, listos para escribir un nuevo capítulo en tu espacio.
       </p>
       <p>
         Nave 5 Barcelona no es solo una tienda de muebles; es un punto de encuentro para amantes del diseño slow, coleccionistas de tesoros y creadores que buscan inspiración. Te invitamos a sumergirte en nuestro catálogo y a compartir nuestra visión de un diseño más humano, histórico y respetuoso.

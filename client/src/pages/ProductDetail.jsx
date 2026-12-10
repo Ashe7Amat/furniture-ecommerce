@@ -483,7 +483,7 @@ const ProductDetail = () => {
                         disabled={mueble.estado === 'vendido'}
                         onClick={() => setModalidad('compra')}
                       >
-                        <span className="pd-opt-title">Comprar pieza única</span>
+                        <span className="pd-opt-title">Comprar</span>
                         {mueble.precio_venta && <span className="pd-opt-price">{formatPrice(mueble.precio_venta)} €</span>}
                       </button>
                       <button 
@@ -536,18 +536,6 @@ const ProductDetail = () => {
 
           {/* Iconos de confianza */}
           <div className="pd-trust-badges">
-            <div className="pd-trust-badge">
-              <div className="pd-trust-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              </div>
-              <div className="pd-trust-content">
-                <strong className="pd-trust-title">Pieza Única</strong>
-                <span className="pd-trust-desc">Solo un ejemplar en stock</span>
-              </div>
-            </div>
-
             <div className="pd-trust-badge">
               <div className="pd-trust-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -612,7 +600,7 @@ const ProductDetail = () => {
                   </div>
                   <div className="pd-tech-row">
                     <span className="pd-tech-label">Año / Época:</span>
-                    <span className="pd-tech-val">Mediados del siglo XX (c. 1960) · Pieza original única</span>
+                    <span className="pd-tech-val">Mediados del siglo XX (c. 1960) · Pieza original</span>
                   </div>
                 </div>
                 <p className="pd-tech-p">

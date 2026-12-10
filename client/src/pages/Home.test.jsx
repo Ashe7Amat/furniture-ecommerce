@@ -213,15 +213,15 @@ describe('Home — textos y piezas destacadas', () => {
     expect(referencias.map((e) => e.textContent)).toEqual(['Ref. NAV-SIL-001']);
   });
 
-  it('las destacadas usan el diseño unificado con badge "Pieza Única" y CTA "Solicitar información"', async () => {
+  it('las destacadas usan el diseño unificado con badge "Disponible" y CTA "Solicitar información"', async () => {
     // CAMBIADO A PROPÓSITO (22 oct 2026): piezas destacadas unificadas con ProductCard del catálogo.
     getMuebles.mockResolvedValue([
       { id: 1, nombre: 'Aparador nórdico', estado: 'disponible', imagenes: [] }
     ]);
     await renderHome();
 
-    const badge = screen.getByText('Pieza Única');
-    expect(badge).toHaveClass('product-badge', 'product-badge--unique');
+    const badge = screen.getByText('Disponible');
+    expect(badge).toHaveClass('product-badge', 'product-badge--available');
     expect(screen.getByText('Solicitar información →')).toBeInTheDocument();
   });
 

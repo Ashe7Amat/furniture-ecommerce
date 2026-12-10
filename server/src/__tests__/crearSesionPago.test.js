@@ -265,7 +265,7 @@ describe('crear-sesion-pago: rechazos con un mensaje claro y sin llegar a Stripe
     assert.equal(alquilada.status, 400);
     assert.equal(
       alquilada.body.error,
-      'Lo sentimos, la pieza única "Pieza 0" está alquilada y no se puede comprar.'
+      'Lo sentimos, la pieza "Pieza 0" está alquilada y no se puede comprar.'
     );
 
     const sinPrecio = await pedirPago({

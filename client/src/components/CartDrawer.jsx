@@ -114,7 +114,7 @@ const CartDrawer = () => {
                 <path d="M5 12v6h14v-6" />
               </svg>
               <h3>Tu cesta está vacía</h3>
-              <p>Cada una de nuestras piezas es única, restaurada a mano y cargada de historia. Explora el catálogo para encontrar la tuya.</p>
+              <p>Muebles y piezas restauradas a mano con historia. Explora el catálogo para encontrar la tuya.</p>
               <button 
                 className="cart-explore-btn" 
                 onClick={() => {
@@ -164,7 +164,7 @@ const CartDrawer = () => {
                         className="qty-btn" 
                         onClick={() => updateQuantity(item.id, 1)}
                         disabled={item.cantidad >= 1}
-                        title="Esta es una pieza única restaurada y solo hay 1 unidad disponible."
+                        title="Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos."
                       >
                         +
                       </button>

@@ -155,7 +155,7 @@ describe('ProductCard', () => {
   });
 
   describe('Rediseño premium (Fase 1)', () => {
-    it('muestra el badge "Pieza Única" y el CTA "Solicitar información →" en una pieza disponible', () => {
+    it('muestra el badge "Disponible" y el CTA "Solicitar información →" en una pieza disponible', () => {
       renderProductCard({
         id: '10',
         nombre: 'Mesa de centro',
@@ -163,8 +163,8 @@ describe('ProductCard', () => {
         estado: 'disponible',
       });
 
-      expect(screen.getByText('Pieza Única')).toBeInTheDocument();
-      expect(screen.getByText('Pieza Única')).toHaveClass('product-badge--unique');
+      expect(screen.getByText('Disponible')).toBeInTheDocument();
+      expect(screen.getByText('Disponible')).toHaveClass('product-badge--available');
       expect(screen.getByText('Solicitar información →')).toBeInTheDocument();
       expect(screen.getByText('Ref. NAV-MES-010')).toBeInTheDocument();
     });
@@ -190,8 +190,8 @@ describe('ProductCard', () => {
         precio_venta: 180
       });
 
-      const badge = screen.getByText('Pieza Única');
-      expect(badge).toHaveClass('product-badge', 'product-badge--unique');
+      const badge = screen.getByText('Disponible');
+      expect(badge).toHaveClass('product-badge', 'product-badge--available');
 
       const footer = document.querySelector('.product-footer');
       expect(footer).toBeInTheDocument();

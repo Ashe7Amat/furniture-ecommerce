@@ -195,8 +195,8 @@ describe('ProductDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Añadir a mi cesta' }));
     expect(addToCart).toHaveBeenLastCalledWith(MUEBLE, 'alquiler');
 
-    await user.click(opcion('Comprar pieza única'));
-    expect(opcion('Comprar pieza única')).toHaveClass('active');
+    await user.click(opcion('Comprar'));
+    expect(opcion('Comprar')).toHaveClass('active');
   });
 
   // CAMBIADO A PROPÓSITO (fase C, 2 oct 2026): sin precio de venta enseña el de alquiler (antes, "Consultar precio"
@@ -373,7 +373,7 @@ describe('ProductDetail — título, descripción y og:image de la ficha', () =>
 
     expect(document.title).toBe('Lámpara de latón | Nave 5 Barcelona');
     expect(meta('meta[name="description"]')).toBe(
-      'Lámpara de latón — pieza única disponible en Nave 5 Barcelona.'
+      'Lámpara de latón — disponible en Nave 5 Barcelona.'
     );
     expect(meta('meta[property="og:image"]')).toBe('https://img.test/lampara-1.jpg');
 
@@ -752,10 +752,10 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(within(breadcrumbs).getByText('Iluminación y lámparas')).toBeInTheDocument();
   });
 
-  it('muestra los tres sellos de confianza de Nave 5', async () => {
+  it('muestra los dos sellos de confianza de Nave 5', async () => {
     await montar();
 
-    expect(screen.getByText('Pieza Única')).toBeInTheDocument();
+    expect(screen.queryByText('Pieza Única')).not.toBeInTheDocument();
     expect(screen.getByText('Restaurado a mano')).toBeInTheDocument();
     expect(screen.getByText('Envío desde Barcelona')).toBeInTheDocument();
   });

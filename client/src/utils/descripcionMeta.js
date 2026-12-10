@@ -9,8 +9,8 @@ export const descripcionParaMeta = ({ nombre, descripcion } = {}) => {
   const texto = (descripcion || '').replace(/\s+/g, ' ').trim();
   if (!texto) {
     return nombre
-      ? `${nombre} — pieza única disponible en ${BRAND.nombre}.`
-      : `Pieza única disponible en ${BRAND.nombre}.`;
+      ? `${nombre} — disponible en ${BRAND.nombre}.`
+      : `Pieza disponible en ${BRAND.nombre}.`;
   }
   if (texto.length <= MAX_DESCRIPCION_META) return texto;
 

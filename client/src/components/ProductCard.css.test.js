@@ -10,7 +10,7 @@ describe('ProductCard.css — contraste de badge y contención de CTA', () => {
     expect(css).toMatch(/\.product-badge\s*\{[^}]*background:\s*rgba\(26,\s*21,\s*16,\s*0\.7\);/);
     expect(css).toMatch(/\.product-badge\s*\{[^}]*color:\s*#FFFFFF;/);
     expect(css).toMatch(/\.product-badge\s*\{[^}]*backdrop-filter:\s*blur\(8px\);/);
-    expect(css).toMatch(/\.product-badge--unique\s*\{[^}]*color:\s*#FFFFFF;/);
+    expect(css).toMatch(/\.product-badge--available\s*\{[^}]*color:\s*#FFFFFF;/);
   });
 
   it('el footer de acciones tiene flex-wrap, align-items center y overflow hidden para evitar desbordes', () => {

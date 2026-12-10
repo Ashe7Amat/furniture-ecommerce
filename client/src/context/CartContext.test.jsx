@@ -11,7 +11,7 @@ vi.mock('../services/api');
 
 const SILLA = { id: 'm1', nombre: 'Silla Tolix', precio_venta: 120, precio_alquiler_dia: 8, imagenes: ['https://img.test/silla.jpg'] };
 const MESA = { id: 'm2', nombre: 'Mesa de roble', precio_venta: 450, precio_alquiler_dia: 20, imagenes: [] };
-const UNIDAD_UNICA = 'Lo sentimos, esta es una pieza única restaurada y solo hay 1 unidad disponible.';
+const LIMITE_UNIDAD = 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.';
 
 // La cesta depende de la sesión (una por usuario) y de los avisos: los dos contextos se simulan.
 const montar = ({ user = null } = {}) => {
@@ -61,14 +61,14 @@ describe('CartContext — añadir', () => {
     expect(result.current.cartItems[0]).toMatchObject({ id: 'm2-alquiler', precio: 20, imagen: PLACEHOLDER_IMG });
   });
 
-  it('la misma pieza en la misma modalidad no se añade dos veces: son piezas únicas', () => {
+  it('la misma pieza en la misma modalidad no se añade dos veces en el mismo pedido', () => {
     const { result, showToast } = montar();
 
     act(() => result.current.addToCart(SILLA, 'compra'));
     act(() => result.current.addToCart(SILLA, 'compra'));
 
     expect(result.current.cartItems).toHaveLength(1);
-    expect(showToast).toHaveBeenLastCalledWith(UNIDAD_UNICA, 'warning');
+    expect(showToast).toHaveBeenLastCalledWith(LIMITE_UNIDAD, 'warning');
   });
 
   it('la misma pieza para comprar y para alquilar son dos líneas distintas', () => {
@@ -138,14 +138,14 @@ describe('CartContext — cambiar y quitar', () => {
     expect(result.current.cartItems.map((i) => i.id)).toEqual(['m2-compra']);
   });
 
-  it('subir la cantidad no se deja (pieza única) y avisa', () => {
+  it('subir la cantidad por encima de 1 no se deja y avisa', () => {
     const { result, showToast } = montar();
     act(() => result.current.addToCart(SILLA, 'compra'));
 
     act(() => result.current.updateQuantity('m1-compra', 1));
 
     expect(result.current.cartItems[0].cantidad).toBe(1);
-    expect(showToast).toHaveBeenLastCalledWith(UNIDAD_UNICA, 'warning');
+    expect(showToast).toHaveBeenLastCalledWith(LIMITE_UNIDAD, 'warning');
   });
 
   it('bajar la cantidad de 1 a 0 quita la línea', () => {

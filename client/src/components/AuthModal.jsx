@@ -8,7 +8,7 @@ import '../styles/AuthModal.css';
 
 // `descripcion` y `textoEntrar` son los textos del acceso, para quien no viene de la cesta (la reserva por
 // fechas): sin ellos, los de siempre.
-const DESCRIPCION_ACCESO = 'Accede a tu perfil para finalizar la compra de tus piezas únicas.';
+const DESCRIPCION_ACCESO = 'Accede a tu perfil para finalizar la compra de tus piezas.';
 const TEXTO_ENTRAR = 'Entrar y continuar pedido';
 
 const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCESO, textoEntrar = TEXTO_ENTRAR }) => {

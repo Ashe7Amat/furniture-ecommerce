@@ -74,14 +74,14 @@ const ProductCard = ({ mueble }) => {
             />
           )}
 
-          {/* Overlay esquina superior izquierda: Pieza Única (disponible) o Vendido (grayscale) */}
+          {/* Overlay esquina superior izquierda: Disponible, Alquilado o Vendido */}
           <div className="product-badge-overlay">
             {esVendido ? (
               <span className="product-badge product-badge--sold">Vendido</span>
             ) : esAlquilado ? (
               <span className="product-badge product-badge--rented">Alquilado</span>
             ) : (
-              <span className="product-badge product-badge--unique">Pieza Única</span>
+              <span className="product-badge product-badge--available">Disponible</span>
             )}
           </div>
 

@@ -104,7 +104,7 @@ describe('CartDrawer — con productos', () => {
     expect(showToast).toHaveBeenCalledWith('Producto eliminado de la cesta', 'success');
   });
 
-  it('al ser piezas únicas (cantidad=1), los dos botones de cantidad están deshabilitados', () => {
+  it('con cantidad=1, los dos botones de cantidad están deshabilitados', () => {
     renderDrawer({ cartItems: [itemBase({ cantidad: 1 })], cartTotal: 90 });
 
     expect(screen.getByRole('button', { name: '−' })).toBeDisabled();

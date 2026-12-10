@@ -223,7 +223,7 @@ describe('antes de cobrar: crear-sesion-pago mira el calendario', () => {
     const res = await comprarSofa();
     assert.equal(res.status, 400);
     assert.deepEqual(res.body, {
-      error: 'Lo sentimos, la pieza única "Sofá Lumina" ya ha sido vendida.'
+      error: 'Lo sentimos, la pieza "Sofá Lumina" ya ha sido vendida.'
     });
   });
 
@@ -412,7 +412,7 @@ describe('al confirmar el pago: la fila de venta (6.7)', () => {
     assert.equal(estadoDe('mueble-1'), 'vendido');
     assert.equal(correos.alerta.mock.callCount(), 1);
     const { asunto, detalles } = correos.alerta.mock.calls[0].arguments[0];
-    assert.equal(asunto, 'Posible doble venta de una pieza única');
+    assert.equal(asunto, 'Posible doble venta de una pieza');
     assert.match(detalles[0], /el calendario ya tenía registrada otra venta de esta pieza/);
     assert.ok(!detalles.some((d) => /cuando quede libre/.test(d)));
     assert.equal(resultado.conflictos[0].enCalendario, false);
@@ -426,7 +426,7 @@ describe('al confirmar el pago: la fila de venta (6.7)', () => {
     assert.equal(fake.tablas.pedidos.length, 2);
     assert.equal(correos.alerta.mock.callCount(), 1);
     const { asunto, detalles } = correos.alerta.mock.calls[0].arguments[0];
-    assert.equal(asunto, 'Posible doble venta de una pieza única');
+    assert.equal(asunto, 'Posible doble venta de una pieza');
     assert.ok(detalles.some((d) => /ya se había vendido en el pedido/.test(d)));
   });
 
@@ -452,7 +452,7 @@ describe('al confirmar el pago: la fila de venta (6.7)', () => {
     );
     assert.equal(estadoDe('mueble-1'), 'alquilado');
     const { asunto, detalles } = correos.alerta.mock.calls[0].arguments[0];
-    assert.equal(asunto, 'Posible doble venta de una pieza única');
+    assert.equal(asunto, 'Posible doble venta de una pieza');
     assert.match(
       detalles[0],
       /ya figuraba como "alquilado".*su venta no se ha dejado en el calendario/
@@ -648,7 +648,7 @@ describe('al confirmar el pago: la fila de venta (6.7)', () => {
     await procesarSesionPagada(crearSesion());
     assert.equal(
       correos.alerta.mock.calls[0].arguments[0].asunto,
-      'Posible doble venta de una pieza única'
+      'Posible doble venta de una pieza'
     );
     assert.ok(registroErrores.mock.calls.some((c) => /\[ALERTA\]/.test(c.arguments[0])));
   });

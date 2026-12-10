@@ -86,7 +86,7 @@ const cargarLineasPagadas = async (items) => {
       productId: item.productId,
       nombre: mueble ? mueble.nombre : '(pieza eliminada del catálogo)',
       modalidad,
-      cantidad: 1, // son piezas únicas: siempre 1
+      cantidad: 1, // por ahora 1 unidad por línea
       precio: (mueble && (modalidad === 'alquiler' ? mueble.precio_alquiler_dia : mueble.precio_venta)) || 0,
       // Solo para el correo de confirmación al comprador: registrarPedido la quita antes de
       // guardar, así que los items de `pedidos` conservan su forma de siempre.
@@ -255,7 +255,7 @@ const registrarPedido = async ({
   return { creado: true, id };
 };
 
-// Doble venta: dos compradores han pagado la misma pieza única (p. ej. una sesión de pago
+// Doble venta: dos compradores han pagado la misma pieza (p. ej. una sesión de pago
 // que se dejó abierta mientras otra persona la compraba o la alquilaba). Hay conflicto si
 // se da alguna de estas señales, ninguna de las cuales salta con un simple reintento
 // ni con el gemelo webhook/respaldo (que dejan la pieza en el MISMO estado buscado):
@@ -327,7 +327,7 @@ const avisarConflictos = async ({ conflictos, sessionId, cliente, total }) => {
   }
   const conReservas = conflictos.some(c => c.enCalendario);
   await enviarTodos([() => email.enviarAlertaAdmin({
-    asunto: conReservas ? 'Compra cobrada de una pieza con reservas' : 'Posible doble venta de una pieza única',
+    asunto: conReservas ? 'Compra cobrada de una pieza con reservas' : 'Posible doble venta de una pieza',
     detalles: [
       ...conflictos.map(c => `"${c.nombre}" (${c.productId}): ${c.motivos.join('; ')}.`),
       `Sesión de Stripe del cobro afectado: ${sessionId}`,

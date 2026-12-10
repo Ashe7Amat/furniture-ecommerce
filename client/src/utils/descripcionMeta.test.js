@@ -38,14 +38,14 @@ describe('descripcionParaMeta', () => {
   });
 
   it('sin descripción (o solo espacios), una frase con el nombre de la pieza', () => {
-    const esperado = 'Mesa de roble — pieza única disponible en Nave 5 Barcelona.';
+    const esperado = 'Mesa de roble — disponible en Nave 5 Barcelona.';
     expect(descripcionParaMeta({ nombre: 'Mesa de roble', descripcion: null })).toBe(esperado);
     expect(descripcionParaMeta({ nombre: 'Mesa de roble', descripcion: '   ' })).toBe(esperado);
     expect(descripcionParaMeta({ nombre: 'Mesa de roble' })).toBe(esperado);
   });
 
   it('sin descripción ni nombre, la frase sin nombre', () => {
-    expect(descripcionParaMeta({})).toBe('Pieza única disponible en Nave 5 Barcelona.');
-    expect(descripcionParaMeta()).toBe('Pieza única disponible en Nave 5 Barcelona.');
+    expect(descripcionParaMeta({})).toBe('Pieza disponible en Nave 5 Barcelona.');
+    expect(descripcionParaMeta()).toBe('Pieza disponible en Nave 5 Barcelona.');
   });
 });

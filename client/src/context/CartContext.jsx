@@ -6,7 +6,7 @@ import { getMuebleById } from '../services/api';
 
 export const CartContext = createContext();
 
-const PIEZA_UNICA = 'Lo sentimos, esta es una pieza única restaurada y solo hay 1 unidad disponible.';
+const LIMITE_UNIDAD = 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.';
 
 // Fase C (C4): una línea de la cesta sin precio. Pasa con los precios ocultos (MOSTRAR_PRECIOS):
 // una cesta guardada de antes se queda sin precio al comprobarla (validateCart), y no se puede
@@ -55,7 +55,7 @@ export const CartProvider = ({ children }) => {
       return;
     }
     if (estaEnLaCesta(cartItems)) {
-      showToast(PIEZA_UNICA, 'warning');
+      showToast(LIMITE_UNIDAD, 'warning');
       return;
     }
     if (cartItems.length >= MAX_PIEZAS_CESTA) {
@@ -81,11 +81,11 @@ export const CartProvider = ({ children }) => {
     setCartItems(prev => prev.filter(item => item.id !== idToRemove));
   };
 
-  // Igual que en addToCart (H25): el aviso de "pieza única" se decide con la cesta de este render.
+  // Igual que en addToCart (H25): el aviso de límite por unidad se decide con la cesta de este render.
   const updateQuantity = (id, delta) => {
     if (!cartItems.some(item => item.id === id)) return;
     if (delta > 0) {
-      showToast(PIEZA_UNICA, 'warning');
+      showToast(LIMITE_UNIDAD, 'warning');
       return;
     }
 

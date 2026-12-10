@@ -79,7 +79,7 @@ const ModalContacto = ({ mueble, onClose }) => {
         </button>
 
         <div className="mc-header">
-          <span className="mc-eyebrow">Solicitud de pieza única</span>
+          <span className="mc-eyebrow">Consulta de catálogo</span>
           <h2 id="mc-title" className="mc-title font-display">
             Solicitar información
           </h2>

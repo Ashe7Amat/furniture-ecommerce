@@ -192,7 +192,7 @@ export default function Catalog() {
     <div className="catalog-container">
       <Seo
         title={tituloPagina}
-        description="Descubre nuestra colección de muebles y piezas únicas restauradas a mano en Nave 5 Barcelona."
+        description="Descubre nuestra colección de muebles y piezas restauradas a mano en Nave 5 Barcelona."
         url={categoriaUrl ? `/catalogo?categoria=${encodeURIComponent(categoriaUrl)}` : '/catalogo'}
         canonical="/catalogo"
         jsonLd={jsonLdCatalog}
@@ -319,7 +319,7 @@ export default function Catalog() {
       ) : (
         <div className={`empty-state${showFavorites ? ' empty-state--favoritos' : ''}`}>
           <h2>{showFavorites ? 'Aún no tienes favoritos' : 'No hay productos en esta categoría'}</h2>
-          <p>Explora nuestro catálogo para encontrar piezas únicas.</p>
+          <p>Explora nuestro catálogo para descubrir nuestras piezas.</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
           {(showFavorites || categoriaUrl || soloDisponibles) && (

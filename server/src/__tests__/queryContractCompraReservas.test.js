@@ -210,10 +210,7 @@ describe('contrato de la fila de venta al confirmar el pago', () => {
     assert.equal(resultado.conflictos.length, 1);
     assert.equal(resultado.conflictos[0].enCalendario, false);
     assert.equal(de('PATCH', '/rest/v1/muebles').length, 1);
-    assert.equal(
-      alertas.mock.calls[0].arguments[0].asunto,
-      'Posible doble venta de una pieza única'
-    );
+    assert.equal(alertas.mock.calls[0].arguments[0].asunto, 'Posible doble venta de una pieza');
   });
 
   test('un interbloqueo (40P01) se reintenta como un 23P01', async () => {

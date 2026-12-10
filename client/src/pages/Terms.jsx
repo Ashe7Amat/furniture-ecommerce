@@ -13,7 +13,7 @@ const Terms = () => {
       <div>
         <h2 className="info-subhead-divided">2. Las piezas</h2>
         <p>
-          Cada pieza de nuestro catálogo es una unidad única, restaurada a mano, y puede presentar marcas propias de su historia (pátina, pequeñas imperfecciones) que forman parte de su carácter y se muestran en las fotografías. Al ser piezas únicas, la disponibilidad mostrada en el catálogo puede agotarse en cualquier momento; si compras una pieza que se ha vendido por otra vía justo antes de confirmar tu pedido, te lo notificaremos y te devolveremos el importe íntegro.
+          Las piezas de nuestro catálogo son seleccionadas y restauradas a mano, y pueden presentar marcas propias de su historia (pátina, pequeñas imperfecciones) que forman parte de su carácter y se muestran en las fotografías. La disponibilidad mostrada en el catálogo puede cambiar en cualquier momento; si compras una pieza que se ha agotado por otra vía justo antes de confirmar tu pedido, te lo notificaremos y te devolveremos el importe íntegro.
         </p>
       </div>
 

@@ -57,7 +57,7 @@ test('"Disponible" quita las piezas vendidas', async ({ page }) => {
   await page.goto('/catalogo');
   await cerrarCookies(page);
 
-  await page.getByText('Disponible', { exact: true }).click();
+  await page.locator('label.checkbox-container', { hasText: 'Disponible' }).click();
 
   await expect(tarjetas(page)).toHaveCount(MUEBLES.length - 1);
   await expect(page.getByRole('heading', { level: 2, name: 'Silla Thonet Curvada' })).toHaveCount(0);
