@@ -355,8 +355,22 @@ describe('ReservasTab — Estructura básica del Panel de Reservas (R-d)', () =>
   });
 
   it('en la Vista Master, al hacer clic en una celda ocupada se abre el inspector lateral de la reserva', async () => {
+    const hoy = new Date();
+    const inicioMesSiguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 3);
+    const finMesSiguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 5);
+    const aIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const etiquetaMesSiguiente = inicioMesSiguiente.toLocaleDateString('es-ES', {
+      month: 'long',
+      year: 'numeric'
+    });
+    const reservaMesSiguiente = {
+      ...RESERVA_CONFIRMADA,
+      fecha_inicio: aIso(inicioMesSiguiente),
+      fecha_fin: aIso(finMesSiguiente)
+    };
+
     getReservasAdmin.mockResolvedValue({
-      data: { reservas: [RESERVA_CONFIRMADA] }
+      data: { reservas: [reservaMesSiguiente] }
     });
 
     renderConToast(<ReservasTab />);
@@ -365,9 +379,9 @@ describe('ReservasTab — Estructura básica del Panel de Reservas (R-d)', () =>
 
     expect(await screen.findByText('Ocupación Global de Catálogo')).toBeInTheDocument();
 
-    // Navegar al mes de la reserva (noviembre 2026)
+    // Navegar al mes de la reserva (mes siguiente)
     fireEvent.click(screen.getByText(/mes siguiente/i));
-    expect(screen.getByText(/noviembre de 2026/i)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(etiquetaMesSiguiente, 'i'))).toBeInTheDocument();
 
     // Localizar una celda ocupada (is-booked)
     const celdaOcupada = document.querySelector('.n5-master-cell.is-booked');

@@ -412,8 +412,18 @@ describe('ReservasTab — Panel Rediseñado de Reservas (Editorial, KPIs, 3 Vist
   /* -------------------------------------------------------------------------- */
   describe('Vista Master e Inspector Lateral', () => {
     it('en Vista Master, al pulsar una celda ocupada se abre el inspector lateral de la reserva', async () => {
+      const hoy = new Date();
+      const inicioMesSiguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 3);
+      const finMesSiguiente = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 5);
+      const aIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const reservaMesSiguiente = {
+        ...RESERVA_CONFIRMADA,
+        fecha_inicio: aIso(inicioMesSiguiente),
+        fecha_fin: aIso(finMesSiguiente)
+      };
+
       getReservasAdmin.mockResolvedValue({
-        data: { reservas: [RESERVA_CONFIRMADA] }
+        data: { reservas: [reservaMesSiguiente] }
       });
       const MUEBLES_MOCK = [{ id: 'm-1', nombre: 'Espejo vintage', referencia: 'NAV-ESP-004' }];
 
@@ -422,7 +432,7 @@ describe('ReservasTab — Panel Rediseñado de Reservas (Editorial, KPIs, 3 Vist
       fireEvent.click(await screen.findByRole('button', { name: /vista master/i }));
       expect(await screen.findByText('Ocupación Global de Catálogo')).toBeInTheDocument();
 
-      // Navegar a noviembre 2026 (mes de la reserva)
+      // Navegar al mes siguiente (mes de la reserva)
       fireEvent.click(screen.getByText(/mes siguiente/i));
 
       // Localizar celda ocupada
