@@ -39,31 +39,40 @@ const resolverCategoriaIdPorNombre = async (nombreCategoria) => {
 // (solo sirve para ordenar, y ordenar no necesita devolverla) ni `categoria_id` (la web usa
 // `categoria`; cuando cierre la migración A habrá que añadirla aquí).
 // `referencia` (NAV-SIL-001) sale también al público desde A6: el catálogo la enseña bajo el nombre.
-const COLUMNAS_PUBLICAS_MUEBLE =
+const COLUMNAS_BASE_MUEBLE =
   'id, nombre, categoria, descripcion, precio_venta, precio_alquiler_dia, imagenes, estado, referencia';
+const COLUMNAS_PUBLICAS_MUEBLE = `${COLUMNAS_BASE_MUEBLE}, stock, material, epoca, medidas`;
 
-// Columnas de la lectura del panel (GET /api/admin/muebles, solo administradores). Hoy son las
-// mismas que las públicas (en A5 añadía `referencia`, que desde A6 ya es pública), pero van aparte:
-// es la lectura que tiene siempre los precios reales, también cuando el catálogo público no los
-// enseña (MOSTRAR_PRECIOS, fase C), y una columna solo para el panel se añade aquí, no arriba.
+// Columnas de la lectura del panel (GET /api/admin/muebles, solo administradores).
 const COLUMNAS_ADMIN_MUEBLE = COLUMNAS_PUBLICAS_MUEBLE;
+
+// Ejecuta una consulta con las columnas completas y reintenta sin las columnas de migración
+// reciente (`stock, material, epoca, medidas`) si la base de datos devuelve 42703 (columna
+// aún inexistente en un entorno pendiente de migración).
+const ejecutarSelectConFallback = async (construir) => {
+  const res = await construir(COLUMNAS_PUBLICAS_MUEBLE);
+  if (res.error?.code === '42703') {
+    return construir(COLUMNAS_BASE_MUEBLE);
+  }
+  return res;
+};
 
 // 1. Obtener todos los muebles (Catálogo). Admite ?limit=N para pedir solo los N más
 // recientes (p. ej. la portada, que solo enseña 4 piezas destacadas y antes se traía
 // el catálogo entero de golpe solo para quedarse con los primeros 4).
 const obtenerMuebles = async (req, res) => {
   try {
-    let query = supabase
-      .from('muebles')
-      .select(COLUMNAS_PUBLICAS_MUEBLE)
-      .order('created_at', { ascending: false });
-
     const limit = parseInt(req.query.limit, 10);
-    if (Number.isInteger(limit) && limit > 0) {
-      query = query.limit(limit);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await ejecutarSelectConFallback((columnas) => {
+      let query = supabase
+        .from('muebles')
+        .select(columnas)
+        .order('created_at', { ascending: false });
+      if (Number.isInteger(limit) && limit > 0) {
+        query = query.limit(limit);
+      }
+      return query;
+    });
     if (error) throw error;
 
     // El catálogo casi no cambia entre visitas: se puede cachear un par de minutos en
@@ -82,10 +91,12 @@ const obtenerMuebles = async (req, res) => {
 // momento lo que acaba de guardar, y son datos de administración.
 const obtenerMueblesAdmin = async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('muebles')
-      .select(COLUMNAS_ADMIN_MUEBLE)
-      .order('created_at', { ascending: false });
+    const { data, error } = await ejecutarSelectConFallback((columnas) =>
+      supabase
+        .from('muebles')
+        .select(columnas === COLUMNAS_PUBLICAS_MUEBLE ? COLUMNAS_ADMIN_MUEBLE : columnas)
+        .order('created_at', { ascending: false })
+    );
     if (error) throw error;
 
     res.set('Cache-Control', 'private, no-store');
@@ -100,13 +111,15 @@ const obtenerMueblesAdmin = async (req, res) => {
 const obtenerMueblePorId = async (req, res) => {
   try {
     const { id } = req.params;
-    let query = supabase.from('muebles').select(COLUMNAS_PUBLICAS_MUEBLE);
-    if (id === 'm1') {
-      query = query.limit(1);
-    } else {
-      query = query.eq('id', id);
-    }
-    const { data, error } = await query.single();
+    const { data, error } = await ejecutarSelectConFallback((columnas) => {
+      let query = supabase.from('muebles').select(columnas);
+      if (id === 'm1') {
+        query = query.limit(1);
+      } else {
+        query = query.eq('id', id);
+      }
+      return query.single();
+    });
 
     if (error || !data) {
       return res.status(404).json({ error: 'Mueble no encontrado.' });
@@ -126,8 +139,19 @@ const obtenerMueblePorId = async (req, res) => {
 // además pisa cualquier valor que se le mande. Si llega en el body, se ignora.
 const crearMueble = async (req, res) => {
   try {
-    const { nombre, categoria, descripcion, precio_venta, precio_alquiler, estado, categoria_id } =
-      req.body;
+    const {
+      nombre,
+      categoria,
+      descripcion,
+      precio_venta,
+      precio_alquiler,
+      estado,
+      categoria_id,
+      stock,
+      material,
+      epoca,
+      medidas
+    } = req.body;
     let imagenes = [];
 
     if (req.files && req.files.length > 0) {
@@ -162,7 +186,11 @@ const crearMueble = async (req, res) => {
       precio_venta: precio_venta ?? null,
       precio_alquiler_dia: precio_alquiler ?? null,
       imagenes,
-      estado: estado || 'disponible'
+      estado: estado || 'disponible',
+      ...(stock !== undefined ? { stock } : {}),
+      ...(material !== undefined ? { material } : {}),
+      ...(epoca !== undefined ? { epoca } : {}),
+      ...(medidas !== undefined ? { medidas } : {})
     });
 
     const muebleCreado = Array.isArray(data) ? data[0] : data;
@@ -185,8 +213,19 @@ const crearMueble = async (req, res) => {
 const editarMueble = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, categoria, descripcion, precio_venta, precio_alquiler, estado, categoria_id } =
-      req.body;
+    const {
+      nombre,
+      categoria,
+      descripcion,
+      precio_venta,
+      precio_alquiler,
+      estado,
+      categoria_id,
+      stock,
+      material,
+      epoca,
+      medidas
+    } = req.body;
 
     const updateData = {};
     if (nombre !== undefined) updateData.nombre = nombre;
@@ -204,6 +243,10 @@ const editarMueble = async (req, res) => {
     if (precio_venta !== undefined) updateData.precio_venta = precio_venta;
     if (precio_alquiler !== undefined) updateData.precio_alquiler_dia = precio_alquiler;
     if (estado !== undefined) updateData.estado = estado;
+    if (stock !== undefined) updateData.stock = stock;
+    if (material !== undefined) updateData.material = material;
+    if (epoca !== undefined) updateData.epoca = epoca;
+    if (medidas !== undefined) updateData.medidas = medidas;
 
     let imagenesFinales = [];
     if (req.body.imagenes_existentes !== undefined) {
@@ -388,10 +431,12 @@ const buscarMuebles = async (req, res) => {
   try {
     const { q } = req.query;
     if (!q) return res.status(200).json([]);
-    const { data, error } = await supabase
-      .from('muebles')
-      .select(COLUMNAS_PUBLICAS_MUEBLE)
-      .ilike('nombre', `%${escaparIlike(q)}%`);
+    const { data, error } = await ejecutarSelectConFallback((columnas) =>
+      supabase
+        .from('muebles')
+        .select(columnas)
+        .ilike('nombre', `%${escaparIlike(q)}%`)
+    );
     if (error) throw error;
     res.status(200).json(paraElPublico(data));
   } catch (error) {
@@ -400,21 +445,18 @@ const buscarMuebles = async (req, res) => {
   }
 };
 
-// Mira en Supabase el precio REAL de cada pieza del carrito (nunca se confía en el
-// precio que manda el navegador) y devuelve las líneas listas para Stripe. Lanza un error
-// legible si algo ya no está disponible. Solo se usa ANTES de cobrar (crearSesionPago); una
-// vez pagado, el pedido lo registra utils/pagos.js sin rechazar nada.
-// H35: todas las piezas en una sola consulta (antes, una por pieza, una tras otra) y solo con
-// las columnas que hacen falta aquí. Un fallo de la base de datos ya no se confunde con "no
-// existe": lanza un error normal y el catch de crearSesionPago responde 500 genérico.
 const COLUMNAS_PIEZA_CARRITO = 'id, nombre, estado, precio_venta, precio_alquiler_dia';
+const COLUMNAS_PIEZA_CARRITO_EXT = `${COLUMNAS_PIEZA_CARRITO}, stock`;
 
 const construirLineasDesdeCarrito = async (items) => {
   const ids = [...new Set(items.map((item) => item.productId))];
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('muebles')
-    .select(COLUMNAS_PIEZA_CARRITO)
+    .select(COLUMNAS_PIEZA_CARRITO_EXT)
     .in('id', ids);
+  if (error?.code === '42703') {
+    ({ data, error } = await supabase.from('muebles').select(COLUMNAS_PIEZA_CARRITO).in('id', ids));
+  }
   if (error) throw error;
   const porId = new Map((data || []).map((mueble) => [mueble.id, mueble]));
 
@@ -424,12 +466,19 @@ const construirLineasDesdeCarrito = async (items) => {
     if (!mueble) {
       throw new ErrorValidacion(`La pieza con ID ${item.productId} no existe en catálogo.`);
     }
-    if (mueble.estado === 'vendido') {
+    const cantidad = Math.max(1, Number(item.cantidad) || 1);
+    const stockDisponible = mueble.stock == null ? 1 : Number(mueble.stock);
+    if (mueble.estado === 'vendido' || stockDisponible <= 0) {
       throw new ErrorValidacion(`Lo sentimos, la pieza "${mueble.nombre}" ya ha sido vendida.`);
     }
     if (mueble.estado === 'alquilado' && item.modalidad === 'compra') {
       throw new ErrorValidacion(
         `Lo sentimos, la pieza "${mueble.nombre}" está alquilada y no se puede comprar.`
+      );
+    }
+    if (cantidad > stockDisponible) {
+      throw new ErrorValidacion(
+        `Solo quedan ${stockDisponible} ${stockDisponible === 1 ? 'unidad disponible' : 'unidades disponibles'} de "${mueble.nombre}".`
       );
     }
 
@@ -445,12 +494,13 @@ const construirLineasDesdeCarrito = async (items) => {
       productId: mueble.id,
       nombre: mueble.nombre,
       modalidad: item.modalidad === 'alquiler' ? 'alquiler' : 'compra',
-      cantidad: 1, // por ahora 1 unidad por línea
-      precio: precioReal
+      cantidad,
+      precio: precioReal,
+      _stockDisponible: stockDisponible
     });
   }
   await comprobarCalendarioDeCompras(lineas);
-  return lineas;
+  return lineas.map(({ _stockDisponible: _s, ...linea }) => linea);
 };
 
 // Reservas por fechas (docs/reservas-diseno.md, 6.7): no se cobra la compra de una pieza que tiene
@@ -458,7 +508,10 @@ const construirLineasDesdeCarrito = async (items) => {
 // el botón de compra, pero la API es pública. Si alguien la reserva entre este momento y el pago, lo
 // detecta la confirmación (utils/pagos.js) y avisa al administrador.
 const comprobarCalendarioDeCompras = async (lineas) => {
-  const compras = lineas.filter((l) => l.modalidad === 'compra');
+  const compras = lineas.filter(
+    (l) =>
+      l.modalidad === 'compra' && !(l._stockDisponible != null && l._stockDisponible > l.cantidad)
+  );
   if (compras.length === 0) return;
   const ocupacion = await leerOcupacionParaCompra(compras.map((l) => l.productId));
   for (const linea of compras) {

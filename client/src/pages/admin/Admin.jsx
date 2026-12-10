@@ -112,6 +112,10 @@ const Admin = ({ idEditar = null, onEnlaceUsado }) => {
     descripcion: '',
     precio_venta: '',
     precio_alquiler: '',
+    stock: '1',
+    medidas: '',
+    material: '',
+    epoca: '',
     estado: 'disponible'
   });
   const [files, setFiles] = useState([]);

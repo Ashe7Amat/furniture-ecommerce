@@ -113,13 +113,18 @@ describe('CartDrawer — con productos', () => {
 
   it('con cantidad > 1 (caso excepcional), "−" está habilitado y llama a updateQuantity', async () => {
     const user = userEvent.setup();
-    const { updateQuantity } = renderDrawer({ cartItems: [itemBase({ cantidad: 2 })], cartTotal: 180 });
+    const { updateQuantity } = renderDrawer({ cartItems: [itemBase({ cantidad: 2, stock: 3 })], cartTotal: 180 });
 
     const restar = screen.getByRole('button', { name: '−' });
+    const sumar = screen.getByRole('button', { name: '+' });
     expect(restar).not.toBeDisabled();
+    expect(sumar).not.toBeDisabled();
 
     await user.click(restar);
     expect(updateQuantity).toHaveBeenCalledWith('silla-compra', -1);
+
+    await user.click(sumar);
+    expect(updateQuantity).toHaveBeenCalledWith('silla-compra', 1);
   });
 });
 

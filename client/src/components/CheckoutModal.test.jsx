@@ -175,7 +175,7 @@ describe('CheckoutModal — pago con tarjeta', () => {
     await user.click(screen.getByRole('button', { name: /Pagar/ }));
 
     expect(crearSesionPago).toHaveBeenCalledWith({
-      items: [{ productId: 'silla', modalidad: 'compra' }],
+      items: [{ productId: 'silla', modalidad: 'compra', cantidad: 1 }],
       clienteInfo: expect.objectContaining({
         nombre: 'Ana Martínez',
         email: 'ana@example.com',

@@ -47,7 +47,7 @@ describe('CartContext — añadir', () => {
     act(() => result.current.addToCart(SILLA, 'compra'));
 
     expect(result.current.cartItems).toEqual([
-      { id: 'm1-compra', productId: 'm1', nombre: 'Silla Tolix', imagen: 'https://img.test/silla.jpg', precio: 120, modalidad: 'compra', cantidad: 1 },
+      { id: 'm1-compra', productId: 'm1', nombre: 'Silla Tolix', imagen: 'https://img.test/silla.jpg', precio: 120, modalidad: 'compra', cantidad: 1, stock: 1 },
     ]);
     expect(showToast).toHaveBeenCalledWith('Producto añadido a la cesta.', 'success');
     expect(result.current.isCartOpen).toBe(true);
@@ -69,6 +69,24 @@ describe('CartContext — añadir', () => {
 
     expect(result.current.cartItems).toHaveLength(1);
     expect(showToast).toHaveBeenLastCalledWith(LIMITE_UNIDAD, 'warning');
+  });
+
+  it('con stock > 1 permite añadir más unidades hasta el stock y bloquea el exceso', () => {
+    const sillaMulti = { ...SILLA, stock: 3 };
+    const { result, showToast } = montar();
+
+    act(() => result.current.addToCart(sillaMulti, 'compra', 2));
+    expect(result.current.cartItems[0].cantidad).toBe(2);
+
+    act(() => result.current.addToCart(sillaMulti, 'compra', 1));
+    expect(result.current.cartItems[0].cantidad).toBe(3);
+
+    act(() => result.current.addToCart(sillaMulti, 'compra', 1));
+    expect(result.current.cartItems[0].cantidad).toBe(3);
+    expect(showToast).toHaveBeenLastCalledWith('Solo hay 3 unidades disponibles de este artículo.', 'warning');
+
+    act(() => result.current.updateQuantity('m1-compra', 1));
+    expect(result.current.cartItems[0].cantidad).toBe(3);
   });
 
   it('la misma pieza para comprar y para alquilar son dos líneas distintas', () => {
@@ -247,6 +265,21 @@ describe('CartContext — validateCart, antes de pagar', () => {
     expect(valida).toBe(true);
     expect(result.current.cartItems).toHaveLength(2);
     expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('validateCart sincroniza el stock y ajusta cantidad si bajó el stock en catálogo', async () => {
+    localStorage.setItem('kaveCart_guest', JSON.stringify([
+      { id: 'm1-compra', productId: 'm1', nombre: 'Silla Tolix', precio: 120, modalidad: 'compra', cantidad: 4, stock: 5 }
+    ]));
+    getMuebleById.mockResolvedValue({ id: 'm1', estado: 'disponible', precio_venta: 120, stock: 2 });
+    const { result } = montar();
+
+    let valida;
+    await act(async () => { valida = await result.current.validateCart(); });
+
+    expect(valida).toBe(true);
+    expect(result.current.cartItems[0].stock).toBe(2);
+    expect(result.current.cartItems[0].cantidad).toBe(2);
   });
 
   it('quita las vendidas y las que ya no existen, avisa con sus nombres y no deja pagar', async () => {

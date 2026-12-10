@@ -192,6 +192,26 @@ describe('Añadir mueble — envío', () => {
     expect(enviado.get('precio_alquiler')).toBe('25');
   });
 
+  it('envía también stock, medidas, material y época cuando se rellenan', async () => {
+    createMueble.mockResolvedValue(EXITO);
+    const { user } = await abrirCrear();
+    await rellenar(user);
+    const stockInput = screen.getByLabelText('Stock (unidades)');
+    await user.clear(stockInput);
+    await user.type(stockInput, '6');
+    await user.type(screen.getByLabelText('Medidas'), '80 x 50 x 90 cm');
+    await user.type(screen.getByLabelText('Material'), 'Haya y hierro');
+    await user.type(screen.getByLabelText('Año o época'), 'Años 70');
+
+    await guardar();
+
+    const enviado = formDataEnviado();
+    expect(enviado.get('stock')).toBe('6');
+    expect(enviado.get('medidas')).toBe('80 x 50 x 90 cm');
+    expect(enviado.get('material')).toBe('Haya y hierro');
+    expect(enviado.get('epoca')).toBe('Años 70');
+  });
+
   it('si va bien, avisa, recarga los muebles y lleva a Gestionar Inventario', async () => {
     createMueble.mockResolvedValue(EXITO);
     const { user, showToast } = await abrirCrear();

@@ -48,6 +48,10 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
     formDataToSend.append('descripcion', formData.descripcion);
     if (formData.precio_venta) formDataToSend.append('precio_venta', formData.precio_venta);
     if (formData.precio_alquiler) formDataToSend.append('precio_alquiler', formData.precio_alquiler);
+    if (formData.stock !== undefined && formData.stock !== '') formDataToSend.append('stock', formData.stock);
+    if (formData.medidas) formDataToSend.append('medidas', formData.medidas);
+    if (formData.material) formDataToSend.append('material', formData.material);
+    if (formData.epoca) formDataToSend.append('epoca', formData.epoca);
     formDataToSend.append('estado', formData.estado);
 
     for (const foto of fotos) {
@@ -58,7 +62,18 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
     if (res) {
       envio.acabarBien();
       showToast('Producto añadido con éxito al catálogo', 'success');
-      setFormData({ nombre: '', categoria: '', descripcion: '', precio_venta: '', precio_alquiler: '', estado: 'disponible' });
+      setFormData({
+        nombre: '',
+        categoria: '',
+        descripcion: '',
+        precio_venta: '',
+        precio_alquiler: '',
+        stock: '1',
+        medidas: '',
+        material: '',
+        epoca: '',
+        estado: 'disponible'
+      });
       setFiles([]);
       const fileInput = document.getElementById('mueble-file-input');
       if (fileInput) fileInput.value = '';
@@ -86,6 +101,16 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
         <div className="admin-form-row">
           <input className="admin-input" name="precio_venta" type="number" placeholder="Precio Venta (€)" value={formData.precio_venta} onChange={handleInputChange} />
           <input className="admin-input" name="precio_alquiler" type="number" placeholder="Precio Alquiler (€/día)" value={formData.precio_alquiler} onChange={handleInputChange} />
+        </div>
+
+        <div className="admin-form-row">
+          <input className="admin-input" name="stock" type="number" min="0" max="9999" placeholder="Stock (unidades)" aria-label="Stock (unidades)" value={formData.stock ?? '1'} onChange={handleInputChange} />
+          <input className="admin-input" name="medidas" type="text" placeholder="Medidas (ej. 140 x 50 x 80 cm)" aria-label="Medidas" value={formData.medidas || ''} onChange={handleInputChange} />
+        </div>
+
+        <div className="admin-form-row">
+          <input className="admin-input" name="material" type="text" placeholder="Material (ej. Roble macizo)" aria-label="Material" value={formData.material || ''} onChange={handleInputChange} />
+          <input className="admin-input" name="epoca" type="text" placeholder="Año / Época (ej. Años 60)" aria-label="Año o época" value={formData.epoca || ''} onChange={handleInputChange} />
         </div>
 
         <select className="admin-select" name="estado" aria-label="Estado del mueble" value={formData.estado} onChange={handleInputChange}>

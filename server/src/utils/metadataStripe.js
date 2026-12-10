@@ -49,7 +49,13 @@ const construirMetadataPago = ({ items, clienteInfo }) => {
     metadata[clave] = valor;
   }
 
-  const json = JSON.stringify(items.map(item => ({ productId: item.productId, modalidad: item.modalidad })));
+  const json = JSON.stringify(
+    items.map((item) => ({
+      productId: item.productId,
+      modalidad: item.modalidad,
+      ...(Number(item.cantidad) > 1 ? { q: Number(item.cantidad) } : {})
+    }))
+  );
   trocear(json, MAX_VALOR).forEach((parte, i) => { metadata[`items_${i}`] = parte; });
 
   if (Object.keys(metadata).length > MAX_CLAVES) {

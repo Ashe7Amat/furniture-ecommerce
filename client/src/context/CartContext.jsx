@@ -8,6 +8,9 @@ import { getMuebleById } from '../services/api';
 export const CartContext = createContext();
 
 const LIMITE_UNIDAD = 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.';
+const stockDe = (item) => (Number(item?.stock) > 0 ? Math.floor(Number(item.stock)) : 1);
+const avisoStock = (stockMax) =>
+  stockMax <= 1 ? LIMITE_UNIDAD : `Solo hay ${stockMax} unidades disponibles de este artículo.`;
 
 // Fase C (C4): una línea de la cesta sin precio. Pasa con los precios ocultos (MOSTRAR_PRECIOS):
 // una cesta guardada de antes se queda sin precio al comprobarla (validateCart), y no se puede
@@ -47,20 +50,38 @@ export const CartProvider = ({ children }) => {
   // dentro salía mal. Añadir por segunda vez una pieza decía "Producto añadido a la cesta." y abría
   // la cesta, y el "+" de una línea no avisaba de nada. La función de setCartItems vuelve a
   // comprobarlo por si llegaran dos clics antes de volver a pintar.
-  const addToCart = (product, modality) => {
-    const estaEnLaCesta = (items) => items.some(item => item.productId === product.id && item.modalidad === modality);
+  const addToCart = (product, modality, cantidadSolicitada = 1) => {
+    const cantidad = Math.max(1, Math.floor(Number(cantidadSolicitada) || 1));
+    const stockMax = stockDe(product);
+    const existente = cartItems.find(item => item.productId === product.id && item.modalidad === modality);
     // C4: sin precio para esa modalidad no se añade (no debería llegar aquí: sin precios, la web
     // enseña "Preguntar por esta pieza" en vez del botón de la cesta).
     if (!(Number(precioDe(product, modality)) > 0)) {
       showToast('Esta pieza no tiene precio a la vista. Pregúntanos por ella en la página de contacto.', 'warning');
       return;
     }
-    if (estaEnLaCesta(cartItems)) {
-      showToast(LIMITE_UNIDAD, 'warning');
+    if (existente) {
+      const nuevaCantidad = (existente.cantidad || 1) + cantidad;
+      if (nuevaCantidad > stockMax) {
+        showToast(avisoStock(stockMax), 'warning');
+        return;
+      }
+      setCartItems(prev => prev.map(item =>
+        item.id === existente.id
+          ? { ...item, cantidad: Math.min(stockMax, (item.cantidad || 1) + cantidad), stock: stockMax }
+          : item
+      ));
+      trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
+      showToast('Cantidad actualizada en la cesta.', 'success');
+      setIsCartOpen(true);
       return;
     }
     if (cartItems.length >= MAX_PIEZAS_CESTA) {
       showToast(CESTA_LLENA, 'warning');
+      return;
+    }
+    if (cantidad > stockMax) {
+      showToast(avisoStock(stockMax), 'warning');
       return;
     }
 
@@ -71,9 +92,14 @@ export const CartProvider = ({ children }) => {
       imagen: product.imagenes && product.imagenes.length > 0 ? product.imagenes[0] : PLACEHOLDER_IMG,
       precio: precioDe(product, modality),
       modalidad: modality,
-      cantidad: 1
+      cantidad,
+      stock: stockMax
     };
-    setCartItems(prev => (estaEnLaCesta(prev) || prev.length >= MAX_PIEZAS_CESTA ? prev : [...prev, newItem]));
+    setCartItems(prev => (
+      prev.some(item => item.productId === product.id && item.modalidad === modality) || prev.length >= MAX_PIEZAS_CESTA
+        ? prev
+        : [...prev, newItem]
+    ));
     trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
     showToast('Producto añadido a la cesta.', 'success');
     setIsCartOpen(true);
@@ -85,16 +111,18 @@ export const CartProvider = ({ children }) => {
 
   // Igual que en addToCart (H25): el aviso de límite por unidad se decide con la cesta de este render.
   const updateQuantity = (id, delta) => {
-    if (!cartItems.some(item => item.id === id)) return;
-    if (delta > 0) {
-      showToast(LIMITE_UNIDAD, 'warning');
+    const existing = cartItems.find(item => item.id === id);
+    if (!existing) return;
+    const stockMax = stockDe(existing);
+    if (delta > 0 && (existing.cantidad || 1) + delta > stockMax) {
+      showToast(avisoStock(stockMax), 'warning');
       return;
     }
 
     setCartItems(prev => {
-      const existing = prev.find(item => item.id === id);
-      if (!existing) return prev;
-      if ((existing.cantidad || 1) + delta <= 0) {
+      const actual = prev.find(item => item.id === id);
+      if (!actual) return prev;
+      if ((actual.cantidad || 1) + delta <= 0) {
         return prev.filter(item => item.id !== id);
       }
       return prev.map(item =>
@@ -131,17 +159,29 @@ export const CartProvider = ({ children }) => {
       const itemsValidos = [];
       cartItems.forEach((item, i) => {
         const producto = productos[i];
-        if (!producto || producto.estado === 'vendido') {
+        if (!producto || producto.estado === 'vendido' || producto.stock === 0) {
           piezasCaidas.push(item.nombre);
           return;
         }
         const actual = precioDe(producto, item.modalidad);
-        if (actual === undefined || actual === item.precio) {
+        const stockActual = producto.stock !== undefined ? stockDe(producto) : item.stock;
+        const cantidadAjustada =
+          stockActual !== undefined && (item.cantidad || 1) > stockActual
+            ? stockActual
+            : item.cantidad;
+        const cambiaPrecio = actual !== undefined && actual !== item.precio;
+        const cambiaStock = stockActual !== item.stock || cantidadAjustada !== item.cantidad;
+        if (!cambiaPrecio && !cambiaStock) {
           itemsValidos.push(item);
           return;
         }
         preciosCambiados = true;
-        itemsValidos.push({ ...item, precio: actual });
+        itemsValidos.push({
+          ...item,
+          ...(cambiaPrecio ? { precio: actual } : {}),
+          ...(stockActual !== undefined ? { stock: stockActual } : {}),
+          ...(cantidadAjustada !== undefined ? { cantidad: cantidadAjustada } : {})
+        });
       });
 
       if (piezasCaidas.length > 0 || preciosCambiados) setCartItems(itemsValidos);

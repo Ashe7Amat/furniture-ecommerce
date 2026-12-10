@@ -68,29 +68,40 @@ const existePedidoDeSesion = async (sessionId) => {
 // aunque la pieza ya no esté disponible o haya desaparecido del catálogo, porque el pedido
 // hay que registrarlo igualmente. El total del pedido sale de Stripe, no de estas líneas.
 const cargarLineasPagadas = async (items) => {
-  const ids = items.map(item => item.productId);
-  const { data: muebles, error } = await supabase
+  const ids = items.map((item) => item.productId);
+  let { data: muebles, error } = await supabase
     .from('muebles')
-    .select('id, nombre, precio_venta, precio_alquiler_dia, referencia')
+    .select('id, nombre, precio_venta, precio_alquiler_dia, referencia, stock')
     .in('id', ids);
+
+  if (error?.code === '42703') {
+    ({ data: muebles, error } = await supabase
+      .from('muebles')
+      .select('id, nombre, precio_venta, precio_alquiler_dia, referencia')
+      .in('id', ids));
+  }
 
   if (error) throw error;
 
-  return items.map(item => {
+  return items.map((item) => {
     const modalidad = item.modalidad === 'alquiler' ? 'alquiler' : 'compra';
-    const mueble = (muebles || []).find(m => m.id === item.productId);
+    const mueble = (muebles || []).find((m) => m.id === item.productId);
     if (!mueble) {
       console.error(`Pago recibido de una pieza que ya no existe en el catálogo: ${item.productId}`);
     }
+    const cantidad = Math.max(1, Number(item.q ?? item.cantidad) || 1);
     return {
       productId: item.productId,
       nombre: mueble ? mueble.nombre : '(pieza eliminada del catálogo)',
       modalidad,
-      cantidad: 1, // por ahora 1 unidad por línea
-      precio: (mueble && (modalidad === 'alquiler' ? mueble.precio_alquiler_dia : mueble.precio_venta)) || 0,
+      cantidad,
+      precio:
+        (mueble && (modalidad === 'alquiler' ? mueble.precio_alquiler_dia : mueble.precio_venta)) ||
+        0,
       // Solo para el correo de confirmación al comprador: registrarPedido la quita antes de
       // guardar, así que los items de `pedidos` conservan su forma de siempre.
-      referencia: (mueble && mueble.referencia) || null
+      referencia: (mueble && mueble.referencia) || null,
+      _stockInicial: mueble && mueble.stock != null ? Number(mueble.stock) : null
     };
   });
 };
@@ -108,9 +119,41 @@ const marcarPiezas = async (lineas) => {
   for (const linea of lineas) {
     const deseado = linea.modalidad === 'compra' ? 'vendido' : 'alquilado';
 
+    if (
+      linea.modalidad === 'compra' &&
+      linea._stockInicial != null &&
+      linea._stockInicial > linea.cantidad
+    ) {
+      const nuevoStock = linea._stockInicial - linea.cantidad;
+      const { data: actualizadas, error } = await supabase
+        .from('muebles')
+        .update({ stock: nuevoStock })
+        .eq('id', linea.productId)
+        .eq('estado', 'disponible')
+        .eq('stock', linea._stockInicial)
+        .select('id');
+
+      if (error) throw error;
+      if (actualizadas && actualizadas.length > 0) {
+        resultados.push({ productId: linea.productId, deseado: 'disponible', actual: 'disponible' });
+        continue;
+      }
+      resultados.push({
+        productId: linea.productId,
+        deseado: 'disponible',
+        actual: await leerEstadoDePieza(linea.productId)
+      });
+      continue;
+    }
+
+    const payload =
+      linea.modalidad === 'compra' && linea._stockInicial != null
+        ? { estado: deseado, stock: 0 }
+        : { estado: deseado };
+
     const { data: actualizadas, error } = await supabase
       .from('muebles')
-      .update({ estado: deseado })
+      .update(payload)
       .eq('id', linea.productId)
       .eq('estado', 'disponible')
       .select('id');
@@ -165,6 +208,7 @@ const registrarVentas = async (lineas, sessionId) => {
   const ventas = new Map();
   for (const linea of lineas) {
     if (linea.modalidad !== 'compra') continue;
+    if (linea._stockInicial != null && linea._stockInicial > linea.cantidad) continue;
     ventas.set(linea.productId, await registrarVenta({ muebleId: linea.productId, sessionId }));
   }
   return ventas;
@@ -238,7 +282,7 @@ const registrarPedido = async ({
   const id = idPedidoDeSesion(sessionId);
   const { error } = await supabase.from('pedidos').insert({
     id,
-    items: lineas.map(({ referencia: _referencia, ...linea }) => linea),
+    items: lineas.map(({ referencia: _referencia, _stockInicial: _stockInicial, ...linea }) => linea),
     cliente_info: cliente,
     cliente_id: clienteId,
     total,

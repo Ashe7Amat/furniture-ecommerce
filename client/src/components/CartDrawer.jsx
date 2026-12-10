@@ -138,19 +138,23 @@ const CartDrawer = () => {
                   <div className="cart-item-pricing-qty">
                     <span className="cart-item-price-label">{lineaSinPrecio(item) ? TEXTO_SIN_PRECIO : `${item.precio} €`}</span>
                     <div className="cart-qty-selector">
-                      <button 
-                        className="qty-btn" 
+                      <button
+                        className="qty-btn"
                         onClick={() => updateQuantity(item.id, -1)}
-                        disabled={item.cantidad <= 1}
+                        disabled={(item.cantidad || 1) <= 1}
                       >
                         −
                       </button>
                       <span className="qty-number">{item.cantidad || 1}</span>
-                      <button 
-                        className="qty-btn" 
+                      <button
+                        className="qty-btn"
                         onClick={() => updateQuantity(item.id, 1)}
-                        disabled={item.cantidad >= 1}
-                        title="Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos."
+                        disabled={(item.cantidad || 1) >= (Number(item.stock) > 0 ? Number(item.stock) : 1)}
+                        title={
+                          (Number(item.stock) > 0 ? Number(item.stock) : 1) <= 1
+                            ? 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.'
+                            : `Máximo ${item.stock} unidades disponibles`
+                        }
                       >
                         +
                       </button>

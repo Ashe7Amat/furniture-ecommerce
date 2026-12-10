@@ -50,6 +50,12 @@ const EditarMuebleModal = ({
     formDataToSend.append('descripcion', mueble.descripcion || '');
     formDataToSend.append('precio_venta', mueble.precio_venta || '');
     formDataToSend.append('precio_alquiler', mueble.precio_alquiler ?? mueble.precio_alquiler_dia ?? '');
+    if (mueble.stock !== undefined && mueble.stock !== null && mueble.stock !== '') {
+      formDataToSend.append('stock', mueble.stock);
+    }
+    if (mueble.medidas !== undefined) formDataToSend.append('medidas', mueble.medidas || '');
+    if (mueble.material !== undefined) formDataToSend.append('material', mueble.material || '');
+    if (mueble.epoca !== undefined) formDataToSend.append('epoca', mueble.epoca || '');
     formDataToSend.append('estado', mueble.estado || 'disponible');
     formDataToSend.append('imagenes_existentes', JSON.stringify(mueble.imagenes || []));
 
@@ -136,6 +142,49 @@ const EditarMuebleModal = ({
                 type="number"
                 value={mueble.precio_alquiler ?? mueble.precio_alquiler_dia ?? ''}
                 onChange={(e) => setMueble({ ...mueble, precio_alquiler: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="modal-form-row">
+            <div className="field-group">
+              <label className="field-label">Stock (unidades):</label>
+              <input
+                type="number"
+                min="0"
+                max="9999"
+                value={mueble.stock ?? 1}
+                onChange={(e) => setMueble({ ...mueble, stock: e.target.value })}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label">Medidas:</label>
+              <input
+                type="text"
+                placeholder="Ej. 140 x 50 x 80 cm"
+                value={mueble.medidas || ''}
+                onChange={(e) => setMueble({ ...mueble, medidas: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="modal-form-row">
+            <div className="field-group">
+              <label className="field-label">Material:</label>
+              <input
+                type="text"
+                placeholder="Ej. Madera de roble y acero"
+                value={mueble.material || ''}
+                onChange={(e) => setMueble({ ...mueble, material: e.target.value })}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label">Año / Época:</label>
+              <input
+                type="text"
+                placeholder="Ej. Años 60"
+                value={mueble.epoca || ''}
+                onChange={(e) => setMueble({ ...mueble, epoca: e.target.value })}
               />
             </div>
           </div>

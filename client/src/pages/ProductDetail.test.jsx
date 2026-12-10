@@ -760,7 +760,7 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(screen.getByText('Envío desde Barcelona')).toBeInTheDocument();
   });
 
-  it('muestra detalles técnicos en el acordeón incluyendo medidas extraídas', async () => {
+  it('muestra detalles técnicos en el acordeón con medidas extraídas y sin inventar material ni época', async () => {
     const { user } = await montar({
       ...MUEBLE,
       descripcion: 'Aparador restaurado. Dimensiones 140 x 50 x 90 cm. Madera de cerezo.'
@@ -770,8 +770,35 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     await user.click(botonDetalles);
 
     expect(screen.getByText('140 x 50 x 90 cm')).toBeInTheDocument();
-    expect(screen.getByText('Madera noble restaurada · Excelente conservación')).toBeInTheDocument();
-    expect(screen.getByText(/Mediados del siglo XX/)).toBeInTheDocument();
+    expect(screen.queryByText('Material:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Año / Época:')).not.toBeInTheDocument();
+    expect(screen.getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('muestra medidas, material, época y stock real cuando el mueble los tiene', async () => {
+    const { user, addToCart } = await montar({
+      ...MUEBLE,
+      stock: 4,
+      medidas: '120 x 45 x 75 cm',
+      material: 'Roble macizo y latón',
+      epoca: 'Años 60'
+    });
+
+    expect(screen.getByText('4 disponibles')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Aumentar cantidad' }));
+    await user.click(screen.getByRole('button', { name: 'Aumentar cantidad' }));
+    await user.click(screen.getByRole('button', { name: 'Añadir a mi cesta' }));
+    expect(addToCart).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: MUEBLE.id, stock: 4 }),
+      'compra',
+      3
+    );
+
+    await user.click(screen.getByRole('button', { name: /Detalles del artículo/ }));
+    expect(screen.getByText('120 x 45 x 75 cm')).toBeInTheDocument();
+    expect(screen.getByText('Roble macizo y latón')).toBeInTheDocument();
+    expect(screen.getByText('Años 60')).toBeInTheDocument();
+    expect(screen.getByText('Disponible (4 uds.)')).toBeInTheDocument();
   });
 
   it('renderiza el contenedor con estructura de grid para el layout 60/40 y galería', async () => {

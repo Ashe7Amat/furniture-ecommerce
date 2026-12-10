@@ -148,7 +148,8 @@ const CheckoutModal = ({ isOpen, onClose }) => {
 
     const itemsToSend = cartItems.map(item => ({
       productId: item.productId,
-      modalidad: item.modalidad
+      modalidad: item.modalidad,
+      cantidad: item.cantidad || 1
     }));
 
     const res = await crearSesionPago({

@@ -374,6 +374,17 @@
   letter-spacing: 0.5px;
 }
 
+.pd-quantity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pd-stock-hint {
+  font-size: 0.82rem;
+  color: var(--secondary-color);
+}
+
 .pd-quantity-selector {
   display: inline-flex;
   align-items: center;

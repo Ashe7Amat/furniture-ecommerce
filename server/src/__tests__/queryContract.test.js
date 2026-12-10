@@ -114,7 +114,8 @@ describe('contrato de las consultas de pagos.js con supabase-js real', () => {
       'nombre',
       'precio_venta',
       'precio_alquiler_dia',
-      'referencia'
+      'referencia',
+      'stock'
     ]);
     assert.match(params.id, /^in\.\(.*mueble-1.*\)$/);
   });

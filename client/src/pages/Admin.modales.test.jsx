@@ -160,6 +160,11 @@ describe('Modal de edición de mueble — guardar', () => {
     await user.type(campo(P, 'Nombre del Mueble:'), 'Sofá restaurado');
     await user.selectOptions(campo(P, 'Categoría:'), 'Sillas');
     await user.selectOptions(campo(P, 'Estado:'), 'alquilado');
+    await user.clear(campo(P, 'Stock (unidades):'));
+    await user.type(campo(P, 'Stock (unidades):'), '5');
+    await user.type(campo(P, 'Medidas:'), '200 x 90 x 80 cm');
+    await user.type(campo(P, 'Material:'), 'Terciopelo y haya');
+    await user.type(campo(P, 'Año / Época:'), 'Años 70');
     await user.upload(modal(P).getByText('Añadir más imágenes (Opcional):').parentElement.querySelector('input'), [
       foto('nueva-1.jpg'),
       foto('nueva-2.jpg')
@@ -172,6 +177,10 @@ describe('Modal de edición de mueble — guardar', () => {
     expect(datos.get('categoria')).toBe('Sillas');
     expect(datos.get('categoria_id')).toBe('11');
     expect(datos.get('estado')).toBe('alquilado');
+    expect(datos.get('stock')).toBe('5');
+    expect(datos.get('medidas')).toBe('200 x 90 x 80 cm');
+    expect(datos.get('material')).toBe('Terciopelo y haya');
+    expect(datos.get('epoca')).toBe('Años 70');
     expect(datos.getAll('imagenes').map((f) => f.name)).toEqual(['nueva-1.jpg', 'nueva-2.jpg']);
   });
 

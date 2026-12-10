@@ -39,6 +39,24 @@ const categoriaIdOpcional = z
     message: 'categoria_id debe ser un entero positivo.'
   });
 
+const stockOpcional = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((valor) => (esVacio(valor) ? undefined : Number(valor)))
+  .refine((valor) => valor === undefined || Number.isInteger(valor), {
+    message: 'El stock debe ser un número entero.'
+  })
+  .refine((valor) => valor === undefined || (valor >= 0 && valor <= 9999), {
+    message: 'El stock debe estar entre 0 y 9999 unidades.'
+  });
+
+const textoOpcionalCorto = (max, etiqueta) =>
+  z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((valor) => (esVacio(valor) ? null : String(valor).trim()))
+    .refine((valor) => valor === null || valor.length <= max, {
+      message: `${etiqueta} no puede superar los ${max} caracteres.`
+    });
+
 // .passthrough(): crearMueble/editarMueble manejan aparte, con su propio parseo, los campos
 // "imagenes"/"imagenes_existentes" (JSON dentro de un string, o varias entradas repetidas) y los
 // archivos subidos (req.files, fuera de req.body). Sin passthrough, Zod los eliminaría de
@@ -56,7 +74,11 @@ const schemaMuebleCrear = z
     estado: z
       .enum(ESTADOS_MUEBLE, { message: `El estado debe ser uno de: ${ESTADOS_MUEBLE.join(', ')}.` })
       .optional(),
-    categoria_id: categoriaIdOpcional.optional()
+    categoria_id: categoriaIdOpcional.optional(),
+    stock: stockOpcional.optional(),
+    material: textoOpcionalCorto(200, 'El material').optional(),
+    epoca: textoOpcionalCorto(120, 'La época').optional(),
+    medidas: textoOpcionalCorto(120, 'Las medidas').optional()
   })
   .passthrough();
 
@@ -86,7 +108,13 @@ const schemaCarritoPago = z
       .array(
         z.object({
           productId: requerido('Falta el identificador de una pieza del carrito.'),
-          modalidad: z.string().optional()
+          modalidad: z.string().optional(),
+          cantidad: z
+            .number({ error: () => 'La cantidad debe ser un número entero.' })
+            .int('La cantidad debe ser un número entero.')
+            .min(1, 'La cantidad mínima es 1.')
+            .max(MAX_PIEZAS_CARRITO, MENSAJE_CARRITO_GRANDE)
+            .optional()
         }),
         { error: () => MENSAJE_CARRITO_VACIO }
       )

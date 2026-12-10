@@ -40,6 +40,7 @@ const ProductDetail = () => {
   const [mainImage, setMainImage] = useState('');
   const [openAccordion, setOpenAccordion] = useState('');
   const [modalidad, setModalidad] = useState('compra');
+  const [cantidad, setCantidad] = useState(1);
   const [modalContactoAbierto, setModalContactoAbierto] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);
   const ctaRef = useRef(null);
@@ -60,6 +61,7 @@ const ProductDetail = () => {
             ? data.imagenes[0] 
             : PLACEHOLDER_IMG);
           setModalidad(data.precio_venta ? 'compra' : 'alquiler');
+          setCantidad(1);
           trackEvent('view_item', {
             item_id: data.id,
             item_name: data.nombre,
@@ -237,7 +239,12 @@ const ProductDetail = () => {
   };
 
   const handleAddToCart = () => {
-    addToCart(mueble, conReservas ? 'compra' : modalidad);
+    const mod = conReservas ? 'compra' : modalidad;
+    if (cantidad > 1) {
+      addToCart(mueble, mod, cantidad);
+    } else {
+      addToCart(mueble, mod);
+    }
   };
 
   const preguntar = mueble.estado !== 'vendido' && mueble.estado !== 'alquilado' && !tienePrecio(mueble);
@@ -260,7 +267,20 @@ const ProductDetail = () => {
   const vendidaEnCalendario = datosDisp?.motivo_no_comprable === 'vendida';
   const sinCompra = conReservas && !mueble.precio_venta && mueble.estado !== 'vendido' && mueble.estado !== 'alquilado';
 
-  const medidasExtraidas = extraerMedidas(mueble.descripcion);
+  const medidasExtraidas = mueble.medidas?.trim() || extraerMedidas(mueble.descripcion);
+  const materialTexto = mueble.material?.trim() || '';
+  const epocaTexto = mueble.epoca?.trim() || '';
+  const stockDisponible =
+    mueble.stock != null ? Math.max(0, Number(mueble.stock)) : (mueble.estado === 'vendido' ? 0 : 1);
+  const maxCantidad = Math.max(1, stockDisponible);
+  const disponibilidadTexto =
+    mueble.estado === 'vendido' || vendidaEnCalendario || stockDisponible === 0
+      ? 'Agotado'
+      : mueble.estado === 'alquilado'
+        ? 'Actualmente alquilado'
+        : stockDisponible > 1
+          ? `Disponible (${stockDisponible} uds.)`
+          : 'Disponible';
 
   return (
     <div className={`pd-container ${esAdmin ? 'con-barra-admin' : ''} ${stickyVisible ? 'con-barra-sticky' : ''}`}>
@@ -460,10 +480,31 @@ const ProductDetail = () => {
               <>
                 <div className="pd-quantity-wrapper">
                   <label className="pd-label">Cantidad</label>
-                  <div className="pd-quantity-selector">
-                    <button className="pd-qty-btn" disabled>−</button>
-                    <span className="pd-qty-val">1</span>
-                    <button className="pd-qty-btn" disabled>+</button>
+                  <div className="pd-quantity-row">
+                    <div className="pd-quantity-selector">
+                      <button
+                        type="button"
+                        className="pd-qty-btn"
+                        aria-label="Reducir cantidad"
+                        disabled={cantidad <= 1 || stockDisponible <= 1}
+                        onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+                      >
+                        −
+                      </button>
+                      <span className="pd-qty-val">{cantidad}</span>
+                      <button
+                        type="button"
+                        className="pd-qty-btn"
+                        aria-label="Aumentar cantidad"
+                        disabled={cantidad >= maxCantidad}
+                        onClick={() => setCantidad((c) => Math.min(maxCantidad, c + 1))}
+                      >
+                        +
+                      </button>
+                    </div>
+                    {stockDisponible > 1 && (
+                      <span className="pd-stock-hint">{stockDisponible} disponibles</span>
+                    )}
                   </div>
                 </div>
 
@@ -587,13 +628,21 @@ const ProductDetail = () => {
                     <span className="pd-tech-label">Medidas:</span>
                     <span className="pd-tech-val">{medidasExtraidas}</span>
                   </div>
+                  {materialTexto && (
+                    <div className="pd-tech-row">
+                      <span className="pd-tech-label">Material:</span>
+                      <span className="pd-tech-val">{materialTexto}</span>
+                    </div>
+                  )}
+                  {epocaTexto && (
+                    <div className="pd-tech-row">
+                      <span className="pd-tech-label">Año / Época:</span>
+                      <span className="pd-tech-val">{epocaTexto}</span>
+                    </div>
+                  )}
                   <div className="pd-tech-row">
-                    <span className="pd-tech-label">Material / Estado:</span>
-                    <span className="pd-tech-val">Madera noble restaurada · Excelente conservación</span>
-                  </div>
-                  <div className="pd-tech-row">
-                    <span className="pd-tech-label">Año / Época:</span>
-                    <span className="pd-tech-val">Mediados del siglo XX (c. 1960) · Pieza original</span>
+                    <span className="pd-tech-label">Disponibilidad:</span>
+                    <span className="pd-tech-val">{disponibilidadTexto}</span>
                   </div>
                 </div>
                 <p className="pd-tech-p">
