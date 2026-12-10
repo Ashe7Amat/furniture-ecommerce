@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getMuebles, getCategorias, getAjustesHome } from '../services/api';
 import { useScrollReveal } from '../utils/useScrollReveal';
 import { RUTA_ALQUILER } from '../utils/preguntarPorPieza';
 import ProductCard from '../components/ProductCard';
+import ProductSkeleton from '../components/ProductSkeleton';
 import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
 import { BRAND } from '../theme/brand.config';
@@ -36,8 +37,14 @@ export default function Home() {
     const [heroPedidas, setHeroPedidas] = useState(() => new Set([0]));
     const galleryRef = useScrollReveal();
     const sustainabilityRef = useScrollReveal();
+    const sliderRef = useRef(null);
     const slides = HERO_SLIDES;
     const totalSlides = slides.length;
+    const categoriasGenerales = categorias.filter(cat => !cat.categoria_padre_id);
+
+    const desplazarCategorias = (direccion) => {
+        sliderRef.current?.scrollBy({ left: direccion * 280, behavior: 'smooth' });
+    };
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -177,22 +184,52 @@ export default function Home() {
             <div className="home-page">
                 {/* SLIDER DE CATEGORÍAS REALES */}
                 <section className="home-slider-section">
-                    <h2 className="home-section-title">Compra por categoría</h2>
-                    <div className="category-horizontal-slider">
-                        {categorias.filter(cat => !cat.categoria_padre_id).map(cat => (
-                            // Un enlace, no un div con onClick: se llega con el teclado y se puede abrir en otra
-                            // pestaña. La foto no repite el nombre (alt vacío): ya lo dice la etiqueta.
-                            <Link
-                                key={cat.id}
-                                to={`/catalogo?categoria=${cat.nombre}`}
-                                className="slider-item-circle"
-                            >
-                                <div className="circle-wrapper">
-                                    <img src={cat.imagen_url} alt="" loading="lazy" decoding="async" />
-                                </div>
-                                <span className="circle-label">{cat.nombre}</span>
-                            </Link>
-                        ))}
+                    <div className="home-slider-header">
+                        <h2 className="home-section-title">Compra por categoría</h2>
+                        {categoriasGenerales.length > 0 && (
+                            <div className="home-slider-arrows">
+                                <button
+                                    type="button"
+                                    className="home-slider-arrow"
+                                    aria-label="Categorías anteriores"
+                                    onClick={() => desplazarCategorias(-1)}
+                                >
+                                    ‹
+                                </button>
+                                <button
+                                    type="button"
+                                    className="home-slider-arrow"
+                                    aria-label="Siguientes categorías"
+                                    onClick={() => desplazarCategorias(1)}
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                    <div className="home-slider-wrapper">
+                        <div className="category-horizontal-slider" ref={sliderRef}>
+                            {categoriasGenerales.map(cat => (
+                                // Un enlace, no un div con onClick: se llega con el teclado y se puede abrir en otra
+                                // pestaña. La foto no repite el nombre (alt vacío): ya lo dice la etiqueta.
+                                <Link
+                                    key={cat.id}
+                                    to={`/catalogo?categoria=${cat.nombre}`}
+                                    className="slider-item-circle"
+                                >
+                                    <div className="circle-wrapper">
+                                        {cat.imagen_url ? (
+                                            <img src={cat.imagen_url} alt="" loading="lazy" decoding="async" />
+                                        ) : (
+                                            <span className="circle-fallback" aria-hidden="true">
+                                                {(cat.nombre || '').slice(0, 2).toUpperCase()}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span className="circle-label">{cat.nombre}</span>
+                                </Link>
+                            ))}
+                        </div>
                     </div>
                 </section>
 
@@ -204,7 +241,11 @@ export default function Home() {
                     </div>
 
                     {loading ? (
-                        <div className="home-loading-feed">Cargando piezas…</div>
+                        <div className="home-products-grid" role="status" aria-label="Cargando piezas">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                                <ProductSkeleton key={i} />
+                            ))}
+                        </div>
                     ) : (
                         <div className="home-products-grid">
                             {destacados.map(mueble => (
@@ -228,7 +269,17 @@ export default function Home() {
                             decoding="async"
                         />
                         <div className="gallery-text-block">
-                            <p>Espacios que inspiran. Comparte tu rincón con el hashtag #Nave5Barcelona.</p>
+                            <p>
+                                Espacios que inspiran. Comparte tu rincón con el hashtag{' '}
+                                <a
+                                    href={BRAND.redes.instagram}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="gallery-hashtag"
+                                >
+                                    #Nave5Barcelona
+                                </a>.
+                            </p>
                         </div>
                         <img
                             src={fotosGaleria[1]}
@@ -246,6 +297,31 @@ export default function Home() {
                                 decoding="async"
                             />
                         )}
+                    </div>
+                </section>
+
+                {/* CÓMO FUNCIONA NAVE 5 */}
+                <section className="home-steps-section" aria-labelledby="home-steps-title">
+                    <div className="home-steps-head">
+                        <span className="home-steps-eyebrow">De nuestro almacén a tu proyecto</span>
+                        <h2 id="home-steps-title" className="home-section-title">Cómo funciona Nave 5</h2>
+                    </div>
+                    <div className="home-steps-grid">
+                        <article className="home-step-card">
+                            <span className="home-step-num">01</span>
+                            <h3>Explora el catálogo</h3>
+                            <p>Filtra por categoría, referencia o disponibilidad y guarda tus favoritas en tu selección.</p>
+                        </article>
+                        <article className="home-step-card">
+                            <span className="home-step-num">02</span>
+                            <h3>Visita el almacén o reserva</h3>
+                            <p>Ven a ver las piezas bajo cita previa en Barcelona o consulta fechas de alquiler directamente.</p>
+                        </article>
+                        <article className="home-step-card">
+                            <span className="home-step-num">03</span>
+                            <h3>Compra o alquiler para rodajes</h3>
+                            <p>Gestionamos compra directa, envío especializado y alquiler por días para producciones y eventos.</p>
+                        </article>
                     </div>
                 </section>
 

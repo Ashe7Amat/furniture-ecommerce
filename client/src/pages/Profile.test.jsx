@@ -406,6 +406,23 @@ describe('Profile — favoritos', () => {
     await act(async () => {});
     expect(getMuebles).toHaveBeenCalled();
   });
+
+  it('con favoritos cargados, ofrece "Consultar por mi selección" e "Imprimir / Guardar PDF"', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() });
+
+    getMuebles.mockResolvedValue([
+      { id: 'm1', nombre: 'Silla Tolix', referencia: 'NAV-SIL-001', precio_venta: 120, imagenes: [] }
+    ]);
+    abrir({ ruta: '/cuenta?tab=favoritos', favorites: ['m1'] });
+
+    const enlaceLote = await screen.findByRole('link', { name: 'Consultar por mi selección' });
+    expect(enlaceLote).toHaveAttribute('href', expect.stringMatching(/^\/contacto\?seleccion=/));
+    expect(decodeURIComponent(enlaceLote.getAttribute('href'))).toContain('Silla Tolix');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }));
+    expect(doc.write).toHaveBeenCalled();
+  });
 });
 
 // Reservas por fechas (docs/reservas-diseno.md): la pestaña "Mis Reservas", solo con el interruptor

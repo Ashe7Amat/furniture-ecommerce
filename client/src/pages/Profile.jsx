@@ -7,6 +7,8 @@ import { formatPrice, textoPrecio } from '../utils/format';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import { Link, useSearchParams } from 'react-router-dom';
 import { reservasActivas } from '../utils/reservas';
+import { rutaConsultarSeleccion } from '../utils/preguntarPorPieza';
+import { abrirDossierImprimible } from '../utils/dossierSeleccion';
 import './Profile.css';
 
 // Reservas por fechas (docs/reservas-diseno.md): "Mis Reservas" solo se descarga si se abre su
@@ -279,17 +281,36 @@ export default function Profile() {
                   <Link to="/catalogo" className="empty-tab-btn">Explorar catálogo</Link>
                 </div>
               ) : (
-                <div className="favorites-profile-grid">
-                  {favMuebles.map(mueble => (
-                    <Link to={`/mueble/${mueble.id}`} key={mueble.id} className="favorite-mini-card">
-                      <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={mueble.nombre} loading="lazy" decoding="async" />
-                      <div className="fav-mini-info">
-                        <h3>{mueble.nombre}</h3>
-                        <p>{textoPrecio(mueble)}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <>
+                  {favMuebles.length > 0 && (
+                    <div className="favorites-actions-bar">
+                      <Link
+                        to={rutaConsultarSeleccion(favMuebles)}
+                        className="favorites-action-btn favorites-action-btn--primary"
+                      >
+                        Consultar por mi selección
+                      </Link>
+                      <button
+                        type="button"
+                        className="favorites-action-btn"
+                        onClick={() => abrirDossierImprimible(favMuebles)}
+                      >
+                        Imprimir / Guardar PDF
+                      </button>
+                    </div>
+                  )}
+                  <div className="favorites-profile-grid">
+                    {favMuebles.map(mueble => (
+                      <Link to={`/mueble/${mueble.id}`} key={mueble.id} className="favorite-mini-card">
+                        <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={mueble.nombre} loading="lazy" decoding="async" />
+                        <div className="fav-mini-info">
+                          <h3>{mueble.nombre}</h3>
+                          <p>{textoPrecio(mueble)}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           )}

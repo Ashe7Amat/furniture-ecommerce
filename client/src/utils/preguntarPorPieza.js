@@ -18,11 +18,30 @@ export const rutaPreguntarPorPieza = (mueble) => {
 export const RUTA_ALQUILER = '/contacto?motivo=alquiler';
 export const MENSAJE_ALQUILER = 'Hola, queremos alquilar piezas para un rodaje o evento. Os contamos las fechas y lo que buscamos:';
 
-// El mensaje con el que empieza el formulario de contacto, o '' si la URL no trae ninguna pieza ni el
-// motivo del alquiler. Si trae las dos cosas, manda la pieza.
+export const rutaConsultarSeleccion = (muebles = []) => {
+  const resumen = (Array.isArray(muebles) ? muebles : [])
+    .slice(0, 20)
+    .map((m) => `${(m?.nombre || '').trim()}${m?.referencia ? ` (ref. ${m.referencia})` : ''}`)
+    .filter(Boolean)
+    .join(' | ')
+    .slice(0, 1500);
+  return resumen ? `/contacto?seleccion=${encodeURIComponent(resumen)}` : '/contacto';
+};
+
+// El mensaje con el que empieza el formulario de contacto, o '' si la URL no trae ninguna pieza,
+// selección ni el motivo del alquiler. Si trae pieza concreta, manda la pieza.
 export const mensajeSobrePieza = (searchParams) => {
   const pieza = (searchParams.get('pieza') || '').trim().slice(0, MAX_NOMBRE);
-  if (!pieza) return searchParams.get('motivo') === 'alquiler' ? MENSAJE_ALQUILER : '';
-  const ref = (searchParams.get('ref') || '').trim().slice(0, MAX_REFERENCIA);
-  return `Hola, me interesa la pieza "${pieza}"${ref ? ` (ref. ${ref})` : ''}. ¿Me podéis dar más información?`;
+  if (pieza) {
+    const ref = (searchParams.get('ref') || '').trim().slice(0, MAX_REFERENCIA);
+    return `Hola, me interesa la pieza "${pieza}"${ref ? ` (ref. ${ref})` : ''}. ¿Me podéis dar más información?`;
+  }
+  const seleccion = (searchParams.get('seleccion') || '').trim().slice(0, 1500);
+  if (seleccion) {
+    const lineas = seleccion.split(' | ').map((s) => `- ${s.trim()}`).filter((s) => s.length > 2);
+    if (lineas.length > 0) {
+      return `Hola, me interesan las siguientes piezas de mi selección:\n${lineas.join('\n')}\n¿Me podéis indicar disponibilidad y presupuesto?`;
+    }
+  }
+  return searchParams.get('motivo') === 'alquiler' ? MENSAJE_ALQUILER : '';
 };

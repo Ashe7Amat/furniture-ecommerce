@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rutaPreguntarPorPieza, mensajeSobrePieza, TEXTO_PREGUNTAR } from './preguntarPorPieza';
+import { rutaPreguntarPorPieza, rutaConsultarSeleccion, mensajeSobrePieza, TEXTO_PREGUNTAR } from './preguntarPorPieza';
 
 describe('preguntarPorPieza (fase C, C3)', () => {
   it('el texto del botón es "Preguntar por esta pieza"', () => {
@@ -29,5 +29,18 @@ describe('preguntarPorPieza (fase C, C3)', () => {
     expect(mensaje).not.toContain('x'.repeat(201));
     expect(mensaje).toContain(`(ref. ${'R'.repeat(30)})`);
     expect(mensaje).not.toContain('R'.repeat(31));
+  });
+
+  it('rutaConsultarSeleccion y mensajeSobrePieza con ?seleccion= arman consulta por lote', () => {
+    expect(rutaConsultarSeleccion([])).toBe('/contacto');
+    const url = rutaConsultarSeleccion([
+      { nombre: 'Silla Tolix', referencia: 'NAV-SIL-001' },
+      { nombre: 'Mesa Bistro' }
+    ]);
+    const params = new URLSearchParams(url.split('?')[1]);
+    const msg = mensajeSobrePieza(params);
+    expect(msg).toContain('- Silla Tolix (ref. NAV-SIL-001)');
+    expect(msg).toContain('- Mesa Bistro');
+    expect(msg).toContain('disponibilidad y presupuesto');
   });
 });

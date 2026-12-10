@@ -189,11 +189,32 @@ describe('Home — categorías (accesibilidad)', () => {
 });
 
 describe('Home — textos y piezas destacadas', () => {
-  it('mientras carga no nombra la base de datos', async () => {
+  it('mientras carga muestra skeletons sin nombrar la base de datos', async () => {
     getMuebles.mockReturnValue(new Promise(() => {}));
     await renderHome();
-    expect(screen.getByText('Cargando piezas…')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Cargando piezas' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.skeleton-card')).toHaveLength(4);
     expect(screen.queryByText(/Supabase/)).toBeNull();
+  });
+
+  it('el slider de categorías muestra iniciales si falta foto, permite desplazar y muestra los 3 pasos editoriales', async () => {
+    const user = userEvent.setup();
+    const scrollBy = vi.fn();
+    Element.prototype.scrollBy = scrollBy;
+    getCategorias.mockResolvedValue([
+      { id: 1, nombre: 'Iluminación', categoria_padre_id: null, imagen_url: '' }
+    ]);
+
+    await renderHome();
+
+    expect(screen.getByText('IL')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Siguientes categorías' }));
+    await user.click(screen.getByRole('button', { name: 'Categorías anteriores' }));
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+
+    const hashtag = screen.getByRole('link', { name: '#Nave5Barcelona' });
+    expect(hashtag).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('heading', { level: 2, name: 'Cómo funciona Nave 5' })).toBeInTheDocument();
   });
 
   it('el bloque de sostenibilidad habla de restaurar, no de madera FSC ni materiales reciclados', async () => {
