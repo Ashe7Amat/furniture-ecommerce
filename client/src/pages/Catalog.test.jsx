@@ -322,3 +322,40 @@ describe('Catálogo — selector de densidad de vista', () => {
   });
 });
 
+describe('Catalog — búsqueda, filtros en URL y paginación', () => {
+  it('filtra por ?q= (referencia o descripción) y sincroniza modalidad y precioMax en la URL', async () => {
+    const user = userEvent.setup();
+    await montar([
+      conReferencia('a', 'Aparador roble', 'NAV-MES-010', { precio_venta: 600, descripcion: 'Madera maciza' }),
+      conReferencia('b', 'Silla metal', 'NAV-SIL-002', { precio_venta: 150, precio_alquiler_dia: 12, descripcion: 'Industrial' }),
+      conReferencia('c', 'Foco cine', 'NAV-ILU-003', { precio_alquiler_dia: 25, descripcion: 'Rodaje' })
+    ]);
+
+    await user.type(screen.getByLabelText('Filtrar por nombre o referencia'), 'NAV-SIL');
+    expect(nombres()).toEqual(['Silla metal']);
+    expect(parametroUrl('q')).toBe('NAV-SIL');
+
+    await user.clear(screen.getByLabelText('Filtrar por nombre o referencia'));
+    await user.selectOptions(screen.getByLabelText('Modalidad'), 'alquiler');
+    expect(nombres()).toEqual(['Silla metal', 'Foco cine']);
+    expect(parametroUrl('modalidad')).toBe('alquiler');
+
+    await user.type(screen.getByLabelText('Precio máx (€)'), '15');
+    expect(nombres()).toEqual(['Silla metal']);
+    expect(parametroUrl('precioMax')).toBe('15');
+  });
+
+  it('pagina de 24 en 24 y "Cargar más piezas" muestra el resto', async () => {
+    const user = userEvent.setup();
+    const treinta = Array.from({ length: 30 }, (_, i) => pieza(`p-${i}`, `Mueble ${i + 1}`));
+    await montar(treinta);
+
+    expect(nombres()).toHaveLength(24);
+    expect(screen.getByText('Mostrando 24 de 30 piezas')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Cargar más piezas \(6 restantes\)/i }));
+    expect(nombres()).toHaveLength(30);
+    expect(screen.getByText('Mostrando 30 de 30 piezas')).toBeInTheDocument();
+  });
+});
+

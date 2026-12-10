@@ -198,6 +198,20 @@ describe('ProductCard', () => {
       expect(footer).toContainElement(screen.getByText('180 €'));
       expect(footer).toContainElement(screen.getByText('Solicitar información →'));
     });
+
+    it('con más de una foto, muestra la segunda foto de hover y el contador de fotos', () => {
+      renderProductCard({
+        id: '13',
+        nombre: 'Sofá Chester',
+        estado: 'disponible',
+        imagenes: ['sofa-1.jpg', 'sofa-2.jpg', 'sofa-3.jpg']
+      });
+
+      const hoverImg = document.querySelector('.product-image--hover');
+      expect(hoverImg).toBeInTheDocument();
+      expect(hoverImg).toHaveAttribute('src', 'sofa-2.jpg');
+      expect(screen.getByText('3 fotos')).toBeInTheDocument();
+    });
   });
 });
 

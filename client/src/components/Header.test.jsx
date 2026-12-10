@@ -345,4 +345,30 @@ describe('Header — accesibilidad', () => {
 
     expect(screen.getByTestId('ruta-actual')).toHaveAttribute('data-busqueda', '?categoria=Mobiliario');
   });
+
+  it('el buscador encuentra por referencia y descripción (sin tildes), y Enter navega a /catalogo?q=', async () => {
+    getMuebles.mockResolvedValue([
+      {
+        id: 'm1',
+        nombre: 'Sillón curvo',
+        categoria: 'Butacas',
+        referencia: 'NAV-BUT-007',
+        descripcion: 'Tapizado en lino beige y madera de haya'
+      },
+      { id: 'm2', nombre: 'Mesa auxiliar', categoria: 'Mesas', referencia: 'NAV-MES-001', descripcion: 'Acero' }
+    ]);
+    const user = userEvent.setup();
+    await renderHeader();
+
+    await user.click(screen.getByText('¿Qué estás buscando?'));
+    const campo = screen.getByRole('textbox', { name: 'Buscar en el catálogo' });
+    await user.type(campo, 'nav-but-007');
+    expect(screen.getByText('Sillón curvo')).toBeInTheDocument();
+    expect(screen.getByText(/Ref\. NAV-BUT-007/)).toBeInTheDocument();
+
+    await user.clear(campo);
+    await user.type(campo, 'lino{Enter}');
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/catalogo');
+    expect(screen.getByTestId('ruta-actual')).toHaveAttribute('data-busqueda', '?q=lino');
+  });
 });

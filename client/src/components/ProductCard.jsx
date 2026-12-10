@@ -17,6 +17,10 @@ const ProductCard = ({ mueble }) => {
   const imageUrl = mueble.imagenes && mueble.imagenes.length > 0
     ? miniatura(mueble.imagenes[0])
     : PLACEHOLDER_IMG;
+  const secondImageUrl = mueble.imagenes && mueble.imagenes.length > 1
+    ? miniatura(mueble.imagenes[1])
+    : null;
+  const totalFotos = mueble.imagenes ? mueble.imagenes.length : 0;
   // <picture> solo se renderiza cuando las variantes .webp existen en el bucket.
   // Mientras no se haya ejecutado npm run images:optimize, usar <img> plano evita CLS por 400s.
   const usarPictureWebp = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEBP_OPTIMIZADAS === 'true';
@@ -74,6 +78,19 @@ const ProductCard = ({ mueble }) => {
             />
           )}
 
+          {secondImageUrl && (
+            <img
+              src={secondImageUrl}
+              alt=""
+              aria-hidden="true"
+              className={`product-image product-image--hover ${esVendido ? 'product-image--sold' : ''}`}
+              loading="lazy"
+              decoding="async"
+              width="320"
+              height="320"
+            />
+          )}
+
           {/* Overlay esquina superior izquierda: Disponible, Alquilado o Vendido */}
           <div className="product-badge-overlay">
             {esVendido ? (
@@ -109,6 +126,11 @@ const ProductCard = ({ mueble }) => {
 
           {!esVendido && !esAlquilado && (
             <button className="quick-view-btn" onClick={handleQuickView}>Vista rápida</button>
+          )}
+          {totalFotos > 1 && (
+            <span className="product-photo-count" aria-hidden="true">
+              {totalFotos} fotos
+            </span>
           )}
         </div>
         <div className="product-info">

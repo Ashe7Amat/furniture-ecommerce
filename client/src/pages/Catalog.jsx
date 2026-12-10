@@ -23,11 +23,23 @@ const SIN_FAVORITOS = [];
 const ORDEN_POR_DEFECTO = 'recomendados';
 const ORDENES_PRECIO = ['menor', 'mayor'];
 const ORDENES = [ORDEN_POR_DEFECTO, 'referencia_asc', 'referencia_desc', ...ORDENES_PRECIO];
+export const POR_PAGINA = 24;
+
+const normalizarTexto = (texto) =>
+  String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 export default function Catalog() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoriaUrl = searchParams.get('categoria');
   const showFavorites = searchParams.get('favorites') === 'true';
+  const qUrl = searchParams.get('q') || '';
+  const soloDisponibles = searchParams.get('disponible') === '1';
+  const modalidadUrl = searchParams.get('modalidad');
+  const modalidadFiltro = modalidadUrl === 'compra' || modalidadUrl === 'alquiler' ? modalidadUrl : '';
+  const precioMaxUrl = searchParams.get('precioMax') || '';
   // El orden va en la URL (?orden=referencia_asc), como la categoría: sobrevive a recargar la
   // página y el enlace se puede compartir tal cual. Un valor que no conocemos (un enlace viejo o
   // mal copiado) se trata como "recomendados" en vez de dejar el selector en blanco.
@@ -40,8 +52,8 @@ export default function Catalog() {
 
   const [todosLosMuebles, setTodosLosMuebles] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  const [soloDisponibles, setSoloDisponibles] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [visibles, setVisibles] = useState(POR_PAGINA);
   const [vista, setVista] = useCatalogView();
 
   // 1. Cargar datos usando el servicio centralizado (nunca fetch manual)
@@ -70,10 +82,16 @@ export default function Catalog() {
   // entero que se ha cargado, no con lo filtrado, para que esas opciones no aparezcan y desaparezcan
   // al cambiar de categoría. Mientras carga se dejan.
   const hayPrecios = useMemo(() => todosLosMuebles.some(tienePrecio), [todosLosMuebles]);
+  const hayVenta = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_venta) > 0), [todosLosMuebles]);
+  const hayAlquiler = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_alquiler_dia) > 0), [todosLosMuebles]);
   const ordenPorPrecio = loading || hayPrecios;
   // El orden que se aplica de verdad: uno de precio sin precios (p. ej. un enlace con ?orden=menor
   // cuando los precios están ocultos) se comporta como "recomendados", y así lo enseña el selector.
   const orden = !ordenPorPrecio && ORDENES_PRECIO.includes(ordenPedido) ? ORDEN_POR_DEFECTO : ordenPedido;
+
+  useEffect(() => {
+    setVisibles(POR_PAGINA);
+  }, [categoriaUrl, showFavorites, qUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden]);
 
   // 2. Filtrar y ordenar — NUNCA muta todosLosMuebles. Con useMemo en vez de un
   // useEffect+setState aparte: se recalcula solo cuando algo relevante cambia, sin
@@ -104,9 +122,39 @@ export default function Catalog() {
       );
     }
 
+    // Filtro: Búsqueda por texto (nombre, categoría, referencia, descripción)
+    const termino = normalizarTexto(qUrl.trim());
+    if (termino) {
+      resultado = resultado.filter(m =>
+        normalizarTexto(m.nombre).includes(termino) ||
+        normalizarTexto(m.categoria).includes(termino) ||
+        normalizarTexto(m.referencia).includes(termino) ||
+        normalizarTexto(m.descripcion).includes(termino)
+      );
+    }
+
     // Filtro: Disponible
     if (soloDisponibles) {
       resultado = resultado.filter(m => m.estado !== 'vendido' && m.estado !== 'alquilado');
+    }
+
+    // Filtro: Modalidad (venta o alquiler) cuando existen precios
+    if (modalidadFiltro === 'compra') {
+      resultado = resultado.filter(m => Number(m.precio_venta) > 0);
+    } else if (modalidadFiltro === 'alquiler') {
+      resultado = resultado.filter(m => Number(m.precio_alquiler_dia) > 0);
+    }
+
+    // Filtro: Precio máximo (cuando hay precios publicados)
+    const maxPrecio = Number(precioMaxUrl);
+    if (hayPrecios && precioMaxUrl !== '' && Number.isFinite(maxPrecio) && maxPrecio > 0) {
+      resultado = resultado.filter(m => {
+        const pv = Number(m.precio_venta);
+        const pa = Number(m.precio_alquiler_dia);
+        if (modalidadFiltro === 'alquiler') return pa > 0 && pa <= maxPrecio;
+        if (pv > 0) return pv <= maxPrecio;
+        return pa > 0 && pa <= maxPrecio;
+      });
     }
 
     // Ordenación. `orden` ya viene corregido: si es de precio, es que hay precios que ordenar (ver
@@ -126,37 +174,38 @@ export default function Catalog() {
     }
 
     return resultado;
-  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles]);
+  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, modalidadFiltro, precioMaxUrl, hayPrecios]);
+
+  const mueblesVisibles = useMemo(
+    () => mueblesFiltrados.slice(0, visibles),
+    [mueblesFiltrados, visibles]
+  );
+
+  const actualizarParametro = (clave, valor) => {
+    const newParams = new URLSearchParams(searchParams);
+    if (valor) {
+      newParams.set(clave, valor);
+    } else {
+      newParams.delete(clave);
+    }
+    setSearchParams(newParams);
+  };
 
   // ⚡ Función limpia para el botón de "Ver todo". Vaciar la URL quita también el orden (?orden=),
   // que vuelve así a "recomendados".
   const limpiarFiltros = () => {
     setSearchParams({});
-    setSoloDisponibles(false);
   };
 
   const handleCategoryChange = (e) => {
-    const val = e.target.value;
-    const newParams = new URLSearchParams(searchParams);
-    if (val) {
-      newParams.set('categoria', val);
-    } else {
-      newParams.delete('categoria');
-    }
-    setSearchParams(newParams);
+    actualizarParametro('categoria', e.target.value);
   };
 
   // Como handleCategoryChange: parte de la URL que hay, para no perder la categoría ni los
   // favoritos. "recomendados" es el orden por defecto y no se escribe (la URL queda limpia).
   const handleOrdenChange = (e) => {
     const val = e.target.value;
-    const newParams = new URLSearchParams(searchParams);
-    if (val && val !== ORDEN_POR_DEFECTO) {
-      newParams.set('orden', val);
-    } else {
-      newParams.delete('orden');
-    }
-    setSearchParams(newParams);
+    actualizarParametro('orden', val && val !== ORDEN_POR_DEFECTO ? val : '');
   };
 
   const tituloPagina = showFavorites
@@ -228,6 +277,19 @@ export default function Catalog() {
 
       {/* PANEL DE FILTROS MINIMALISTA */}
       <div className="catalog-filter-panel">
+        <div className="filter-group filter-group--search">
+          <label htmlFor="catalog-search-input">Buscar</label>
+          <input
+            id="catalog-search-input"
+            type="search"
+            className="filter-input"
+            placeholder="Nombre, ref. o detalle…"
+            aria-label="Filtrar por nombre o referencia"
+            value={qUrl}
+            onChange={(e) => actualizarParametro('q', e.target.value)}
+          />
+        </div>
+
         <div className="filter-group">
           <label htmlFor="category-select">Categoría</label>
           <select
@@ -250,12 +312,43 @@ export default function Catalog() {
           </select>
         </div>
 
+        {!loading && (hayVenta || hayAlquiler) && (
+          <div className="filter-group">
+            <label htmlFor="modalidad-select">Modalidad</label>
+            <select
+              id="modalidad-select"
+              value={modalidadFiltro}
+              onChange={(e) => actualizarParametro('modalidad', e.target.value)}
+              className="filter-select"
+            >
+              <option value="">Todas</option>
+              {hayVenta && <option value="compra">En venta</option>}
+              {hayAlquiler && <option value="alquiler">En alquiler</option>}
+            </select>
+          </div>
+        )}
+
+        {!loading && hayPrecios && (
+          <div className="filter-group filter-group--price">
+            <label htmlFor="precio-max-input">Precio máx (€)</label>
+            <input
+              id="precio-max-input"
+              type="number"
+              min="1"
+              placeholder="Sin límite"
+              className="filter-input"
+              value={precioMaxUrl}
+              onChange={(e) => actualizarParametro('precioMax', e.target.value)}
+            />
+          </div>
+        )}
+
         <div className="filter-group filter-checkbox-group">
           <label className="checkbox-container">
             <input
               type="checkbox"
               checked={soloDisponibles}
-              onChange={(e) => setSoloDisponibles(e.target.checked)}
+              onChange={(e) => actualizarParametro('disponible', e.target.checked ? '1' : '')}
             />
             <span className="checkbox-custom"></span>
             Disponible
@@ -298,31 +391,50 @@ export default function Catalog() {
           ))}
         </div>
       ) : mueblesFiltrados.length > 0 ? (
-        vista === 'table' ? (
-          <ProductsTable productos={mueblesFiltrados} />
-        ) : (
-          <div
-            key={categoriaUrl || 'all'}
-            className={`products-grid products-grid--animated ${vista === 'grid-large' ? 'products-grid--large' : vista === 'grid-compact' ? 'products-grid--compact' : 'products-grid--normal'}`}
-          >
-            {mueblesFiltrados.map((mueble, index) => (
-              <div
-                key={mueble.id}
-                className="product-card-animated"
-                style={{ animationDelay: `${index * 0.06}s` }}
-              >
-                <ProductCard mueble={mueble} />
-              </div>
-            ))}
+        <>
+          <div className="catalog-results-meta">
+            <span>
+              Mostrando {mueblesVisibles.length} de {mueblesFiltrados.length}{' '}
+              {mueblesFiltrados.length === 1 ? 'pieza' : 'piezas'}
+            </span>
           </div>
-        )
+          {vista === 'table' ? (
+            <ProductsTable productos={mueblesVisibles} />
+          ) : (
+            <div
+              key={`${categoriaUrl || 'all'}-${qUrl}-${modalidadFiltro}-${soloDisponibles}`}
+              className={`products-grid products-grid--animated ${vista === 'grid-large' ? 'products-grid--large' : vista === 'grid-compact' ? 'products-grid--compact' : 'products-grid--normal'}`}
+            >
+              {mueblesVisibles.map((mueble, index) => (
+                <div
+                  key={mueble.id}
+                  className="product-card-animated"
+                  style={{ animationDelay: `${Math.min(index % POR_PAGINA, 10) * 0.04}s` }}
+                >
+                  <ProductCard mueble={mueble} />
+                </div>
+              ))}
+            </div>
+          )}
+          {mueblesFiltrados.length > visibles && (
+            <div className="catalog-load-more-wrap">
+              <button
+                type="button"
+                className="catalog-load-more-btn"
+                onClick={() => setVisibles((v) => v + POR_PAGINA)}
+              >
+                Cargar más piezas ({mueblesFiltrados.length - visibles} restantes)
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className={`empty-state${showFavorites ? ' empty-state--favoritos' : ''}`}>
           <h2>{showFavorites ? 'Aún no tienes favoritos' : 'No hay productos en esta categoría'}</h2>
           <p>Explora nuestro catálogo para descubrir nuestras piezas.</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
-          {(showFavorites || categoriaUrl || soloDisponibles) && (
+          {(showFavorites || categoriaUrl || soloDisponibles || qUrl || modalidadFiltro || precioMaxUrl) && (
             <button type="button" className="empty-state-btn" onClick={limpiarFiltros}>
               {showFavorites ? 'Explorar catálogo' : 'Ver todo el catálogo'}
             </button>

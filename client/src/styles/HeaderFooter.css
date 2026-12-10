@@ -459,6 +459,23 @@
   color: var(--accent-color);
   font-variant-numeric: tabular-nums;
 }
+.search-view-all-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--primary-color);
+  padding: 8px 14px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.search-view-all-btn:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
 
 /* MEGAMENU (SIDE PANEL) */
 .mega-menu-overlay {

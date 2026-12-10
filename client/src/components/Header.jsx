@@ -14,6 +14,12 @@ import '../styles/HeaderFooter.css';
 const getSystemPrefersDark = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
+const normalizarTexto = (texto) =>
+  String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 const Header = () => {
   const { user, logout } = useContext(AuthContext);
   const { showToast } = useContext(ToastContext);
@@ -91,16 +97,18 @@ const Header = () => {
     }
   }, [isSearchOpen, allProducts.length]);
 
-  // Filtrado en vivo — case-insensitive sobre nombre y categoría
+  // Filtrado en vivo — insensible a mayúsculas y tildes sobre nombre, categoría, referencia y descripción
   useEffect(() => {
-    const term = searchTerm.trim().toLowerCase();
+    const term = normalizarTexto(searchTerm.trim());
     if (term.length === 0) {
       setSearchResults([]);
       return;
     }
     const filtered = allProducts.filter(p =>
-      p.nombre?.toLowerCase().includes(term) ||
-      p.categoria?.toLowerCase().includes(term)
+      normalizarTexto(p.nombre).includes(term) ||
+      normalizarTexto(p.categoria).includes(term) ||
+      normalizarTexto(p.referencia).includes(term) ||
+      normalizarTexto(p.descripcion).includes(term)
     );
     setSearchResults(filtered);
   }, [searchTerm, allProducts]);
@@ -136,6 +144,13 @@ const Header = () => {
     setSearchResults([]);
     searchOpenerRef.current?.focus();
     searchOpenerRef.current = null;
+  };
+
+  const irAlCatalogoConBusqueda = () => {
+    const limpio = searchTerm.trim();
+    if (!limpio) return;
+    closeSearch();
+    navigate(`/catalogo?q=${encodeURIComponent(limpio)}`);
   };
 
   // Al abrir, el foco va al campo; con Escape se cierra, como cualquier panel superpuesto.
@@ -293,6 +308,12 @@ const Header = () => {
               placeholder="¿Qué estás buscando?" 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchTerm.trim()) {
+                  e.preventDefault();
+                  irAlCatalogoConBusqueda();
+                }
+              }}
               tabIndex={isSearchOpen ? 0 : -1}
               ref={searchInputRef}
               aria-label="Buscar en el catálogo"
@@ -335,13 +356,25 @@ const Header = () => {
                         />
                         <div className="search-live-info">
                           <span className="search-live-name">{producto.nombre}</span>
-                          <span className="search-live-cat">{producto.categoria}</span>
+                          <span className="search-live-cat">
+                            {producto.categoria}
+                            {producto.referencia ? ` · Ref. ${producto.referencia}` : ''}
+                          </span>
                         </div>
                         <span className="search-live-price">
                           {producto.precio_venta ? `${formatPrice(producto.precio_venta)} €` : (producto.precio_alquiler_dia ? `${formatPrice(producto.precio_alquiler_dia)} €/día` : '')}
                         </span>
                       </Link>
                     ))}
+                    {searchResults.length > 6 && (
+                      <button
+                        type="button"
+                        className="search-view-all-btn"
+                        onClick={irAlCatalogoConBusqueda}
+                      >
+                        Ver los {searchResults.length} resultados en catálogo →
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="no-results">

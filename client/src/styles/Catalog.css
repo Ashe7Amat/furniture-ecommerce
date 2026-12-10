@@ -258,9 +258,66 @@
   padding-right: 40px;
 }
 
-.filter-select:focus {
+.filter-select:focus,
+.filter-input:focus {
   border-color: var(--accent-color);
   box-shadow: 0 0 0 3px rgba(179, 138, 112, 0.1);
+}
+
+.filter-input {
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--primary-color);
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.filter-group--search {
+  min-width: 220px;
+}
+
+.filter-group--price {
+  max-width: 140px;
+  min-width: 120px;
+}
+
+.catalog-results-meta {
+  max-width: 1200px;
+  margin: 0 auto 18px;
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.catalog-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 40px auto 20px;
+}
+
+.catalog-load-more-btn {
+  padding: 12px 28px;
+  border: 1px solid var(--primary-color);
+  background: transparent;
+  color: var(--primary-color);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.catalog-load-more-btn:hover {
+  background: var(--primary-color);
+  color: var(--bg-color);
 }
 
 /* Custom checkbox style */
