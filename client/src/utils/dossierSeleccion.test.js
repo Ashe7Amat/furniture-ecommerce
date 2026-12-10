@@ -30,6 +30,10 @@ describe('dossierSeleccion', () => {
     expect(html).toContain('Roble macizo');
     expect(html).not.toContain('javascript:alert(1)');
     expect(html).toContain('Sin foto');
+
+    const htmlVacio = generarHtmlDossier(null, { nombre: 'Marca "Test" & Co', eslogan: '', contacto: {} });
+    expect(htmlVacio).toContain('Marca &quot;Test&quot; &amp; Co');
+    expect(htmlVacio).toContain('<main class="grid"></main>');
   });
 
   it('abrirDossierImprimible abre ventana imprimible o descarga HTML si el popup está bloqueado', () => {

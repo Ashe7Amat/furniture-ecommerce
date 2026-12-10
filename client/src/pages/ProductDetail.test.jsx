@@ -854,5 +854,33 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(screen.getByText('Mesa auxiliar Nogal')).toBeInTheDocument();
     expect(screen.queryByText('Lámpara')).not.toBeInTheDocument();
   });
+
+  it('muestra la barra sticky inferior cuando el CTA principal sale del viewport y permite añadir a la cesta', async () => {
+    const IOOriginal = window.IntersectionObserver;
+    let triggerObserver;
+    window.IntersectionObserver = class FakeIntersectionObserver {
+      constructor(cb) {
+        triggerObserver = cb;
+      }
+      observe() {}
+      disconnect() {}
+    };
+
+    try {
+      const { user, addToCart } = await montar();
+      act(() => {
+        triggerObserver([{ isIntersecting: false, boundingClientRect: { top: -40 } }]);
+      });
+
+      const sticky = screen.getByRole('complementary', { name: 'Acciones del producto' });
+      expect(within(sticky).getByText(MUEBLE.nombre)).toBeInTheDocument();
+      expect(within(sticky).getByText(new RegExp(`Ref\\. ${MUEBLE.referencia}`))).toBeInTheDocument();
+
+      await user.click(within(sticky).getByRole('button', { name: 'Añadir a mi cesta' }));
+      expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: MUEBLE.id }), 'compra');
+    } finally {
+      window.IntersectionObserver = IOOriginal;
+    }
+  });
 });
 

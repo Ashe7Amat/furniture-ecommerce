@@ -19,6 +19,9 @@ describe('compartir utils', () => {
 
     const sinTel = urlWhatsappPieza({ id: 'm2', nombre: 'Mesa' }, { telefono: '', url: 'https://nave5.test/m2' });
     expect(sinTel).toMatch(/^https:\/\/wa\.me\/\?text=/);
+
+    const sinUrl = urlWhatsappPieza(null, { telefono: '' });
+    expect(decodeURIComponent(sinUrl)).toContain('"esta pieza"');
   });
 
   it('compartirPieza usa navigator.share, clipboard como fallback y devuelve error si falla', async () => {
@@ -29,8 +32,8 @@ describe('compartir utils', () => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    expect(await compartirPieza({ url: 'https://nave5.test/m' })).toBe('copiado');
-    expect(writeText).toHaveBeenCalledWith('https://nave5.test/m');
+    expect(await compartirPieza()).toBe('copiado');
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
 
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     expect(await compartirPieza({ url: 'https://nave5.test/m' })).toBe('error');

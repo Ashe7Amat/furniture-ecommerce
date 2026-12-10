@@ -371,4 +371,37 @@ describe('Header — accesibilidad', () => {
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/catalogo');
     expect(screen.getByTestId('ruta-actual')).toHaveAttribute('data-busqueda', '?q=lino');
   });
+
+  it('añade la clase is-scrolled al header al hacer scroll y muestra el enlace "Ver los N resultados" si hay más de 6', async () => {
+    getMuebles.mockResolvedValue(
+      Array.from({ length: 7 }, (_, i) => ({
+        id: `s-${i}`,
+        nombre: `Silla vintage ${i + 1}`,
+        categoria: 'Sillas',
+        referencia: `NAV-SIL-${i + 1}`,
+        descripcion: 'Madera curvada'
+      }))
+    );
+
+    const scrollOriginal = window.scrollY;
+    try {
+      Object.defineProperty(window, 'scrollY', { value: 40, writable: true, configurable: true });
+      const user = userEvent.setup();
+      await renderHeader();
+
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(document.querySelector('header.kave-header')).toHaveClass('is-scrolled');
+
+      await user.click(screen.getByText('¿Qué estás buscando?'));
+      await user.type(screen.getByRole('textbox', { name: 'Buscar en el catálogo' }), 'Silla');
+      await user.click(await screen.findByRole('button', { name: /Ver los 7 resultados en catálogo/ }));
+
+      expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/catalogo');
+      expect(screen.getByTestId('ruta-actual')).toHaveAttribute('data-busqueda', '?q=Silla');
+    } finally {
+      Object.defineProperty(window, 'scrollY', { value: scrollOriginal, writable: true, configurable: true });
+    }
+  });
 });
