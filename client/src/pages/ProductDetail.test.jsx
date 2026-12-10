@@ -8,7 +8,7 @@ import ProductDetail from './ProductDetail';
 import { extraerMedidas } from '../utils/medidas';
 import { CartContext } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
-import { getMuebleById } from '../services/api';
+import { getMuebleById, getMuebles } from '../services/api';
 import { PLACEHOLDER_IMG } from '../utils/images';
 // Reservas por fechas (al final del archivo)
 import { afterEach } from 'vitest';
@@ -824,6 +824,35 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     await user.click(closeBtn);
 
     expect(screen.queryByRole('dialog', { name: 'Solicitar información' })).not.toBeInTheDocument();
+  });
+
+  it('abre el lightbox con "Ampliar imagen", muestra enlace WhatsApp, comparte y muestra piezas relacionadas', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    getMuebles.mockResolvedValue([
+      MUEBLE,
+      { id: 'rel-1', nombre: 'Mesa auxiliar Nogal', categoria: MUEBLE.categoria, estado: 'disponible', imagenes: [] },
+      { id: 'otro-1', nombre: 'Lámpara', categoria: 'Iluminación', estado: 'disponible', imagenes: [] }
+    ]);
+
+    const { user } = await montar();
+
+    await user.click(screen.getByRole('button', { name: 'Ampliar imagen' }));
+    expect(screen.getByRole('dialog', { name: /Galería ampliada/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cerrar visor' }));
+
+    const ws = screen.getByRole('link', { name: 'WhatsApp' });
+    expect(ws).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\//));
+    expect(ws).toHaveAttribute('target', '_blank');
+
+    await user.click(screen.getByRole('button', { name: 'Compartir' }));
+    expect(await screen.findByText('Enlace copiado')).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'También te puede interesar' })).toBeInTheDocument();
+    expect(screen.getByText('Mesa auxiliar Nogal')).toBeInTheDocument();
+    expect(screen.queryByText('Lámpara')).not.toBeInTheDocument();
   });
 });
 

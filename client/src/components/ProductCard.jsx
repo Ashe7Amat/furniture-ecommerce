@@ -9,10 +9,12 @@ import '../styles/ProductCard.css';
 import ReferenciaProducto from './ReferenciaProducto';
 
 const ProductCard = ({ mueble }) => {
-  const { toggleFavorite, isFavorite } = useContext(FavoritesContext);
+  const { toggleFavorite, isFavorite, favorites } = useContext(FavoritesContext);
   const [isPopping, setIsPopping] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const isFav = isFavorite(mueble.id);
+  const isFav = typeof isFavorite === 'function'
+    ? isFavorite(mueble.id)
+    : Boolean(favorites?.includes(mueble.id));
   // La tarjeta pinta la foto a unos 300 px: la miniatura de 400 px si la tiene (H61).
   const imageUrl = mueble.imagenes && mueble.imagenes.length > 0
     ? miniatura(mueble.imagenes[0])

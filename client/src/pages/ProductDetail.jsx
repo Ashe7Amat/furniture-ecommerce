@@ -2,17 +2,21 @@ import { useEffect, useState, useContext, lazy, Suspense, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { descripcionParaMeta } from '../utils/descripcionMeta';
-import { getMuebleById, getDisponibilidad } from '../services/api';
+import { getMuebleById, getMuebles, getDisponibilidad } from '../services/api';
 import { CartContext, CESTA_LLENA } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { AuthContext } from '../context/AuthContext';
+import { ToastContext } from '../context/ToastContext';
 import { formatPrice, textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza, TEXTO_PREGUNTAR } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG, obtenerVariantesWebp } from '../utils/images';
 import { trackEvent } from '../utils/analytics';
+import { compartirPieza, urlWhatsappPieza } from '../utils/compartir';
 import '../styles/ProductDetail.css';
 import ReferenciaProducto from '../components/ReferenciaProducto';
 import ModalContacto from '../components/ModalContacto';
+import ProductCard from '../components/ProductCard';
+import ImageLightbox from '../components/ImageLightbox';
 import { reservasActivas, sumarDias, fechaSinDia } from '../utils/reservas';
 import { extraerMedidas } from '../utils/medidas';
 
@@ -35,6 +39,7 @@ const ProductDetail = () => {
   const { addToCart, cestaLlena } = useContext(CartContext);
   const { favorites, toggleFavorite } = useContext(FavoritesContext);
   const esAdmin = useContext(AuthContext)?.user?.rol === 'admin';
+  const toastCtx = useContext(ToastContext);
   const [mueble, setMueble] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mainImage, setMainImage] = useState('');
@@ -42,6 +47,9 @@ const ProductDetail = () => {
   const [modalidad, setModalidad] = useState('compra');
   const [cantidad, setCantidad] = useState(1);
   const [modalContactoAbierto, setModalContactoAbierto] = useState(false);
+  const [lightboxAbierto, setLightboxAbierto] = useState(false);
+  const [relacionados, setRelacionados] = useState([]);
+  const [compartidoMsg, setCompartidoMsg] = useState('');
   const [stickyVisible, setStickyVisible] = useState(false);
   const ctaRef = useRef(null);
 
@@ -101,6 +109,32 @@ const ProductDetail = () => {
       vigente = false;
     };
   }, [conReservas, muebleId, recargas]);
+
+  // Piezas relacionadas de la misma categoría (carga secundaria sin bloquear la ficha)
+  useEffect(() => {
+    if (!mueble?.id || !mueble?.categoria) {
+      setRelacionados([]);
+      return undefined;
+    }
+    let activo = true;
+    Promise.resolve(getMuebles())
+      .then((lista) => {
+        if (!activo || !Array.isArray(lista)) return;
+        const cat = mueble.categoria.toLowerCase();
+        const candidatos = lista
+          .filter((m) => m.id !== mueble.id && m.categoria && m.categoria.toLowerCase() === cat)
+          .sort((a, b) => {
+            const dispA = !a.estado || a.estado === 'disponible' ? 0 : 1;
+            const dispB = !b.estado || b.estado === 'disponible' ? 0 : 1;
+            return dispA - dispB;
+          });
+        setRelacionados(candidatos.slice(0, 4));
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [mueble?.id, mueble?.categoria]);
 
   // Barra sticky inferior al perder de vista el CTA principal
   useEffect(() => {
@@ -247,6 +281,20 @@ const ProductDetail = () => {
     }
   };
 
+  const handleCompartir = async () => {
+    const resultado = await compartirPieza({
+      titulo: mueble.nombre,
+      texto: mueble.descripcion || mueble.nombre
+    });
+    if (resultado === 'copiado') {
+      setCompartidoMsg('Enlace copiado');
+      toastCtx?.showToast?.('Enlace copiado al portapapeles', 'success');
+      setTimeout(() => setCompartidoMsg(''), 2500);
+    } else if (resultado === 'error') {
+      toastCtx?.showToast?.('No se pudo compartir el enlace', 'warning');
+    }
+  };
+
   const preguntar = mueble.estado !== 'vendido' && mueble.estado !== 'alquilado' && !tienePrecio(mueble);
 
   const disp = conReservas && disponibilidad.para === mueble.id ? disponibilidad : null;
@@ -327,6 +375,7 @@ const ProductDetail = () => {
                       width="600"
                       height="600"
                       className={`pd-main-image ${mueble.estado === 'vendido' ? 'pd-main-image--sold' : ''}`}
+                      onClick={() => setLightboxAbierto(true)}
                       decoding="async"
                       loading="eager"
                       // React 18 solo reconoce la grafía en minúsculas: con "fetchPriority" avisa de
@@ -345,6 +394,7 @@ const ProductDetail = () => {
                   width="600"
                   height="600"
                   className={`pd-main-image ${mueble.estado === 'vendido' ? 'pd-main-image--sold' : ''}`}
+                  onClick={() => setLightboxAbierto(true)}
                   decoding="async"
                   loading="eager"
                   // React 18 solo reconoce la grafía en minúsculas: con "fetchPriority" avisa de
@@ -356,6 +406,19 @@ const ProductDetail = () => {
             })()}
             {mueble.estado === 'vendido' && <div className="pd-status-banner sold">Vendido</div>}
             {mueble.estado === 'alquilado' && <div className="pd-status-banner rented">Alquilado</div>}
+            <button
+              type="button"
+              className="pd-zoom-btn"
+              onClick={() => setLightboxAbierto(true)}
+              aria-label="Ampliar imagen"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="11" y1="8" x2="11" y2="14" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+              </svg>
+            </button>
           </div>
 
           {mueble.imagenes && mueble.imagenes.length > 1 && (
@@ -568,6 +631,20 @@ const ProductDetail = () => {
             )}
           </div>
 
+          <div className="pd-share-row">
+            <button type="button" className="pd-share-btn" onClick={handleCompartir}>
+              {compartidoMsg || 'Compartir'}
+            </button>
+            <a
+              href={urlWhatsappPieza(mueble)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pd-share-btn pd-whatsapp-btn"
+            >
+              WhatsApp
+            </a>
+          </div>
+
           {/* Iconos de confianza */}
           <div className="pd-trust-badges">
             <div className="pd-trust-badge">
@@ -666,6 +743,20 @@ const ProductDetail = () => {
         </div>
       </div>
 
+      {/* PIEZAS RELACIONADAS */}
+      {relacionados.length > 0 && (
+        <section className="pd-related-section" aria-labelledby="pd-related-title">
+          <h2 id="pd-related-title" className="pd-related-title font-display">
+            También te puede interesar
+          </h2>
+          <div className="pd-related-grid">
+            {relacionados.map((item) => (
+              <ProductCard key={item.id} mueble={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* BARRA STICKY INFERIOR AL HACER SCROLL */}
       {stickyVisible && (
         <aside className="pd-sticky-bar" role="complementary" aria-label="Acciones del producto">
@@ -680,9 +771,10 @@ const ProductDetail = () => {
               />
               <div className="pd-sticky-text">
                 <span className="pd-sticky-nombre font-display">{mueble.nombre}</span>
-                {mueble.referencia && (
-                  <span className="pd-sticky-ref">Ref. {mueble.referencia}</span>
-                )}
+                <span className="pd-sticky-meta">
+                  {textoPrecio(mueble)}
+                  {mueble.referencia ? ` · Ref. ${mueble.referencia}` : ''}
+                </span>
               </div>
             </div>
             <div className="pd-sticky-actions">
@@ -690,6 +782,15 @@ const ProductDetail = () => {
                 <button className="pd-sticky-btn" disabled>Agotado</button>
               ) : mueble.estado === 'alquilado' ? (
                 <button className="pd-sticky-btn" disabled>Alquilado</button>
+              ) : !preguntar && !sinCompra && !noComprable ? (
+                <button
+                  type="button"
+                  className="pd-sticky-btn pd-sticky-btn-primary"
+                  disabled={cestaLlena}
+                  onClick={handleAddToCart}
+                >
+                  {cestaLlena ? 'Cesta llena' : 'Añadir a mi cesta'}
+                </button>
               ) : (
                 <button
                   type="button"
@@ -703,6 +804,14 @@ const ProductDetail = () => {
           </div>
         </aside>
       )}
+
+      <ImageLightbox
+        abierto={lightboxAbierto}
+        imagenes={mueble.imagenes?.length ? mueble.imagenes : [mainImage || PLACEHOLDER_IMG]}
+        indiceInicial={Math.max(0, (mueble.imagenes || []).indexOf(mainImage))}
+        nombre={mueble.nombre}
+        onCerrar={() => setLightboxAbierto(false)}
+      />
 
       {/* MODAL DE CONTACTO CON REFERENCIA RELLENADA */}
       {modalContactoAbierto && (
