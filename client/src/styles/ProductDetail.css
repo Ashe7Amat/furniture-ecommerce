@@ -558,7 +558,7 @@
 }
 
 .pd-accordion-content.open {
-  max-height: 500px;
+  max-height: 700px;
   padding-bottom: 22px;
 }
 
@@ -588,6 +588,68 @@
 .pd-tech-val {
   color: var(--color-secondary);
   text-align: right;
+}
+
+.pd-shipping-zones {
+  padding: 12px 14px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}
+
+.pd-shipping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pd-shipping-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.87rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pd-shipping-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.pd-shipping-zone {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.pd-shipping-rate {
+  color: var(--color-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pd-shipping-rate--free {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.pd-shipping-note {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.pd-shipping-returns {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-secondary);
 }
 
 /* 4. BARRA STICKY INFERIOR (Abajo) */

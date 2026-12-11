@@ -41,9 +41,9 @@ describe('Home — hero', () => {
     expect(screen.getByRole('link', { name: 'Ver catálogo' })).toHaveAttribute('href', '/catalogo');
   });
 
-  it('el segundo botón lleva al contacto con el mensaje de alquiler para rodajes', async () => {
+  it('el segundo botón lleva a la página editorial de alquiler para rodajes', async () => {
     await renderHome();
-    expect(screen.getByRole('link', { name: 'Alquilar para rodajes' })).toHaveAttribute('href', '/contacto?motivo=alquiler');
+    expect(screen.getByRole('link', { name: 'Alquilar para rodajes' })).toHaveAttribute('href', '/alquiler-rodajes');
   });
 
   it('el hero va fuera de .home-page (a todo el ancho) y el resto de secciones dentro', async () => {

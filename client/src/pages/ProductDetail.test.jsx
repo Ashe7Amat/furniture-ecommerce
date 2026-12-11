@@ -1028,3 +1028,48 @@ describe('ProductDetail — EscalaVisual y VistosRecientemente', () => {
     expect(within(recientes).queryByText(MUEBLE.nombre)).not.toBeInTheDocument();
   });
 });
+
+describe('ProductDetail — paso mínimo recomendado y zonas de envío en acordeones', () => {
+  it('muestra "Paso mínimo recomendado" justo debajo de Medidas cuando la pieza supera los 45 cm en todos sus ejes', async () => {
+    const { user } = await montar({ ...MUEBLE, medidas: '180 x 70 x 85 cm' });
+    const detalles = screen.getByRole('button', { name: /Detalles del artículo/ });
+    await user.click(detalles);
+
+    const panelDetalles = detalles.nextElementSibling;
+    const filas = [...panelDetalles.querySelectorAll('.pd-tech-row')];
+    expect(filas[0]).toHaveTextContent('Medidas:');
+    expect(filas[1]).toHaveTextContent('Paso mínimo recomendado:75 cm (puerta / ascensor)');
+  });
+
+  it('omite "Paso mínimo recomendado" cuando la pieza cabe por cualquier puerta o las medidas no son parseables', async () => {
+    const { user } = await montar({ ...MUEBLE, medidas: '120 x 45 x 85 cm' });
+    await user.click(screen.getByRole('button', { name: /Detalles del artículo/ }));
+    expect(screen.queryByText(/Paso mínimo recomendado/)).not.toBeInTheDocument();
+  });
+
+  it('calcula el paso mínimo desde la descripción cuando medidas está vacío', async () => {
+    const { user } = await montar({
+      ...MUEBLE,
+      medidas: '',
+      descripcion: 'Mesa maciza de roble 200 x 90 x 75 cm'
+    });
+    await user.click(screen.getByRole('button', { name: /Detalles del artículo/ }));
+    expect(screen.getByText('Paso mínimo recomendado:')).toBeInTheDocument();
+    expect(screen.getByText('80 cm (puerta / ascensor)')).toBeInTheDocument();
+  });
+
+  it('muestra la tabla compacta de zonas de envío y la nota de devolución de 14 días en Envíos y devoluciones', async () => {
+    const { user } = await montar();
+    const envios = screen.getByRole('button', { name: /Envíos y devoluciones/ });
+    await user.click(envios);
+
+    const panelEnvios = envios.nextElementSibling;
+    expect(within(panelEnvios).getByText(new RegExp(`Recogida en almacén.*${BRAND.contacto.direccion}`))).toBeInTheDocument();
+    expect(within(panelEnvios).getByText('Gratis')).toBeInTheDocument();
+    expect(within(panelEnvios).getByText(`${BRAND.contacto.ciudad} ciudad`)).toBeInTheDocument();
+    expect(within(panelEnvios).getByText('Área Metropolitana y Cataluña')).toBeInTheDocument();
+    expect(within(panelEnvios).getByText('Resto de Península')).toBeInTheDocument();
+    expect(within(panelEnvios).getByText(/piezas voluminosas o especialmente delicadas/i)).toBeInTheDocument();
+    expect(within(panelEnvios).getByText(/14 días para devoluciones/)).toBeInTheDocument();
+  });
+});

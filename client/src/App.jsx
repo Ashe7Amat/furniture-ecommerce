@@ -26,6 +26,7 @@ const Login = lazy(() => import('./pages/Login'));
 const Admin = lazy(() => import('./pages/AdminRuta'));
 const Profile = lazy(() => import('./pages/Profile'));
 const About = lazy(() => import('./pages/About'));
+const AlquilerRodajes = lazy(() => import('./pages/AlquilerRodajes'));
 const Sustainability = lazy(() => import('./pages/Sustainability'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Legal = lazy(() => import('./pages/Legal'));
@@ -70,6 +71,7 @@ function App() {
                       <Route path="/login" element={<Login />} />
 
                       <Route path="/sobre-nosotros" element={<About />} />
+                      <Route path="/alquiler-rodajes" element={<AlquilerRodajes />} />
                       <Route path="/sostenibilidad" element={<Sustainability />} />
                       <Route path="/contacto" element={<Contact />} />
                       <Route path="/legal" element={<Legal />} />
