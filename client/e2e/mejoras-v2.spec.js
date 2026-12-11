@@ -415,7 +415,9 @@ test('contacto: la cita en el almacén exige fecha y antepone la cita al mensaje
   await page.getByLabel('Email:').fill('clara@rodaje.test');
   await page.getByLabel('Mensaje:').fill('Queremos ver sillas para una escena');
   await page.getByRole('button', { name: 'Enviar Mensaje' }).click();
-  await expect(page.locator('.contact-error-msg')).toHaveText('Indica una fecha preferida para la cita.');
+  // El navegador bloquea el envío por el campo de fecha obligatorio (validación nativa).
+  expect(await fecha.evaluate((el) => el.validity.valueMissing)).toBe(true);
+  await expect(page.locator('.contact-success-msg')).toHaveCount(0);
   expect(payloadContacto).toBeNull();
 
   const futuro = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
