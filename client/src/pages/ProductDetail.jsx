@@ -3,7 +3,12 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { descripcionParaMeta } from '../utils/descripcionMeta';
 import { productoJsonLd, migasJsonLd } from '../utils/datosEstructurados';
-import { getMuebleById, getMuebles, getDisponibilidad } from '../services/api';
+import {
+  getMuebleById,
+  getMuebles,
+  getDisponibilidad,
+  crearAlertaDisponibilidad
+} from '../services/api';
 import { CartContext, CESTA_LLENA } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { AuthContext } from '../context/AuthContext';
@@ -53,12 +58,23 @@ const ProductDetail = () => {
   const [relacionados, setRelacionados] = useState([]);
   const [compartidoMsg, setCompartidoMsg] = useState('');
   const [stickyVisible, setStickyVisible] = useState(false);
+  const [alertaEmail, setAlertaEmail] = useState('');
+  const [alertaWeb, setAlertaWeb] = useState('');
+  const [alertaEstado, setAlertaEstado] = useState('idle');
+  const [alertaMsg, setAlertaMsg] = useState('');
   const ctaRef = useRef(null);
 
   const conReservas = reservasActivas();
   const [disponibilidad, setDisponibilidad] = useState({ para: null });
   const [recargas, setRecargas] = useState(0);
   const muebleId = mueble?.id;
+
+  useEffect(() => {
+    setAlertaEmail('');
+    setAlertaWeb('');
+    setAlertaEstado('idle');
+    setAlertaMsg('');
+  }, [id]);
 
   useEffect(() => {
     const fetchMueble = async () => {
@@ -225,6 +241,33 @@ const ProductDetail = () => {
       </div>
     );
   }
+
+  const handleEnviarAlerta = async (e) => {
+    e.preventDefault();
+    const correo = alertaEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      setAlertaEstado('error');
+      setAlertaMsg('Introduce un correo electrónico válido.');
+      return;
+    }
+    setAlertaEstado('sending');
+    setAlertaMsg('');
+    const res = await crearAlertaDisponibilidad({
+      mueble_id: mueble.id,
+      email: correo,
+      web: alertaWeb
+    });
+    if (res?.error) {
+      setAlertaEstado('error');
+      setAlertaMsg(res.error);
+      return;
+    }
+    setAlertaEstado('sent');
+    setAlertaMsg(
+      res?.message || '¡Apuntado! Te enviaremos un correo en cuanto vuelva a estar disponible.'
+    );
+    setAlertaEmail('');
+  };
 
   const toggleAccordion = (section) => {
     setOpenAccordion(openAccordion === section ? '' : section);
@@ -487,6 +530,52 @@ const ProductDetail = () => {
                     <Link to={rutaPreguntarPorPieza(mueble)}>{TEXTO_PREGUNTAR}</Link>
                   </p>
                 )}
+                <div className="pd-alerta-disponibilidad">
+                  <p className="pd-alerta-titulo">Avísame cuando vuelva a estar disponible</p>
+                  {alertaEstado === 'sent' ? (
+                    <p className="pd-alerta-feedback pd-alerta-feedback--ok" role="status">
+                      {alertaMsg}
+                    </p>
+                  ) : (
+                    <form className="pd-alerta-form" onSubmit={handleEnviarAlerta} noValidate>
+                      <input
+                        type="text"
+                        name="web"
+                        value={alertaWeb}
+                        onChange={(e) => setAlertaWeb(e.target.value)}
+                        autoComplete="off"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="pd-alerta-honeypot"
+                      />
+                      <label htmlFor="pd-alerta-email" className="pd-alerta-sr-only">
+                        Correo electrónico para aviso de disponibilidad
+                      </label>
+                      <input
+                        id="pd-alerta-email"
+                        type="email"
+                        className="pd-alerta-input"
+                        placeholder="tu@email.com"
+                        value={alertaEmail}
+                        onChange={(e) => setAlertaEmail(e.target.value)}
+                        disabled={alertaEstado === 'sending'}
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="pd-alerta-btn"
+                        disabled={alertaEstado === 'sending'}
+                      >
+                        {alertaEstado === 'sending' ? 'Enviando…' : 'Avisarme'}
+                      </button>
+                    </form>
+                  )}
+                  {alertaEstado === 'error' && (
+                    <p className="pd-alerta-feedback pd-alerta-feedback--error" role="alert">
+                      {alertaMsg}
+                    </p>
+                  )}
+                </div>
               </>
             ) : preguntar ? (
               <button

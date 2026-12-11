@@ -11,6 +11,9 @@ import CategorySlider from '../components/CategorySlider';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
+import { parsearSeleccionUrl } from '../utils/seleccionUrl';
+import { abrirDossierImprimible } from '../utils/dossierSeleccion';
+import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import '../styles/Catalog.css';
 import { BRAND } from '../theme/brand.config';
 
@@ -46,6 +49,9 @@ export default function Catalog() {
   // mal copiado) se trata como "recomendados" en vez de dejar el selector en blanco.
   const ordenUrl = searchParams.get('orden');
   const ordenPedido = ORDENES.includes(ordenUrl) ? ordenUrl : ORDEN_POR_DEFECTO;
+  const seleccionParam = searchParams.get('seleccion') || '';
+  const seleccionIds = useMemo(() => parsearSeleccionUrl(seleccionParam), [seleccionParam]);
+  const haySeleccion = seleccionIds.length > 0;
 
   // 🛡️ Extraemos favorites de forma segura por si el contexto está vacío al cargar
   const context = useContext(FavoritesContext);
@@ -56,6 +62,7 @@ export default function Catalog() {
   const [loading, setLoading] = useState(true);
   const [visibles, setVisibles] = useState(POR_PAGINA);
   const [vista, setVista] = useCatalogView();
+  const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
 
   // 1. Cargar datos usando el servicio centralizado (nunca fetch manual)
   useEffect(() => {
@@ -92,7 +99,7 @@ export default function Catalog() {
 
   useEffect(() => {
     setVisibles(POR_PAGINA);
-  }, [categoriaUrl, showFavorites, qUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden]);
+  }, [categoriaUrl, showFavorites, qUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden, seleccionParam]);
 
   // 2. Filtrar y ordenar — NUNCA muta todosLosMuebles. Con useMemo en vez de un
   // useEffect+setState aparte: se recalcula solo cuando algo relevante cambia, sin
@@ -106,9 +113,14 @@ export default function Catalog() {
         favorites.some(fav => fav === m.id || fav.id === m.id)
       );
     }
+    // Filtro: selección compartida (?seleccion=id1,id2,...)
+    else if (haySeleccion) {
+      const idsPermitidos = new Set(seleccionIds);
+      resultado = resultado.filter(m => idsPermitidos.has(m.id));
+    }
     // Filtro: Categoría (admite tanto una categoría específica como una general,
     // en cuyo caso se incluyen los productos de todas sus categorías hijas)
-    else if (categoriaUrl) {
+    if (!showFavorites && categoriaUrl) {
       const catObjetivo = categorias.find(c => c.nombre.toLowerCase() === categoriaUrl.toLowerCase());
       const esGeneral = catObjetivo && !catObjetivo.categoria_padre_id;
 
@@ -175,7 +187,7 @@ export default function Catalog() {
     }
 
     return resultado;
-  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, modalidadFiltro, precioMaxUrl, hayPrecios]);
+  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, modalidadFiltro, precioMaxUrl, hayPrecios, haySeleccion, seleccionIds]);
 
   const mueblesVisibles = useMemo(
     () => mueblesFiltrados.slice(0, visibles),
@@ -251,13 +263,13 @@ export default function Catalog() {
         // Cada categoría es su propia página (antes todas decían ser /catalogo). El orden (?orden=)
         // no cambia las piezas, así que no entra. Los favoritos son de cada visitante: no se indexan.
         canonical={
-          showFavorites
+          showFavorites || haySeleccion
             ? undefined
             : categoriaUrl
               ? `/catalogo?categoria=${encodeURIComponent(categoriaUrl)}`
               : '/catalogo'
         }
-        noindex={showFavorites}
+        noindex={showFavorites || haySeleccion}
         jsonLd={jsonLdCatalog}
       />
       {/* CABECERA EDITORIAL (TU DISEÑO ORIGINAL) */}
@@ -288,6 +300,45 @@ export default function Catalog() {
       </header>
 
       {!showFavorites && <CategorySlider />}
+
+      {haySeleccion && !loading && (
+        <section className="catalog-seleccion-banner" aria-label="Selección compartida">
+          <div className="catalog-seleccion-info">
+            <span className="catalog-seleccion-eyebrow">Selección compartida</span>
+            <p className="catalog-seleccion-count">
+              Selección compartida · {mueblesFiltrados.length}{' '}
+              {mueblesFiltrados.length === 1 ? 'pieza' : 'piezas'}
+            </p>
+          </div>
+          <div className="catalog-seleccion-actions">
+            {mueblesFiltrados.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="catalog-seleccion-btn"
+                  onClick={() => abrirDossierImprimible(mueblesFiltrados)}
+                >
+                  Imprimir dossier
+                </button>
+                <button
+                  type="button"
+                  className="catalog-seleccion-btn catalog-seleccion-btn--primary"
+                  onClick={() => setPresupuestoAbierto(true)}
+                >
+                  Solicitar presupuesto de rodaje
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="catalog-seleccion-btn catalog-seleccion-btn--link"
+              onClick={() => actualizarParametro('seleccion', '')}
+            >
+              Ver todo el catálogo
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* PANEL DE FILTROS MINIMALISTA */}
       <div className="catalog-filter-panel">
@@ -448,12 +499,19 @@ export default function Catalog() {
           <p>Explora nuestro catálogo para descubrir nuestras piezas.</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
-          {(showFavorites || categoriaUrl || soloDisponibles || qUrl || modalidadFiltro || precioMaxUrl) && (
+          {(showFavorites || haySeleccion || categoriaUrl || soloDisponibles || qUrl || modalidadFiltro || precioMaxUrl) && (
             <button type="button" className="empty-state-btn" onClick={limpiarFiltros}>
               {showFavorites ? 'Explorar catálogo' : 'Ver todo el catálogo'}
             </button>
           )}
         </div>
+      )}
+
+      {presupuestoAbierto && (
+        <PresupuestoRodajeModal
+          piezas={mueblesFiltrados}
+          onClose={() => setPresupuestoAbierto(false)}
+        />
       )}
     </div>
   );

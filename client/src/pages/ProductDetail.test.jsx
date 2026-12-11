@@ -8,7 +8,7 @@ import ProductDetail from './ProductDetail';
 import { extraerMedidas } from '../utils/medidas';
 import { CartContext } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
-import { getMuebleById, getMuebles } from '../services/api';
+import { getMuebleById, getMuebles, crearAlertaDisponibilidad } from '../services/api';
 import { PLACEHOLDER_IMG } from '../utils/images';
 // Reservas por fechas (al final del archivo)
 import { afterEach } from 'vitest';
@@ -953,5 +953,52 @@ describe('ProductDetail, SEO: datos estructurados y canonical', () => {
 
     expect(jsonLd('producto').offers).toBeUndefined();
     expect(document.head.innerHTML).not.toMatch(/"price"/);
+  });
+});
+
+describe('ProductDetail — aviso de disponibilidad cuando está alquilado', () => {
+  it('muestra el formulario inline solo si la pieza está alquilada y registra la alerta', async () => {
+    crearAlertaDisponibilidad.mockResolvedValue({
+      success: true,
+      message: '¡Apuntado! Te avisaremos cuando vuelva a estar disponible.'
+    });
+
+    const { user } = await montar({ ...MUEBLE, estado: 'alquilado' });
+    expect(screen.getByText('Avísame cuando vuelva a estar disponible')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Avisarme' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Introduce un correo electrónico válido.');
+    expect(crearAlertaDisponibilidad).not.toHaveBeenCalled();
+
+    await user.type(
+      screen.getByLabelText('Correo electrónico para aviso de disponibilidad'),
+      'produccion@cine.es'
+    );
+    await user.click(screen.getByRole('button', { name: 'Avisarme' }));
+
+    expect(crearAlertaDisponibilidad).toHaveBeenCalledWith({
+      mueble_id: MUEBLE.id,
+      email: 'produccion@cine.es',
+      web: ''
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/Te avisaremos/);
+  });
+
+  it('muestra el error devuelto por la API si falla la alerta y no sale si está disponible', async () => {
+    crearAlertaDisponibilidad.mockResolvedValue({ error: 'No se pudo registrar el aviso.' });
+    const { user } = await montar({ ...MUEBLE, estado: 'alquilado' });
+
+    await user.type(
+      screen.getByLabelText('Correo electrónico para aviso de disponibilidad'),
+      'produccion@cine.es'
+    );
+    await user.click(screen.getByRole('button', { name: 'Avisarme' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo registrar el aviso.');
+  });
+
+  it('no renderiza el formulario de aviso si la pieza está disponible o vendida', async () => {
+    await montar({ ...MUEBLE, estado: 'disponible' });
+    expect(screen.queryByText('Avísame cuando vuelva a estar disponible')).not.toBeInTheDocument();
   });
 });

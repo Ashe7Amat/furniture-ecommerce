@@ -15,6 +15,7 @@ const { escaparIlike } = require('../utils/ilike');
 const { insertarMuebleConReferencia } = require('../utils/altaMueble');
 const { preciosVisibles, paraElPublico, MENSAJE_COMPRA_CERRADA } = require('../utils/precios');
 const { registrarActividad } = require('../utils/audit');
+const { notificarAlertasDisponibilidad } = require('./alertasController');
 
 // Migración A (ver docs/tarea3-diseno.md): doble escritura de categoria_id junto a categoria
 // (texto) durante la transición. Si no se resuelve ningún id (nombre sin categoría real, typo,
@@ -310,6 +311,13 @@ const editarMueble = async (req, res) => {
     const { data, error } = await supabase.from('muebles').update(updateData).eq('id', id).select();
 
     if (error) throw error;
+
+    if (estado === 'disponible' && muebleAntes?.estado === 'alquilado') {
+      const piezaActualizada = Array.isArray(data) ? data[0] : data;
+      await notificarAlertasDisponibilidad(
+        piezaActualizada || { id, nombre: nombre ?? muebleAntes?.nombre }
+      );
+    }
 
     try {
       await registrarActividad(req, 'editar', 'muebles', id, muebleAntes, updateData);

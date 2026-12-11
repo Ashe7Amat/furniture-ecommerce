@@ -359,3 +359,34 @@ describe('Catalog — búsqueda, filtros en URL y paginación', () => {
   });
 });
 
+describe('Catalog — selección compartida (?seleccion=)', () => {
+  it('filtra el catálogo a los IDs de ?seleccion=, muestra banner con dossier, presupuesto y limpia con "Ver todo el catálogo"', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() });
+
+    const user = userEvent.setup();
+    await montar(
+      [
+        pieza('a', 'Aparador', 300, 20),
+        pieza('b', 'Banco', 100, 10),
+        pieza('c', 'Cómoda', 200, 15)
+      ],
+      { ruta: '/catalogo?seleccion=a,c' }
+    );
+
+    expect(nombres()).toEqual(['Aparador', 'Cómoda']);
+    expect(screen.getByText('Selección compartida · 2 piezas')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Imprimir dossier' }));
+    expect(doc.write).toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Solicitar presupuesto de rodaje' }));
+    expect(screen.getByRole('dialog', { name: 'Presupuesto de rodaje' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cerrar ventana'));
+
+    await user.click(screen.getByRole('button', { name: 'Ver todo el catálogo' }));
+    expect(parametroUrl('seleccion')).toBeNull();
+    expect(nombres()).toEqual(['Aparador', 'Banco', 'Cómoda']);
+  });
+});
+

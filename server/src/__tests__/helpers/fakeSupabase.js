@@ -172,6 +172,7 @@ const crearFakeSupabase = ({
   refresh_tokens = [],
   mensajes_contacto = [],
   newsletter_suscriptores = [],
+  alertas_disponibilidad = [],
   verificaciones_email = [],
   password_resets = [],
   audit_log = [],
@@ -188,6 +189,10 @@ const crearFakeSupabase = ({
     refresh_tokens: refresh_tokens.map((fila) => ({ ...fila })),
     mensajes_contacto: mensajes_contacto.map((fila) => ({ ...fila })),
     newsletter_suscriptores: newsletter_suscriptores.map((fila) => ({ ...fila })),
+    alertas_disponibilidad: alertas_disponibilidad.map((fila) => ({
+      notificado_en: null,
+      ...fila
+    })),
     verificaciones_email: verificaciones_email.map((fila) => ({ ...fila })),
     password_resets: password_resets.map((fila) => ({ ...fila })),
     audit_log: audit_log.map((fila) => ({ ...fila })),
@@ -306,7 +311,11 @@ const crearFakeSupabase = ({
       // .insert() de supabase-js real acepta un objeto O un array de objetos (varias filas de
       // una vez); aquí se normaliza a array para tratar ambos casos igual.
       const entrada = Array.isArray(consulta.datos) ? consulta.datos : [consulta.datos];
-      const nuevasFilas = entrada.map((datos) => ({ id: `${nombre}-${++secuencia}`, ...datos }));
+      const nuevasFilas = entrada.map((datos) => ({
+        id: `${nombre}-${++secuencia}`,
+        ...(nombre === 'alertas_disponibilidad' ? { notificado_en: null } : {}),
+        ...datos
+      }));
       nuevasFilas.forEach((fila) => aplicarTriggers(nombre, fila));
       // La columna generada se calcula antes de mirar ninguna restricción.
       if (nombre === 'reservas' && nuevasFilas.some((fila) => fila.rango_ocupado === null)) {
@@ -319,12 +328,17 @@ const crearFakeSupabase = ({
           nombre === 'newsletter_suscriptores' &&
           fila.email &&
           filas.some((f) => f.email === fila.email);
+        const duplicaAlertaDisponibilidad =
+          nombre === 'alertas_disponibilidad' &&
+          fila.mueble_id &&
+          fila.email &&
+          filas.some((f) => f.mueble_id === fila.mueble_id && f.email === fila.email);
         const duplicaSesion =
           nombre === 'pedidos' &&
           indiceUnicoStripe &&
           fila.stripe_session_id &&
           filas.some((f) => f.stripe_session_id === fila.stripe_session_id);
-        if (duplicaId || duplicaEmailNewsletter || duplicaSesion) {
+        if (duplicaId || duplicaEmailNewsletter || duplicaAlertaDisponibilidad || duplicaSesion) {
           return rechazarEscritura({
             code: '23505',
             message: 'duplicate key value violates unique constraint'

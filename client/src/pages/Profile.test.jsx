@@ -423,6 +423,64 @@ describe('Profile — favoritos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }));
     expect(doc.write).toHaveBeenCalled();
   });
+
+  it('permite copiar el enlace compartible de la selección y abrir el modal de presupuesto de rodaje', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText }
+    });
+
+    getMuebles.mockResolvedValue([
+      {
+        id: 'm1',
+        nombre: 'Silla Tolix',
+        referencia: 'NAV-SIL-001',
+        precio_alquiler_dia: 12,
+        imagenes: []
+      },
+      {
+        id: 'm2',
+        nombre: 'Mesa roble',
+        referencia: 'NAV-MES-002',
+        precio_alquiler_dia: 30,
+        imagenes: []
+      }
+    ]);
+    const { showToast } = abrir({ ruta: '/cuenta?tab=favoritos', favorites: ['m1', 'm2'] });
+
+    const btnCopiar = await screen.findByRole('button', { name: 'Copiar enlace de selección' });
+    await act(async () => {
+      fireEvent.click(btnCopiar);
+    });
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/catalogo\?seleccion=m1,m2$/));
+    expect(showToast).toHaveBeenCalledWith(
+      'Enlace de selección copiado al portapapeles',
+      'success'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Presupuesto de rodaje' }));
+    expect(screen.getByRole('dialog', { name: 'Presupuesto de rodaje' })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Cerrar ventana'));
+    expect(screen.queryByRole('dialog', { name: 'Presupuesto de rodaje' })).not.toBeInTheDocument();
+  });
+
+  it('avisa con toast warning si falla al copiar el enlace al portapapeles', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
+    });
+    getMuebles.mockResolvedValue([
+      { id: 'm1', nombre: 'Silla Tolix', precio_venta: 120, imagenes: [] }
+    ]);
+    const { showToast } = abrir({ ruta: '/cuenta?tab=favoritos', favorites: ['m1'] });
+
+    const btnCopiar = await screen.findByRole('button', { name: 'Copiar enlace de selección' });
+    await act(async () => {
+      fireEvent.click(btnCopiar);
+    });
+    expect(showToast).toHaveBeenCalledWith('No se pudo copiar el enlace', 'warning');
+  });
 });
 
 // Reservas por fechas (docs/reservas-diseno.md): la pestaña "Mis Reservas", solo con el interruptor
