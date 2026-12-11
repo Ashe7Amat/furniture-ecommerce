@@ -8,6 +8,7 @@ import ProductSkeleton from '../components/ProductSkeleton';
 import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
 import { useIdioma } from '../context/LanguageContext';
+import { traducirCategoria } from '../i18n/traducciones';
 import { BRAND } from '../theme/brand.config';
 import '../styles/Home.css';
 
@@ -17,10 +18,10 @@ import '../styles/Home.css';
 // 1600. hero-showroom es vertical y ya mide 1200 de ancho: no tiene versión de 1200.
 
 const HERO_SLIDES = [
-    { src: '/img/hero-almacen.webp', movil: '/img/hero-almacen-800.webp', tableta: '/img/hero-almacen-1200.webp', alt: `Vista general del almacén de ${BRAND.nombre}` },
-    { src: '/img/hero-aerea.webp', movil: '/img/hero-aerea-800.webp', tableta: '/img/hero-aerea-1200.webp', alt: `Vista aérea del almacén de ${BRAND.nombre}` },
-    { src: '/img/hero-sillones.webp', movil: '/img/hero-sillones-800.webp', tableta: '/img/hero-sillones-1200.webp', alt: `Butacas de cine rojas de época en el almacén de ${BRAND.nombreCorto}` },
-    { src: '/img/hero-showroom.webp', movil: '/img/hero-showroom-800.webp', alt: `Rincón de showroom con sofás y decoración en ${BRAND.nombreCorto}` },
+    { src: '/img/hero-almacen.webp', movil: '/img/hero-almacen-800.webp', tableta: '/img/hero-almacen-1200.webp', altKey: 'home.heroSlide1Alt' },
+    { src: '/img/hero-aerea.webp', movil: '/img/hero-aerea-800.webp', tableta: '/img/hero-aerea-1200.webp', altKey: 'home.heroSlide2Alt' },
+    { src: '/img/hero-sillones.webp', movil: '/img/hero-sillones-800.webp', tableta: '/img/hero-sillones-1200.webp', altKey: 'home.heroSlide3Alt' },
+    { src: '/img/hero-showroom.webp', movil: '/img/hero-showroom-800.webp', altKey: 'home.heroSlide4Alt' },
 ];
 // El mismo corte que el CSS del hero (Home.css): por debajo de 768 px, foto arriba y texto debajo.
 const HERO_MEDIA_MOVIL = '(max-width: 767.98px)';
@@ -32,7 +33,7 @@ const HERO_SLIDE_INTERVAL_MS = 5500;
 const HERO_PRECARGA_MS = 3000;
 
 export default function Home() {
-    const { t } = useIdioma();
+    const { lang, t } = useIdioma();
     const [categorias, setCategorias] = useState([]);
     const [destacados, setDestacados] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -161,7 +162,7 @@ export default function Home() {
                             {slide.tableta && <source media={HERO_MEDIA_TABLETA} srcSet={slide.tableta} />}
                             <img
                                 src={slide.src}
-                                alt={slide.alt}
+                                alt={t(slide.altKey)}
                                 width="800"
                                 height="600"
                                 decoding="async"
@@ -236,7 +237,7 @@ export default function Home() {
                                             </span>
                                         )}
                                     </div>
-                                    <span className="circle-label">{cat.nombre}</span>
+                                    <span className="circle-label">{traducirCategoria(cat.nombre, lang)}</span>
                                 </Link>
                             ))}
                         </div>
@@ -275,7 +276,7 @@ export default function Home() {
                             src={fotosGaleria[0]}
                             srcSet={srcSetGaleria(fotosGaleria[0])}
                             sizes={sizesGaleria}
-                            alt={`Espacio decorativo en ${BRAND.nombre}`}
+                            alt={t('home.galeriaAlt1')}
                             className="gallery-img"
                             loading="lazy"
                             decoding="async"
@@ -297,7 +298,7 @@ export default function Home() {
                             src={fotosGaleria[1]}
                             srcSet={srcSetGaleria(fotosGaleria[1])}
                             sizes={sizesGaleria}
-                            alt={`Detalle de muebles restaurados en ${BRAND.nombre}`}
+                            alt={t('home.galeriaAlt2')}
                             className="gallery-img"
                             loading="lazy"
                             decoding="async"
@@ -307,7 +308,7 @@ export default function Home() {
                                 src={fotosGaleria[2]}
                                 srcSet={srcSetGaleria(fotosGaleria[2])}
                                 sizes={sizesGaleria}
-                                alt={`Ambiente singular en ${BRAND.nombre}`}
+                                alt={t('home.galeriaAlt3')}
                                 className="gallery-img"
                                 loading="lazy"
                                 decoding="async"

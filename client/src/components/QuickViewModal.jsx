@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { CartContext } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
-import { rutaPreguntarPorPieza, TEXTO_PREGUNTAR } from '../utils/preguntarPorPieza';
+import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import '../styles/QuickViewModal.css';
 import ReferenciaProducto from './ReferenciaProducto';
@@ -12,11 +14,15 @@ import ReferenciaProducto from './ReferenciaProducto';
 const QuickViewModal = ({ mueble, onClose }) => {
   const { addToCart, cestaLlena } = useContext(CartContext);
   const { toggleFavorite, isFavorite } = useContext(FavoritesContext);
+  const { lang, t } = useIdioma();
   const closeBtnRef = useRef(null);
   const isFav = isFavorite(mueble.id);
   const isSold = mueble.estado === 'vendido';
   const isAlquilado = mueble.estado === 'alquilado';
   const imageUrl = mueble.imagenes?.[0] || PLACEHOLDER_IMG;
+  const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
+  const categoriaPieza = traducirCampoMueble(mueble, 'categoria', lang);
+  const descripcionPieza = traducirCampoMueble(mueble, 'descripcion', lang);
 
   useEffect(() => {
     closeBtnRef.current?.focus();
@@ -41,42 +47,42 @@ const QuickViewModal = ({ mueble, onClose }) => {
   return createPortal(
     <div className="qv-overlay" role="dialog" aria-modal="true" aria-labelledby="qv-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="qv-card">
-        <button className="qv-close" onClick={onClose} aria-label="Cerrar" ref={closeBtnRef}>
+        <button className="qv-close" onClick={onClose} aria-label={t('product.cerrar')} ref={closeBtnRef}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
 
         <div className="qv-image-wrap">
-          <img src={imageUrl} alt={mueble.nombre} loading="lazy" decoding="async" />
-          {isSold && <span className="qv-status-tag sold">Vendido</span>}
-          {isAlquilado && <span className="qv-status-tag rented">Alquilado</span>}
+          <img src={imageUrl} alt={nombrePieza} loading="lazy" decoding="async" />
+          {isSold && <span className="qv-status-tag sold">{t('product.vendido')}</span>}
+          {isAlquilado && <span className="qv-status-tag rented">{t('product.alquilado')}</span>}
         </div>
 
         <div className="qv-body">
-          <span className="qv-category">{mueble.categoria}</span>
-          <h3 id="qv-title" className="qv-name font-display">{mueble.nombre}</h3>
+          <span className="qv-category">{categoriaPieza}</span>
+          <h3 id="qv-title" className="qv-name font-display">{nombrePieza}</h3>
           <ReferenciaProducto referencia={mueble.referencia} className="qv-ref" />
-          {mueble.descripcion && <p className="qv-desc">{mueble.descripcion}</p>}
+          {descripcionPieza && <p className="qv-desc">{descripcionPieza}</p>}
           <span className="qv-price font-display">
-            {textoPrecio(mueble)}
+            {textoPrecio(mueble, lang)}
           </span>
 
           <div className="qv-actions">
             {/* C3: disponible y sin precios a la vista, se pregunta por ella en vez de comprarla */}
             {!isSold && !isAlquilado && !tienePrecio(mueble) ? (
               <Link to={rutaPreguntarPorPieza(mueble)} className="qv-btn qv-btn-solid" onClick={onClose}>
-                {TEXTO_PREGUNTAR}
+                {t('product.preguntarPorPieza')}
               </Link>
             ) : (
               <button className="qv-btn qv-btn-solid" onClick={handleAddToCart} disabled={isSold || isAlquilado || cestaLlena}>
-                {isSold ? 'Agotado' : isAlquilado ? 'Alquilado' : cestaLlena ? 'Cesta llena' : 'Añadir a la cesta'}
+                {isSold ? t('product.agotado') : isAlquilado ? t('product.alquilado') : cestaLlena ? t('product.cestaLlena') : t('product.anadirALaCesta')}
               </button>
             )}
             <button className={`qv-btn qv-btn-ghost ${isFav ? 'active' : ''}`} onClick={() => toggleFavorite(mueble.id)}>
-              {isFav ? 'En favoritos ✓' : 'Añadir a favoritos'}
+              {isFav ? t('product.enFavoritos') : t('product.anadirFavoritos')}
             </button>
           </div>
 
-          <Link to={`/mueble/${mueble.id}`} className="qv-link-full" onClick={onClose}>Ver ficha completa →</Link>
+          <Link to={`/mueble/${mueble.id}`} className="qv-link-full" onClick={onClose}>{t('product.verFichaCompleta')}</Link>
         </div>
       </div>
     </div>,

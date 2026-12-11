@@ -4,6 +4,8 @@ import { createMueble } from '../../../services/api';
 import SelectorCategoria from '../SelectorCategoria';
 import { idDeCategoria } from '../categorias';
 import useEstadoEnvio from '../hooks/useEstadoEnvio';
+import TraduccionesMuebleFields from '../TraduccionesMuebleFields';
+import { limpiarTraducciones } from '../traduccionesMueble';
 import { prepararFotos, textoOptimizando, textoDemasiadoPeso } from '../../../utils/imagen';
 import { BRAND } from '../../../theme/brand.config';
 
@@ -53,6 +55,10 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
     if (formData.medidas) formDataToSend.append('medidas', formData.medidas);
     if (formData.material) formDataToSend.append('material', formData.material);
     if (formData.epoca) formDataToSend.append('epoca', formData.epoca);
+    const traduccionesLimpias = limpiarTraducciones(formData.traducciones);
+    if (Object.keys(traduccionesLimpias).length > 0) {
+      formDataToSend.append('traducciones', JSON.stringify(traduccionesLimpias));
+    }
     formDataToSend.append('estado', formData.estado);
 
     for (const foto of fotos) {
@@ -73,6 +79,7 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
         medidas: '',
         material: '',
         epoca: '',
+        traducciones: {},
         estado: 'disponible'
       });
       setFiles([]);
@@ -119,6 +126,11 @@ const CrearMuebleTab = ({ categorias, formData, setFormData, files, setFiles, re
           <option value="vendido">Vendido</option>
           <option value="alquilado">Alquilado</option>
         </select>
+
+        <TraduccionesMuebleFields
+          traducciones={formData.traducciones || {}}
+          onChange={(traducciones) => setFormData({ ...formData, traducciones })}
+        />
 
         <div className="file-input-wrapper">
           <label className="admin-label" htmlFor="mueble-file-input">Imágenes (Selecciona varias):</label>

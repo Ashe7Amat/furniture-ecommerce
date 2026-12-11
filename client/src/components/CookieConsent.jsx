@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getStoredConsent, storeConsent, initAnalytics } from '../utils/analytics';
+import { useIdioma } from '../context/LanguageContext';
 import '../styles/CookieConsent.css';
 
 const CookieConsent = () => {
+  const { t } = useIdioma();
   const [visible, setVisible] = useState(false);
   const avisoRef = useRef(null);
 
@@ -41,14 +43,14 @@ const CookieConsent = () => {
   if (!visible) return null;
 
   return (
-    <div ref={avisoRef} className="cookie-banner" role="dialog" aria-label="Consentimiento de cookies">
+    <div ref={avisoRef} className="cookie-banner" role="dialog" aria-label={t('cookies.aria')}>
       <p>
-        Usamos cookies esenciales para que la web funcione y, si nos das permiso, cookies de analítica para entender cómo se usa el sitio. Puedes leer más en nuestra{' '}
-        <Link to="/privacidad">Política de Privacidad</Link>.
+        {t('cookies.texto')}{' '}
+        <Link to="/privacidad">{t('cookies.politica')}</Link>.
       </p>
       <div className="cookie-banner-actions">
-        <button className="cookie-btn-ghost" onClick={() => handleChoice(false)}>Solo esenciales</button>
-        <button className="cookie-btn-solid" onClick={() => handleChoice(true)}>Aceptar todo</button>
+        <button className="cookie-btn-ghost" onClick={() => handleChoice(false)}>{t('cookies.soloEsenciales')}</button>
+        <button className="cookie-btn-solid" onClick={() => handleChoice(true)}>{t('cookies.aceptarTodo')}</button>
       </div>
     </div>
   );

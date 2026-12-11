@@ -145,7 +145,7 @@ const Footer = () => {
               <circle cx="19" cy="10" r="4.5" fill="currentColor" fillOpacity="0.75" />
             </svg>
           </span>
-          <span className="payment-badge" aria-label="Pago seguro con Stripe">
+          <span className="payment-badge" aria-label={t('footer.pagoSeguroStripe')}>
             <span className="sr-only">Stripe</span>
             <svg width="42" height="20" viewBox="0 0 42 20" fill="none" aria-hidden="true">
               <rect x="0.75" y="0.75" width="40.5" height="18.5" rx="3" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />

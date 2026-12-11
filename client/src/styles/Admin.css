@@ -3471,4 +3471,77 @@
   margin-top: 14px;
 }
 
+/* ─── Traducciones opcionales en crear / editar mueble ─── */
+.admin-traducciones {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.admin-traducciones-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-traducciones-count {
+  color: var(--color-secondary);
+  font-weight: 500;
+}
+
+.admin-traducciones-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-traducciones-fieldset {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.admin-traducciones-fieldset legend {
+  padding: 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.admin-traducciones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.admin-traducciones-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-traducciones-campo label {
+  font-size: 0.78rem;
+  color: var(--color-secondary);
+}
+
+.admin-traducciones-campo--full {
+  grid-column: 1 / -1;
+}
+
 

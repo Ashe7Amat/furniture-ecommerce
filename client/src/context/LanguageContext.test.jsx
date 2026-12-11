@@ -12,6 +12,7 @@ const Probe = () => {
       <span data-testid="texto">{t('cart.titulo', { count: 2 })}</span>
       <button type="button" onClick={() => setLang('en')}>EN</button>
       <button type="button" onClick={() => setLang('ca')}>CA</button>
+      <button type="button" onClick={() => setLang('fr')}>FR</button>
       <button type="button" onClick={() => setLang('invalido')}>BAD</button>
     </div>
   );
@@ -54,6 +55,12 @@ describe('LanguageContext / useIdioma', () => {
     expect(screen.getByTestId('texto')).toHaveTextContent('La teva cistella (2)');
     expect(localStorage.getItem(CLAVE_IDIOMA)).toBe('ca');
     expect(document.documentElement.lang).toBe('ca');
+
+    await user.click(screen.getByRole('button', { name: 'FR' }));
+    expect(screen.getByTestId('lang')).toHaveTextContent('fr');
+    expect(screen.getByTestId('texto')).toHaveTextContent('Votre Panier (2)');
+    expect(localStorage.getItem(CLAVE_IDIOMA)).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
 
     await user.click(screen.getByRole('button', { name: 'BAD' }));
     expect(screen.getByTestId('lang')).toHaveTextContent('es');

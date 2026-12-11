@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { enviarContacto } from '../services/api';
 import { trackEvent } from '../utils/analytics';
 import useDialogoModal from '../utils/useDialogoModal';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import '../styles/ModalContacto.css';
 
@@ -10,11 +12,17 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ModalContacto = ({ mueble, onClose }) => {
   const modalRef = useRef(null);
+  const { lang, t } = useIdioma();
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [errorMsg, setErrorMsg] = useState('');
 
+  const nombrePieza = mueble ? traducirCampoMueble(mueble, 'nombre', lang) : '';
+
   const mensajeInicial = mueble
-    ? `Hola, me interesa la pieza "${mueble.nombre}"${mueble.referencia ? ` (ref. ${mueble.referencia})` : ''}. ¿Me podéis dar más información?`
+    ? t('contactModal.mensajeInicial', {
+        nombre: mueble.nombre,
+        ref: mueble.referencia ? ` (${t('header.refPrefix').toLowerCase()} ${mueble.referencia})` : '',
+      })
     : '';
 
   const [formData, setFormData] = useState({
@@ -28,13 +36,13 @@ const ModalContacto = ({ mueble, onClose }) => {
 
   const validar = () => {
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
-      return 'Indica tu nombre.';
+      return t('contactModal.errNombre');
     }
     if (!EMAIL_REGEX.test(formData.email)) {
-      return 'Indica un correo electrónico válido.';
+      return t('contactModal.errEmail');
     }
     if (formData.mensaje.trim().length < 10) {
-      return 'Cuéntanos un poco más — el mensaje debe tener al menos 10 caracteres.';
+      return t('contactModal.errMensaje');
     }
     return '';
   };
@@ -76,7 +84,7 @@ const ModalContacto = ({ mueble, onClose }) => {
       }}
     >
       <div className="mc-card" ref={modalRef} tabIndex={-1}>
-        <button className="mc-close-btn" onClick={onClose} aria-label="Cerrar ventana">
+        <button className="mc-close-btn" onClick={onClose} aria-label={t('contactModal.cerrar')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -84,17 +92,17 @@ const ModalContacto = ({ mueble, onClose }) => {
         </button>
 
         <div className="mc-header">
-          <span className="mc-eyebrow">Consulta de catálogo</span>
+          <span className="mc-eyebrow">{t('contactModal.eyebrow')}</span>
           <h2 id="mc-title" className="mc-title font-display">
-            Solicitar información
+            {t('contactModal.titulo')}
           </h2>
           {mueble && (
             <div className="mc-piece-preview">
-              <img src={imagen} alt={mueble.nombre} className="mc-piece-thumb" loading="lazy" decoding="async" />
+              <img src={imagen} alt={nombrePieza} className="mc-piece-thumb" loading="lazy" decoding="async" />
               <div className="mc-piece-info">
-                <span className="mc-piece-name font-display">{mueble.nombre}</span>
+                <span className="mc-piece-name font-display">{nombrePieza}</span>
                 {mueble.referencia && (
-                  <span className="mc-piece-ref">Ref. {mueble.referencia}</span>
+                  <span className="mc-piece-ref">{t('header.refPrefix')} {mueble.referencia}</span>
                 )}
               </div>
             </div>
@@ -104,13 +112,12 @@ const ModalContacto = ({ mueble, onClose }) => {
         {status === 'sent' ? (
           <div className="mc-success" role="status">
             <div className="mc-success-icon">✓</div>
-            <h3 className="mc-success-title font-display">Solicitud recibida</h3>
+            <h3 className="mc-success-title font-display">{t('contactModal.exitoTitulo')}</h3>
             <p className="mc-success-desc">
-              Hemos recibido tu interés por <strong>{mueble?.nombre}</strong>. Nos pondremos en
-              contacto contigo a la mayor brevedad con todos los detalles.
+              {t('contactModal.exitoDescPre')} <strong>{nombrePieza}</strong>. {t('contactModal.exitoDescPost')}
             </p>
             <button type="button" className="mc-btn mc-btn-primary" onClick={onClose}>
-              Cerrar y volver a la pieza
+              {t('contactModal.exitoCerrar')}
             </button>
           </div>
         ) : (
@@ -128,33 +135,33 @@ const ModalContacto = ({ mueble, onClose }) => {
             />
 
             <div className="mc-field">
-              <label htmlFor="mc-nombre">Nombre completo</label>
+              <label htmlFor="mc-nombre">{t('contactModal.nombre')}</label>
               <input
                 id="mc-nombre"
                 type="text"
                 autoComplete="name"
                 value={formData.nombre}
                 onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                placeholder="Tu nombre y apellidos"
+                placeholder={t('contactModal.nombrePlaceholder')}
                 required
               />
             </div>
 
             <div className="mc-field">
-              <label htmlFor="mc-email">Correo electrónico</label>
+              <label htmlFor="mc-email">{t('contactModal.email')}</label>
               <input
                 id="mc-email"
                 type="email"
                 autoComplete="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="ejemplo@correo.es"
+                placeholder={t('contactModal.emailPlaceholder')}
                 required
               />
             </div>
 
             <div className="mc-field">
-              <label htmlFor="mc-mensaje">Mensaje</label>
+              <label htmlFor="mc-mensaje">{t('contactModal.mensaje')}</label>
               <textarea
                 id="mc-mensaje"
                 rows="4"
@@ -172,7 +179,7 @@ const ModalContacto = ({ mueble, onClose }) => {
                 className="mc-btn mc-btn-primary"
                 disabled={status === 'sending'}
               >
-                {status === 'sending' ? 'Enviando solicitud…' : 'Enviar solicitud'}
+                {status === 'sending' ? t('contactModal.enviando') : t('contactModal.enviar')}
               </button>
             </div>
           </form>

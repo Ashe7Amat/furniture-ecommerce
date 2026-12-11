@@ -6,6 +6,8 @@ import ProductCard from './ProductCard';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
 import { CompareContext } from '../context/CompareContext';
+import { LanguageProvider } from '../context/LanguageContext';
+import { CLAVE_IDIOMA } from '../i18n/traducciones';
 import { PLACEHOLDER_IMG } from '../utils/images';
 
 // Contextos "de mentira" para no depender de los providers reales (que a su vez dependen
@@ -280,6 +282,57 @@ describe('ProductCard', () => {
       const botonActivo = screen.getByRole('button', { name: 'Quitar Consola latón del comparador' });
       expect(botonActivo).toHaveAttribute('aria-pressed', 'true');
       expect(botonActivo).toHaveClass('is-active');
+    });
+
+    it('incluye tooltip discreto de comparar y cambia su texto según estado e idioma', () => {
+      localStorage.setItem(CLAVE_IDIOMA, 'fr');
+      const mueble = {
+        id: '16',
+        nombre: 'Butaca de piel',
+        descripcion: 'Piel natural',
+        estado: 'disponible',
+        imagenes: ['a.jpg', 'b.jpg'],
+        traducciones: {
+          fr: { nombre: 'Fauteuil en cuir', descripcion: 'Cuir naturel' },
+        },
+      };
+
+      const { rerender } = render(
+        <LanguageProvider>
+          <MemoryRouter>
+            <CartContext.Provider value={{ addToCart: vi.fn() }}>
+              <FavoritesContext.Provider value={{ toggleFavorite: vi.fn(), isFavorite: () => false }}>
+                <CompareContext.Provider value={{ toggleCompare: vi.fn(), isInCompare: () => false }}>
+                  <ProductCard mueble={mueble} />
+                </CompareContext.Provider>
+              </FavoritesContext.Provider>
+            </CartContext.Provider>
+          </MemoryRouter>
+        </LanguageProvider>
+      );
+
+      expect(screen.getByText('Fauteuil en cuir')).toBeInTheDocument();
+      expect(screen.getByText('Cuir naturel')).toBeInTheDocument();
+      expect(screen.getByText('Prix sur demande')).toBeInTheDocument();
+      expect(screen.getByText('Aperçu rapide')).toBeInTheDocument();
+      expect(screen.getByText('Demander des infos →')).toBeInTheDocument();
+      expect(document.querySelector('.compare-tooltip')).toHaveTextContent('Comparer');
+
+      rerender(
+        <LanguageProvider>
+          <MemoryRouter>
+            <CartContext.Provider value={{ addToCart: vi.fn() }}>
+              <FavoritesContext.Provider value={{ toggleFavorite: vi.fn(), isFavorite: () => false }}>
+                <CompareContext.Provider value={{ toggleCompare: vi.fn(), isInCompare: () => true }}>
+                  <ProductCard mueble={mueble} />
+                </CompareContext.Provider>
+              </FavoritesContext.Provider>
+            </CartContext.Provider>
+          </MemoryRouter>
+        </LanguageProvider>
+      );
+
+      expect(document.querySelector('.compare-tooltip')).toHaveTextContent('Dans le comparateur');
     });
   });
 });

@@ -4,36 +4,59 @@
 // y los días que no se pueden elegir están desactivados. El primer clic elige la entrega y el
 // segundo, la recogida (ver seleccionFechas.js).
 import { useId, useRef, useState } from 'react';
+import { useIdioma } from '../../context/LanguageContext';
 import { sumarMeses, semanasDelMes, nombreDelMes, fechaLarga } from '../../utils/reservas';
 import { GRUPO_DE_MOTIVO, diaElegible, mesesVisibles, motivoNoElegible, seleccionTrasElegir } from './seleccionFechas';
 import { textoMotivo, textoPlazos } from './textosReserva';
 
-const DIAS_SEMANA = [
-  ['L', 'lunes'],
-  ['M', 'martes'],
-  ['X', 'miércoles'],
-  ['J', 'jueves'],
-  ['V', 'viernes'],
-  ['S', 'sábado'],
-  ['D', 'domingo']
-];
+const DIAS_POR_IDIOMA = {
+  es: [['L', 'lunes'], ['M', 'martes'], ['X', 'miércoles'], ['J', 'jueves'], ['V', 'viernes'], ['S', 'sábado'], ['D', 'domingo']],
+  ca: [['Dl', 'dilluns'], ['Dm', 'dimarts'], ['Dc', 'dimecres'], ['Dj', 'dijous'], ['Dv', 'divendres'], ['Ds', 'dissabte'], ['Dg', 'diumenge']],
+  en: [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['T', 'Thursday'], ['F', 'Friday'], ['S', 'Saturday'], ['S', 'Sunday']],
+  fr: [['L', 'lundi'], ['M', 'mardi'], ['M', 'mercredi'], ['J', 'jeudi'], ['V', 'vendredi'], ['S', 'samedi'], ['D', 'dimanche']],
+};
 
 const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
-const instrucciones = ({ inicio, fin }) => {
+const instrucciones = ({ inicio, fin }, lang) => {
+  if (lang === 'ca') {
+    if (!inicio) return 'Tria el dia de lliurament.';
+    if (!fin) return `Lliurament el ${fechaLarga(inicio, lang)}. Ara tria el dia de recollida.`;
+    return `Lliurament el ${fechaLarga(inicio, lang)} i recollida el ${fechaLarga(fin, lang)}.`;
+  }
+  if (lang === 'en') {
+    if (!inicio) return 'Choose the delivery date.';
+    if (!fin) return `Delivery on ${fechaLarga(inicio, lang)}. Now choose the pickup date.`;
+    return `Delivery on ${fechaLarga(inicio, lang)} and pickup on ${fechaLarga(fin, lang)}.`;
+  }
+  if (lang === 'fr') {
+    if (!inicio) return 'Choisissez la date de livraison.';
+    if (!fin) return `Livraison le ${fechaLarga(inicio, lang)}. Choisissez maintenant la date de reprise.`;
+    return `Livraison le ${fechaLarga(inicio, lang)} et reprise le ${fechaLarga(fin, lang)}.`;
+  }
   if (!inicio) return 'Elige el día de entrega.';
   if (!fin) return `Entrega el ${fechaLarga(inicio)}. Ahora elige el día de recogida.`;
   return `Entrega el ${fechaLarga(inicio)} y recogida el ${fechaLarga(fin)}.`;
 };
 
+const PAPEL_ETIQUETA = {
+  es: { entrega: 'entrega', recogida: 'recogida', noDisp: 'no disponible' },
+  ca: { entrega: 'lliurament', recogida: 'recollida', noDisp: 'no disponible' },
+  en: { entrega: 'delivery', recogida: 'pickup', noDisp: 'unavailable' },
+  fr: { entrega: 'livraison', recogida: 'reprise', noDisp: 'indisponible' },
+};
+
 const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
   const idMes = useId();
+  const { lang, t } = useIdioma();
   const instruccionesRef = useRef(null);
   const { primero, ultimo } = mesesVisibles(disponibilidad);
   const [mesElegido, setMesElegido] = useState(disponibilidad.primer_inicio_posible.slice(0, 7));
   // Si la disponibilidad se recarga con otros límites, el mes se queda dentro de ellos.
   const mes = mesElegido < primero ? primero : mesElegido > ultimo ? ultimo : mesElegido;
   const seleccion = { inicio, fin };
+  const diasSemana = DIAS_POR_IDIOMA[lang] || DIAS_POR_IDIOMA.es;
+  const papeles = PAPEL_ETIQUETA[lang] || PAPEL_ETIQUETA.es;
 
   const dia = (fecha) => {
     const elegible = diaElegible(seleccion, fecha, disponibilidad);
@@ -49,13 +72,9 @@ const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
     ]
       .filter(Boolean)
       .join(' ');
-    // Entrega y recogida se anuncian siempre como tales, aunque el día no se pueda volver a pulsar. Un
-    // día que no se puede elegir dice también por qué.
-    const etiqueta = `${fechaLarga(fecha)}${
-      papel ? `, ${papel}` : motivo ? `, no disponible: ${textoMotivo(motivo, disponibilidad.reglas)}` : ''
+    const etiqueta = `${fechaLarga(fecha, lang)}${
+      papel ? `, ${papeles[papel]}` : motivo ? `, ${papeles.noDisp}: ${textoMotivo(motivo, disponibilidad.reglas, lang)}` : ''
     }`;
-    // Una recogida que no sirve como entrega no se puede volver a pulsar, pero no se desactiva del
-    // todo (aria-disabled): un botón desactivado suelta el foco justo después de elegirla.
     const soloAnunciado = !elegible && papel !== null;
     return (
       <button
@@ -74,8 +93,6 @@ const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
     );
   };
 
-  // Mes anterior y siguiente: en el primer y el último mes no hacen nada. Van con aria-disabled y no
-  // con disabled porque se llega al límite pulsándolos, y un botón desactivado soltaría el foco.
   const navegar = (etiqueta, simbolo, bloqueado, paso) => (
     <button
       type="button"
@@ -93,17 +110,17 @@ const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
   return (
     <div className="cal-reserva">
       <div className="cal-reserva-cabecera">
-        {navegar('Mes anterior', '‹', mes <= primero, -1)}
+        {navegar(t('reservas.mesAnterior'), '‹', mes <= primero, -1)}
         <h3 id={idMes} className="cal-reserva-mes" aria-live="polite">
-          {conMayuscula(nombreDelMes(mes))}
+          {conMayuscula(nombreDelMes(mes, lang))}
         </h3>
-        {navegar('Mes siguiente', '›', mes >= ultimo, 1)}
+        {navegar(t('reservas.mesSiguiente'), '›', mes >= ultimo, 1)}
       </div>
 
       <table className="cal-reserva-tabla" aria-labelledby={idMes}>
         <thead>
           <tr>
-            {DIAS_SEMANA.map(([corto, largo]) => (
+            {diasSemana.map(([corto, largo]) => (
               <th key={largo} scope="col">
                 <abbr title={largo}>{corto}</abbr>
               </th>
@@ -122,18 +139,18 @@ const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
       </table>
 
       <ul className="cal-reserva-leyenda">
-        <li className="cal-reserva-leyenda--libre">Libre</li>
-        <li className="cal-reserva-leyenda--ocupado">Ocupado</li>
-        <li className="cal-reserva-leyenda--fuera">Fuera de plazo</li>
-        <li className="cal-reserva-leyenda--elegido">Tus fechas</li>
+        <li className="cal-reserva-leyenda--libre">{t('reservas.libre')}</li>
+        <li className="cal-reserva-leyenda--ocupado">{t('reservas.ocupado')}</li>
+        <li className="cal-reserva-leyenda--fuera">{t('reservas.fueraPlazo')}</li>
+        <li className="cal-reserva-leyenda--elegido">{t('reservas.tusFechas')}</li>
       </ul>
-      {textoPlazos(disponibilidad.reglas) && (
-        <p className="cal-reserva-reglas">{textoPlazos(disponibilidad.reglas)}</p>
+      {textoPlazos(disponibilidad.reglas, lang) && (
+        <p className="cal-reserva-reglas">{textoPlazos(disponibilidad.reglas, lang)}</p>
       )}
 
       <div className="cal-reserva-pie">
         <p className="cal-reserva-instrucciones" aria-live="polite" tabIndex={-1} ref={instruccionesRef}>
-          {instrucciones(seleccion)}
+          {instrucciones(seleccion, lang)}
         </p>
         {inicio && (
           <button
@@ -141,11 +158,10 @@ const CalendarioReserva = ({ disponibilidad, inicio, fin, onCambiar }) => {
             className="cal-reserva-borrar"
             onClick={() => {
               onCambiar({ inicio: null, fin: null });
-              // El botón desaparece: el foco pasa a las instrucciones ("Elige el día de entrega.").
               instruccionesRef.current.focus();
             }}
           >
-            Borrar fechas
+            {t('reservas.borrarFechas')}
           </button>
         )}
       </div>

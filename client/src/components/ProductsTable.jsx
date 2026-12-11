@@ -13,7 +13,9 @@
 // cada columna tiene cabecera con nombre, aunque no se vea ("Foto", "Acción"): si faltara
 // alguna, el lector anunciaría cada celda con la cabecera de la columna siguiente.
 import { useState } from 'react';
-import { formatPrice, textoPrecio, tienePrecio, TEXTO_SIN_PRECIO } from '../utils/format';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
+import { formatPrice, textoPrecio, tienePrecio, textoSinPrecio } from '../utils/format';
 import { PLACEHOLDER_IMG, miniatura } from '../utils/images';
 import QuickViewModal from './QuickViewModal';
 // Estilos en Catalog.css (archivo existente), no en una hoja nueva: esta tabla es una
@@ -21,35 +23,30 @@ import QuickViewModal from './QuickViewModal';
 import '../styles/Catalog.css';
 import ReferenciaProducto from './ReferenciaProducto';
 
-const ETIQUETA_ESTADO = {
-  disponible: 'Disponible',
-  vendido: 'Vendido',
-  alquilado: 'Alquilado',
+const CLAVE_ESTADO = {
+  disponible: 'product.disponible',
+  vendido: 'product.vendido',
+  alquilado: 'product.alquilado',
 };
-
-// Precio de la tarjeta móvil (columna única): textoPrecio, el mismo criterio que el resto del
-// catálogo (venta, si no alquiler, si no "Consultar precio"). En la tabla de escritorio, venta y
-// alquiler son dos columnas literales que muestran "—" cuando no aplican; si no hay ninguno de los
-// dos, la de venta dice "Consultar precio" (C2) y la de alquiler sigue con "—".
-const precioMovil = textoPrecio;
 
 const ProductsTable = ({ productos }) => {
   const [muebleActivo, setMuebleActivo] = useState(null);
+  const { lang, t } = useIdioma();
 
   return (
     <>
-      <div className="products-table" role="table" aria-label="Catálogo de muebles, vista de lista">
+      <div className="products-table" role="table" aria-label={t('table.ariaLabel')}>
         <div className="products-table-headrow" role="row">
           <div className="products-table-cell products-table-col-thumb" role="columnheader">
-            <span className="products-table-sr-only">Foto</span>
+            <span className="products-table-sr-only">{t('table.foto')}</span>
           </div>
-          <div className="products-table-cell products-table-col-nombre" role="columnheader">Nombre</div>
-          <div className="products-table-cell products-table-col-categoria" role="columnheader">Categoría</div>
-          <div className="products-table-cell products-table-col-precio" role="columnheader">Precio venta</div>
-          <div className="products-table-cell products-table-col-alquiler" role="columnheader">Precio alquiler/día</div>
-          <div className="products-table-cell products-table-col-estado" role="columnheader">Estado</div>
+          <div className="products-table-cell products-table-col-nombre" role="columnheader">{t('table.nombre')}</div>
+          <div className="products-table-cell products-table-col-categoria" role="columnheader">{t('table.categoria')}</div>
+          <div className="products-table-cell products-table-col-precio" role="columnheader">{t('table.precioVenta')}</div>
+          <div className="products-table-cell products-table-col-alquiler" role="columnheader">{t('table.precioAlquilerDia')}</div>
+          <div className="products-table-cell products-table-col-estado" role="columnheader">{t('table.estado')}</div>
           <div className="products-table-cell products-table-col-accion" role="columnheader">
-            <span className="products-table-sr-only">Acción</span>
+            <span className="products-table-sr-only">{t('table.accion')}</span>
           </div>
         </div>
 
@@ -57,6 +54,8 @@ const ProductsTable = ({ productos }) => {
           const estado = mueble.estado || 'disponible';
           // La miniatura de 400 px si la foto la tiene (H61): aquí se pinta todavía más pequeña.
           const imageUrl = mueble.imagenes && mueble.imagenes.length > 0 ? miniatura(mueble.imagenes[0]) : PLACEHOLDER_IMG;
+          const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
+          const categoriaPieza = traducirCampoMueble(mueble, 'categoria', lang);
 
           return (
             <div
@@ -66,47 +65,47 @@ const ProductsTable = ({ productos }) => {
               onClick={() => setMuebleActivo(mueble)}
             >
               <div className="products-table-cell products-table-col-thumb" role="cell">
-                <img src={imageUrl} alt={mueble.nombre || 'Mueble'} loading="lazy" decoding="async" />
+                <img src={imageUrl} alt={nombrePieza || t('product.muebleAlt')} loading="lazy" decoding="async" />
               </div>
 
               <div className="products-table-cell products-table-col-nombre" role="cell">
                 {/* Con referencia, el nombre va en su propio <span> y la referencia debajo (A6) */}
                 {mueble.referencia ? (
                   <>
-                    <span>{mueble.nombre}</span>
+                    <span>{nombrePieza}</span>
                     <ReferenciaProducto referencia={mueble.referencia} />
                   </>
-                ) : mueble.nombre}
+                ) : nombrePieza}
               </div>
-              <div className="products-table-cell products-table-col-categoria" role="cell">{mueble.categoria || '—'}</div>
+              <div className="products-table-cell products-table-col-categoria" role="cell">{categoriaPieza || '—'}</div>
               <div className="products-table-cell products-table-col-precio" role="cell">
-                {mueble.precio_venta ? `${formatPrice(mueble.precio_venta)} €` : (tienePrecio(mueble) ? '—' : TEXTO_SIN_PRECIO)}
+                {mueble.precio_venta ? `${formatPrice(mueble.precio_venta)} €` : (tienePrecio(mueble) ? '—' : textoSinPrecio(lang))}
               </div>
               <div className="products-table-cell products-table-col-alquiler" role="cell">
-                {mueble.precio_alquiler_dia ? `${formatPrice(mueble.precio_alquiler_dia)} €/día` : '—'}
+                {mueble.precio_alquiler_dia ? t('header.precioDia', { precio: formatPrice(mueble.precio_alquiler_dia) }) : '—'}
               </div>
               {/* Solo visible en la tarjeta móvil (CSS): precio único con el mismo
                   respaldo venta→alquiler→"Consultar" que usan ProductCard/QuickViewModal. En
                   escritorio está oculta con display:none, y tampoco la ve un lector de pantalla. */}
               <div className="products-table-cell products-table-col-precio-movil" role="cell">
-                {precioMovil(mueble)}
+                {textoPrecio(mueble, lang)}
               </div>
               <div className="products-table-cell products-table-col-estado" role="cell">
                 <span className={`products-table-badge products-table-badge--${estado}`}>
-                  {ETIQUETA_ESTADO[estado] || estado}
+                  {CLAVE_ESTADO[estado] ? t(CLAVE_ESTADO[estado]) : estado}
                 </span>
               </div>
               <div className="products-table-cell products-table-col-accion" role="cell">
                 <button
                   type="button"
                   className="products-table-ver-btn"
-                  aria-label={`Ver ${mueble.nombre}`}
+                  aria-label={t('table.verAria', { nombre: nombrePieza })}
                   onClick={(e) => {
                     e.stopPropagation();
                     setMuebleActivo(mueble);
                   }}
                 >
-                  Ver
+                  {t('table.ver')}
                 </button>
               </div>
             </div>

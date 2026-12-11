@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import InfoPageLayout from '../components/InfoPageLayout';
 import EnlaceComoLlegar from '../components/EnlaceComoLlegar';
+import { useIdioma } from '../context/LanguageContext';
 import { enviarContacto } from '../services/api';
 import { mensajeSobrePieza } from '../utils/preguntarPorPieza';
 import { BRAND } from '../theme/brand.config';
@@ -9,6 +10,7 @@ import { BRAND } from '../theme/brand.config';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Contact = () => {
+  const { t } = useIdioma();
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [errorMsg, setErrorMsg] = useState('');
   // C3: desde "Preguntar por esta pieza" se llega con ?pieza=…&ref=…, y el mensaje empieza escrito.
@@ -17,13 +19,13 @@ const Contact = () => {
 
   const validar = () => {
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
-      return 'Indica tu nombre.';
+      return t('contactPage.errNombre');
     }
     if (!EMAIL_REGEX.test(formData.email)) {
-      return 'Indica un correo electrónico válido.';
+      return t('contactPage.errEmail');
     }
     if (formData.mensaje.trim().length < 10) {
-      return 'Cuéntanos un poco más — el mensaje debe tener al menos 10 caracteres.';
+      return t('contactPage.errMensaje');
     }
     return '';
   };
@@ -51,29 +53,29 @@ const Contact = () => {
   };
 
   return (
-    <InfoPageLayout eyebrow="Contacto" title="Conecta con Nosotros" tagline="Visítanos o escríbenos" wide>
+    <InfoPageLayout eyebrow={t('contactPage.eyebrow')} title={t('contactPage.title')} tagline={t('contactPage.tagline')} wide>
       <div className="contact-grid">
         <div className="contact-details">
           <div className="contact-detail-block">
-            <h2>El Almacén</h2>
+            <h2>{t('contactPage.almacen')}</h2>
             <p>
               {BRAND.contacto.direccion}<br />
               {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
             </p>
-            <p className="contact-detail-note">*Acceso por el callejón interior privado.</p>
+            <p className="contact-detail-note">{t('contactPage.accesoNota')}</p>
             <EnlaceComoLlegar className="contact-como-llegar" />
           </div>
 
           <div className="contact-detail-block">
-            <h2>Horario de Visitas</h2>
+            <h2>{t('contactPage.horario')}</h2>
             <p>
-              De lunes a viernes<br />
-              Bajo cita previa personalizada
+              {t('contactPage.lunesViernes')}<br />
+              {t('contactPage.citaPrevia')}
             </p>
           </div>
 
           <div className="contact-detail-block">
-            <h2>Correo Electrónico</h2>
+            <h2>{t('contactPage.email')}</h2>
             <a href={`mailto:${BRAND.contacto.email}`} className="contact-email-link">
               {BRAND.contacto.email}
             </a>
@@ -81,7 +83,7 @@ const Contact = () => {
         </div>
 
         <div className="contact-form-card">
-          <h2>Escríbenos tu idea</h2>
+          <h2>{t('contactPage.escribenos')}</h2>
 
           <form onSubmit={handleSubmit} className="contact-form">
             {/* Honeypot anti-spam: oculto para personas, visible para bots que rellenan todo */}
@@ -97,7 +99,7 @@ const Contact = () => {
             />
 
             <div className="contact-field">
-              <label htmlFor="contacto-nombre">Nombre:</label>
+              <label htmlFor="contacto-nombre">{t('contactPage.nombreLabel')}</label>
               <input
                 id="contacto-nombre"
                 autoComplete="name"
@@ -109,7 +111,7 @@ const Contact = () => {
             </div>
 
             <div className="contact-field">
-              <label htmlFor="contacto-email">Email:</label>
+              <label htmlFor="contacto-email">{t('contactPage.emailLabel')}</label>
               <input
                 id="contacto-email"
                 autoComplete="email"
@@ -121,7 +123,7 @@ const Contact = () => {
             </div>
 
             <div className="contact-field">
-              <label htmlFor="contacto-mensaje">Mensaje:</label>
+              <label htmlFor="contacto-mensaje">{t('contactPage.mensajeLabel')}</label>
               <textarea
                 id="contacto-mensaje"
                 value={formData.mensaje}
@@ -134,13 +136,13 @@ const Contact = () => {
             {status === 'error' && <p className="contact-error-msg">{errorMsg}</p>}
 
             <button type="submit" className="contact-submit-btn" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Enviando…' : 'Enviar Mensaje'}
+              {status === 'sending' ? t('contactPage.enviando') : t('contactPage.enviar')}
             </button>
           </form>
 
           {status === 'sent' && (
             <div className="contact-success-msg">
-              ✓ ¡Mensaje enviado con éxito! Te responderemos en menos de 24 horas.
+              {t('contactPage.exito')}
             </div>
           )}
         </div>

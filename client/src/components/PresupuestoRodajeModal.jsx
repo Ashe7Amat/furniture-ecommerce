@@ -5,6 +5,8 @@ import { trackEvent } from '../utils/analytics';
 import { formatPrice } from '../utils/format';
 import { esFecha, diasEntre, textoDias } from '../utils/reservas';
 import useDialogoModal from '../utils/useDialogoModal';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import '../styles/PresupuestoRodajeModal.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -80,6 +82,7 @@ const formatearMensajeRodaje = ({
 
 const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
   const modalRef = useRef(null);
+  const { lang, t } = useIdioma();
   const listaPiezas = useMemo(() => (Array.isArray(piezas) ? piezas : []), [piezas]);
 
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
@@ -103,21 +106,21 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
 
   const validar = () => {
     if (listaPiezas.length === 0) {
-      return 'No hay piezas seleccionadas para presupuestar.';
+      return t('shootModal.errSinPiezas');
     }
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
-      return 'Indica tu nombre.';
+      return t('shootModal.errNombre');
     }
     if (!EMAIL_REGEX.test(formData.email.trim())) {
-      return 'Indica un correo electrónico válido.';
+      return t('shootModal.errEmail');
     }
     const tieneInicio = Boolean(formData.fechaInicio);
     const tieneFin = Boolean(formData.fechaFin);
     if (tieneInicio !== tieneFin) {
-      return 'Indica tanto la fecha de inicio como la de fin del rodaje.';
+      return t('shootModal.errFechasIncompletas');
     }
     if (tieneInicio && tieneFin && formData.fechaFin < formData.fechaInicio) {
-      return 'La fecha de fin no puede ser anterior a la de inicio.';
+      return t('shootModal.errFechasOrden');
     }
     return '';
   };
@@ -176,7 +179,7 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
           type="button"
           className="pr-close-btn"
           onClick={onClose}
-          aria-label="Cerrar ventana"
+          aria-label={t('shootModal.cerrar')}
         >
           <svg
             width="20"
@@ -194,30 +197,29 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
         </button>
 
         <div className="pr-header">
-          <span className="pr-eyebrow">Producción y rodajes</span>
+          <span className="pr-eyebrow">{t('shootModal.eyebrow')}</span>
           <h2 id="pr-title" className="pr-title">
-            Presupuesto de rodaje
+            {t('shootModal.titulo')}
           </h2>
           <p className="pr-subtitle">
             {listaPiezas.length === 1
-              ? '1 pieza seleccionada para tu producción.'
-              : `${listaPiezas.length} piezas seleccionadas para tu producción.`}
+              ? t('shootModal.subtituloUna')
+              : t('shootModal.subtituloVarias', { count: listaPiezas.length })}
           </p>
         </div>
 
         {status === 'sent' ? (
           <div className="pr-success" role="status">
             <div className="pr-success-icon">✓</div>
-            <h3 className="pr-success-title">Solicitud enviada</h3>
+            <h3 className="pr-success-title">{t('shootModal.exitoTitulo')}</h3>
             <p className="pr-success-desc">
-              Hemos recibido tu solicitud de presupuesto para{' '}
-              <strong>
-                {listaPiezas.length} {listaPiezas.length === 1 ? 'pieza' : 'piezas'}
-              </strong>
-              . Te responderemos muy pronto con la disponibilidad y condiciones para el rodaje.
+              {t('shootModal.exitoDesc', {
+                count: listaPiezas.length,
+                unidad: listaPiezas.length === 1 ? t('catalog.pieza') : t('catalog.piezas'),
+              })}
             </p>
             <button type="button" className="pr-btn pr-btn-primary" onClick={onClose}>
-              Cerrar
+              {t('shootModal.cerrarBtn')}
             </button>
           </div>
         ) : (
@@ -235,18 +237,18 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
             />
 
             {listaPiezas.length > 0 && (
-              <div className="pr-summary" aria-label="Resumen de piezas seleccionadas">
+              <div className="pr-summary" aria-label={t('shootModal.resumenAria')}>
                 <ul className="pr-pieces-list">
                   {listaPiezas.map((p) => (
                     <li key={p.id || p.nombre} className="pr-piece-item">
                       <span className="pr-piece-name">
-                        {p.nombre}
-                        {p.referencia && <span className="pr-piece-ref"> · Ref. {p.referencia}</span>}
+                        {traducirCampoMueble(p, 'nombre', lang)}
+                        {p.referencia && <span className="pr-piece-ref"> · {t('header.refPrefix')} {p.referencia}</span>}
                       </span>
                       <span className="pr-piece-price">
                         {Number(p.precio_alquiler_dia) > 0
-                          ? `${formatPrice(p.precio_alquiler_dia)} €/día`
-                          : 'A consultar'}
+                          ? t('header.precioDia', { precio: formatPrice(p.precio_alquiler_dia) })
+                          : t('shootModal.aConsultar')}
                       </span>
                     </li>
                   ))}
@@ -256,22 +258,24 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
                   <div className="pr-totals">
                     {resumen.dias > 0 && (
                       <div className="pr-total-row">
-                        <span>Duración estimada</span>
-                        <strong>{textoDias(resumen.dias)}</strong>
+                        <span>{t('shootModal.duracionEstimada')}</span>
+                        <strong>{textoDias(resumen.dias, lang)}</strong>
                       </div>
                     )}
                     {resumen.tarifaDiaria > 0 && (
                       <div className="pr-total-row">
                         <span>
-                          Tarifa diaria ({resumen.piezasConTarifa}{' '}
-                          {resumen.piezasConTarifa === 1 ? 'pieza' : 'piezas'})
+                          {t('shootModal.tarifaDiaria', {
+                            count: resumen.piezasConTarifa,
+                            unidad: resumen.piezasConTarifa === 1 ? t('catalog.pieza') : t('catalog.piezas'),
+                          })}
                         </span>
-                        <strong>{formatPrice(resumen.tarifaDiaria)} €/día</strong>
+                        <strong>{t('header.precioDia', { precio: formatPrice(resumen.tarifaDiaria) })}</strong>
                       </div>
                     )}
                     {resumen.totalEstimado !== null && (
                       <div className="pr-total-row pr-total-row--highlight">
-                        <span>Total estimado alquiler</span>
+                        <span>{t('shootModal.totalEstimado')}</span>
                         <strong>{formatPrice(resumen.totalEstimado)} €</strong>
                       </div>
                     )}
@@ -282,46 +286,46 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
 
             <div className="pr-row">
               <div className="pr-field">
-                <label htmlFor="pr-nombre">Nombre completo</label>
+                <label htmlFor="pr-nombre">{t('shootModal.nombre')}</label>
                 <input
                   id="pr-nombre"
                   type="text"
                   autoComplete="name"
                   value={formData.nombre}
                   onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                  placeholder="Tu nombre y apellidos"
+                  placeholder={t('shootModal.nombrePlaceholder')}
                   required
                 />
               </div>
 
               <div className="pr-field">
-                <label htmlFor="pr-email">Correo electrónico</label>
+                <label htmlFor="pr-email">{t('shootModal.email')}</label>
                 <input
                   id="pr-email"
                   type="email"
                   autoComplete="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="produccion@estudio.es"
+                  placeholder={t('shootModal.emailPlaceholder')}
                   required
                 />
               </div>
             </div>
 
             <div className="pr-field">
-              <label htmlFor="pr-productora">Productora / Estudio</label>
+              <label htmlFor="pr-productora">{t('shootModal.productora')}</label>
               <input
                 id="pr-productora"
                 type="text"
                 value={formData.productora}
                 onChange={(e) => setFormData({ ...formData, productora: e.target.value })}
-                placeholder="Nombre de la productora, agencia o proyecto"
+                placeholder={t('shootModal.productoraPlaceholder')}
               />
             </div>
 
             <div className="pr-row">
               <div className="pr-field">
-                <label htmlFor="pr-fecha-inicio">Fecha de inicio</label>
+                <label htmlFor="pr-fecha-inicio">{t('shootModal.fechaInicio')}</label>
                 <input
                   id="pr-fecha-inicio"
                   type="date"
@@ -331,7 +335,7 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
               </div>
 
               <div className="pr-field">
-                <label htmlFor="pr-fecha-fin">Fecha de fin</label>
+                <label htmlFor="pr-fecha-fin">{t('shootModal.fechaFin')}</label>
                 <input
                   id="pr-fecha-fin"
                   type="date"
@@ -343,13 +347,13 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
             </div>
 
             <div className="pr-field">
-              <label htmlFor="pr-notas">Notas del rodaje</label>
+              <label htmlFor="pr-notas">{t('shootModal.notas')}</label>
               <textarea
                 id="pr-notas"
                 rows="3"
                 value={formData.notas}
                 onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
-                placeholder="Localización, horarios de carga/descarga o necesidades especiales…"
+                placeholder={t('shootModal.notasPlaceholder')}
               />
             </div>
 
@@ -365,7 +369,7 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
                 className="pr-btn pr-btn-primary"
                 disabled={status === 'sending'}
               >
-                {status === 'sending' ? 'Enviando solicitud…' : 'Solicitar presupuesto'}
+                {status === 'sending' ? t('shootModal.enviando') : t('shootModal.enviar')}
               </button>
             </div>
           </form>

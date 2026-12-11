@@ -1,17 +1,18 @@
 // client/src/components/CheckoutModal.jsx
 import { useState, useContext, useEffect, useRef, useId } from 'react';
-import { CartContext, lineaSinPrecio, SIN_PRECIO_EN_CESTA } from '../context/CartContext';
+import { CartContext, lineaSinPrecio } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
+import { useIdioma } from '../context/LanguageContext';
 import { crearSesionPago } from '../services/api';
 import { trackEvent } from '../utils/analytics';
 import useDialogoModal from '../utils/useDialogoModal';
 import '../styles/CheckoutModal.css';
-import { BRAND } from '../theme/brand.config';
 
 const CheckoutModal = ({ isOpen, onClose }) => {
   // H53: cada etiqueta va unida a su campo. useId, porque el modal puede convivir con otros formularios.
   const idCampos = useId();
   const { cartItems, cartTotal, validateCart } = useContext(CartContext);
+  const { t } = useIdioma();
   // H6/H18: con sesión y el email de la cuenta verificado, la compra usa ese email, sin poder
   // cambiarlo (así la confirmación y el pedido van a una dirección comprobada). Sin sesión, o sin
   // verificar, el campo se rellena a mano como siempre (compra de invitado).
@@ -52,42 +53,42 @@ const CheckoutModal = ({ isOpen, onClose }) => {
 
   // --- VALIDACIONES DE CAMPOS ---
   const validateEmail = (val) => {
-    if (!val) return 'El correo electrónico es obligatorio.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'El formato de correo no es válido.';
+    if (!val) return t('checkout.errEmailReq');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return t('checkout.errEmailFmt');
     return '';
   };
 
   const validateFullName = (val) => {
-    if (!val) return 'El nombre completo es obligatorio.';
-    if (val.trim().length < 3) return 'Debe tener al menos 3 caracteres.';
+    if (!val) return t('checkout.errNombreReq');
+    if (val.trim().length < 3) return t('checkout.errNombreMin');
     return '';
   };
 
   const validatePhone = (val) => {
     const raw = val.replace(/\s+/g, '').replace(/[^0-9]/g, '');
-    if (!raw) return 'El teléfono es obligatorio.';
-    if (!/^[6789]\d{8}$/.test(raw)) return 'Debe tener 9 dígitos.';
+    if (!raw) return t('checkout.errTelReq');
+    if (!/^[6789]\d{8}$/.test(raw)) return t('checkout.errTelFmt');
     return '';
   };
 
   const validateAddress = (val) => {
-    if (!val) return 'La dirección de entrega es obligatoria.';
+    if (!val) return t('checkout.errDirReq');
     return '';
   };
 
   const validateCity = (val) => {
-    if (!val) return 'La ciudad es obligatoria.';
+    if (!val) return t('checkout.errCiudadReq');
     return '';
   };
 
   const validateZipCode = (val) => {
-    if (!val) return 'El código postal es obligatorio.';
-    if (!/^\d{5}$/.test(val)) return 'Debe tener 5 dígitos.';
+    if (!val) return t('checkout.errCpReq');
+    if (!/^\d{5}$/.test(val)) return t('checkout.errCpFmt');
     return '';
   };
 
   const validateProvincia = (val) => {
-    if (!val) return 'La provincia es obligatoria.';
+    if (!val) return t('checkout.errProvReq');
     return '';
   };
 
@@ -127,13 +128,13 @@ const CheckoutModal = ({ isOpen, onClose }) => {
     // le dejamos ver la cesta actualizada y pulsar Pagar otra vez.
     const cestaValida = await validateCart();
     if (!cestaValida) {
-      setPayError('Alguna pieza de tu cesta ya no estaba disponible y la hemos quitado automáticamente. Revisa el resumen del pedido y vuelve a intentarlo.');
+      setPayError(t('checkout.errCestaInvalida'));
       setPaymentStatus('idle');
       return;
     }
 
     if (cartItems.length === 0) {
-      setPayError('Tu cesta está vacía.');
+      setPayError(t('checkout.errCestaVacia'));
       setPaymentStatus('idle');
       return;
     }
@@ -141,7 +142,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
     // C4: con alguna pieza sin precio (precios ocultos) no se paga. La cesta ya desactiva su botón,
     // y el servidor también lo rechaza (403); esto es por si se llega aquí de todos modos.
     if (cartItems.some(lineaSinPrecio)) {
-      setPayError(SIN_PRECIO_EN_CESTA);
+      setPayError(t('cart.sinPrecioEnCesta'));
       setPaymentStatus('idle');
       return;
     }
@@ -174,7 +175,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
     // El servidor hace su propia validación al crear la sesión (por si la pieza cambió
     // justo en este instante); si rechaza algo, quitamos la cesta de la vista de "todo
     // ok" y mostramos el motivo real que ha dado, en vez de dejar el botón sin reacción.
-    setPayError(res?.error || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+    setPayError(res?.error || t('checkout.errIniciarPago'));
     setPaymentStatus('idle');
     validateCart();
   };
@@ -192,14 +193,14 @@ const CheckoutModal = ({ isOpen, onClose }) => {
       {paymentStatus === 'checking' && (
         <div className="processing-overlay">
           <div className="classic-spinner"></div>
-          <p>Comprobando disponibilidad de tu pedido...</p>
+          <p>{t('checkout.comprobando')}</p>
         </div>
       )}
 
       {paymentStatus === 'redirecting' && (
         <div className="processing-overlay">
           <div className="classic-spinner"></div>
-          <p>Conectando con la pasarela segura de Stripe...</p>
+          <p>{t('checkout.redirigiendo')}</p>
         </div>
       )}
 
@@ -213,24 +214,24 @@ const CheckoutModal = ({ isOpen, onClose }) => {
         ref={dialogoRef}
       >
         <div className="checkout-header">
-          <h2 id="checkout-titulo">Finalizar Pago</h2>
-          <button className="close-checkout" onClick={handleClose} aria-label="Cerrar">✕</button>
+          <h2 id="checkout-titulo">{t('checkout.titulo')}</h2>
+          <button className="close-checkout" onClick={handleClose} aria-label={t('checkout.cerrar')}>✕</button>
         </div>
 
         <div className="checkout-body">
           {/* SECCIÓN 1: DATOS DE ENVÍO Y CONTACTO */}
           <div className="checkout-section">
             <h3 className="checkout-section-title">
-              1. Datos de Entrega y Contacto
+              {t('checkout.seccion1')}
             </h3>
 
             <div className="form-row">
               <div className="form-group half">
-                <label htmlFor={`${idCampos}-nombre`}>Nombre y Apellidos</label>
+                <label htmlFor={`${idCampos}-nombre`}>{t('checkout.nombreLabel')}</label>
                 <input
                   id={`${idCampos}-nombre`}
                   type="text"
-                  placeholder="Ej. Ana Martínez"
+                  placeholder={t('checkout.nombrePlaceholder')}
                   maxLength="100"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -239,11 +240,11 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                 {touched.fullName && errors.fullName && <span className="error-text">{errors.fullName}</span>}
               </div>
               <div className="form-group half">
-                <label htmlFor={`${idCampos}-telefono`}>Teléfono de Contacto</label>
+                <label htmlFor={`${idCampos}-telefono`}>{t('checkout.telefonoLabel')}</label>
                 <input
                   id={`${idCampos}-telefono`}
                   type="tel"
-                  placeholder="Ej. 600123456"
+                  placeholder={t('checkout.telefonoPlaceholder')}
                   maxLength="9"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, ''))}
@@ -254,11 +255,11 @@ const CheckoutModal = ({ isOpen, onClose }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor={`${idCampos}-email`}>Correo Electrónico</label>
+              <label htmlFor={`${idCampos}-email`}>{t('checkout.emailLabel')}</label>
               <input
                 id={`${idCampos}-email`}
                 type="email"
-                placeholder="ana@ejemplo.com"
+                placeholder={t('checkout.emailPlaceholder')}
                 maxLength="254"
                 value={emailCompra}
                 onChange={handleEmailChange}
@@ -268,18 +269,18 @@ const CheckoutModal = ({ isOpen, onClose }) => {
               />
               {emailCuenta && (
                 <span id="checkout-email-cuenta" className="checkout-email-cuenta">
-                  Es el email de tu cuenta: ahí te llegará la confirmación del pedido.
+                  {t('checkout.emailCuentaNota')}
                 </span>
               )}
               {touched.email && errors.email && <span className="error-text">{errors.email}</span>}
             </div>
 
             <div className="form-group">
-              <label htmlFor={`${idCampos}-direccion`}>Dirección de Envío (Calle, número, piso, puerta)</label>
+              <label htmlFor={`${idCampos}-direccion`}>{t('checkout.direccionLabel')}</label>
               <input
                 id={`${idCampos}-direccion`}
                 type="text"
-                placeholder="Calle Mayor 15, 2º B"
+                placeholder={t('checkout.direccionPlaceholder')}
                 maxLength="200"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -290,11 +291,11 @@ const CheckoutModal = ({ isOpen, onClose }) => {
 
             <div className="form-row">
               <div className="form-group third">
-                <label htmlFor={`${idCampos}-ciudad`}>Ciudad</label>
+                <label htmlFor={`${idCampos}-ciudad`}>{t('checkout.ciudadLabel')}</label>
                 <input
                   id={`${idCampos}-ciudad`}
                   type="text"
-                  placeholder={`Ej. ${BRAND.contacto.ciudad}`}
+                  placeholder={t('checkout.ciudadPlaceholder')}
                   maxLength="80"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -303,11 +304,11 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                 {touched.city && errors.city && <span className="error-text">{errors.city}</span>}
               </div>
               <div className="form-group third">
-                <label htmlFor={`${idCampos}-cp`}>Código Postal</label>
+                <label htmlFor={`${idCampos}-cp`}>{t('checkout.cpLabel')}</label>
                 <input
                   id={`${idCampos}-cp`}
                   type="text"
-                  placeholder="Ej. 08001"
+                  placeholder={t('checkout.cpPlaceholder')}
                   maxLength="5"
                   value={zipCode}
                   onChange={(e) => setZipCode(e.target.value.replace(/[^0-9]/g, ''))}
@@ -316,11 +317,11 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                 {touched.zipCode && errors.zipCode && <span className="error-text">{errors.zipCode}</span>}
               </div>
               <div className="form-group third">
-                <label htmlFor={`${idCampos}-provincia`}>Provincia</label>
+                <label htmlFor={`${idCampos}-provincia`}>{t('checkout.provinciaLabel')}</label>
                 <input
                   id={`${idCampos}-provincia`}
                   type="text"
-                  placeholder={`Ej. ${BRAND.contacto.ciudad}`}
+                  placeholder={t('checkout.provinciaPlaceholder')}
                   maxLength="60"
                   value={provincia}
                   onChange={(e) => setProvincia(e.target.value)}
@@ -331,10 +332,10 @@ const CheckoutModal = ({ isOpen, onClose }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor={`${idCampos}-notas`}>Notas de Entrega / Alquiler (Opcional)</label>
+              <label htmlFor={`${idCampos}-notas`}>{t('checkout.notasLabel')}</label>
               <textarea
                 id={`${idCampos}-notas`}
-                placeholder="Ej. Horario de entrega preferente, ascensor disponible, etc."
+                placeholder={t('checkout.notasPlaceholder')}
                 maxLength="200"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -346,26 +347,26 @@ const CheckoutModal = ({ isOpen, onClose }) => {
           {/* SECCIÓN 2: DETALLES DEL PAGO */}
           <div className="checkout-section checkout-section-payment">
             <h3 className="checkout-section-title checkout-section-title-plain">
-              2. Detalles del Pago
+              {t('checkout.seccion2')}
             </h3>
 
             <div className="checkout-tabs">
-              <button type="button" className={`tab-btn ${activeTab === 'card' ? 'active' : ''}`} onClick={() => setActiveTab('card')}>Tarjeta</button>
-              <button type="button" className={`tab-btn ${activeTab === 'apple' ? 'active' : ''}`} onClick={() => setActiveTab('apple')}>Apple Pay</button>
-              <button type="button" className={`tab-btn ${activeTab === 'bizum' ? 'active' : ''}`} onClick={() => setActiveTab('bizum')}>Bizum</button>
+              <button type="button" className={`tab-btn ${activeTab === 'card' ? 'active' : ''}`} onClick={() => setActiveTab('card')}>{t('checkout.tarjeta')}</button>
+              <button type="button" className={`tab-btn ${activeTab === 'apple' ? 'active' : ''}`} onClick={() => setActiveTab('apple')}>{t('checkout.applePay')}</button>
+              <button type="button" className={`tab-btn ${activeTab === 'bizum' ? 'active' : ''}`} onClick={() => setActiveTab('bizum')}>{t('checkout.bizum')}</button>
             </div>
 
             <div className="tab-content-wrapper" style={{ marginTop: '15px' }}>
               {activeTab === 'apple' && (
                 <div className="tab-content apple-tab">
-                  <p>Apple Pay estará disponible en cuanto se active en la pasarela de pago. De momento, paga con tarjeta en la pestaña «Tarjeta».</p>
+                  <p>{t('checkout.applePayNota')}</p>
                 </div>
               )}
 
               {activeTab === 'card' && (
                 <div className="tab-content card-tab">
                   <p className="card-tab-note">
-                    {`Al continuar te llevamos a la página de pago segura de Stripe, donde introduces los datos de tu tarjeta. ${BRAND.nombre} nunca ve ni guarda tu número de tarjeta.`}
+                    {t('checkout.stripeNota')}
                   </p>
 
                   {payError && <p className="payment-error-box">{payError}</p>}
@@ -377,15 +378,15 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                     disabled={isGeneralFormInvalid || cartItems.length === 0 || paymentStatus === 'checking' || paymentStatus === 'redirecting'}
                   >
                     {cartItems.length === 0
-                      ? 'Tu cesta está vacía'
-                      : `Pagar ${cartTotal.toFixed(2)} € de forma segura`}
+                      ? t('checkout.cestaVaciaBtn')
+                      : t('checkout.pagarBtn', { total: cartTotal.toFixed(2) })}
                   </button>
                 </div>
               )}
 
               {activeTab === 'bizum' && (
                 <div className="tab-content bizum-tab">
-                  <p>Bizum estará disponible en cuanto se active en la pasarela de pago. De momento, paga con tarjeta en la pestaña «Tarjeta».</p>
+                  <p>{t('checkout.bizumNota')}</p>
                 </div>
               )}
             </div>

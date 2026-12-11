@@ -1,8 +1,9 @@
 // client/src/components/CartDrawer.jsx
 import { useContext, useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CartContext, lineaSinPrecio, SIN_PRECIO_EN_CESTA } from '../context/CartContext';
-import { TEXTO_SIN_PRECIO } from '../utils/format';
+import { CartContext, lineaSinPrecio } from '../context/CartContext';
+import { textoSinPrecio } from '../utils/format';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { ToastContext } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
 import { useIdioma } from '../context/LanguageContext';
@@ -18,7 +19,7 @@ const CartDrawer = () => {
   const { isCartOpen, toggleCart, cartItems, removeFromCart, updateQuantity, cartTotal, validateCart, hayLineasSinPrecio } = useContext(CartContext);
   const { showToast } = useContext(ToastContext);
   const { user } = useContext(AuthContext);
-  const { t } = useIdioma();
+  const { lang, t } = useIdioma();
   const navigate = useNavigate();
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -135,10 +136,10 @@ const CartDrawer = () => {
                     </button>
                   </div>
                   
-                  <h3 className="cart-item-title">{item.nombre}</h3>
+                  <h3 className="cart-item-title">{traducirCampoMueble(item, 'nombre', lang)}</h3>
                   
                   <div className="cart-item-pricing-qty">
-                    <span className="cart-item-price-label">{lineaSinPrecio(item) ? TEXTO_SIN_PRECIO : `${item.precio} €`}</span>
+                    <span className="cart-item-price-label">{lineaSinPrecio(item) ? textoSinPrecio(lang) : `${item.precio} €`}</span>
                     <div className="cart-qty-selector">
                       <button
                         className="qty-btn"
@@ -183,7 +184,7 @@ const CartDrawer = () => {
             </div>
             
             {/* C4: con alguna pieza sin precio (precios ocultos) no se puede pagar */}
-            {hayLineasSinPrecio && <p className="cart-sin-precio-msg">{SIN_PRECIO_EN_CESTA}</p>}
+            {hayLineasSinPrecio && <p className="cart-sin-precio-msg">{t('cart.sinPrecioEnCesta')}</p>}
             <button className="cart-checkout-btn" onClick={handleCheckoutClick} disabled={hayLineasSinPrecio}>
               {t('cart.confirmarPedido')}
             </button>

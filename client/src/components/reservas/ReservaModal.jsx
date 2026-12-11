@@ -4,28 +4,22 @@
 // comportamiento de teclado que los demás modales (utils/useDialogoModal.js).
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useIdioma } from '../../context/LanguageContext';
+import { traducirCampoMueble } from '../../i18n/traducciones';
 import { crearSesionPagoReserva } from '../../services/api';
 import { eurosDeCentimos, fechaLarga } from '../../utils/reservas';
 import useDialogoModal from '../../utils/useDialogoModal';
 import DesgloseReserva from './DesgloseReserva';
 import PedirEnlaceVerificacion from './PedirEnlaceVerificacion';
-import { CONFIRMA_EMAIL_PARA_RESERVAR, MODO_TRAYECTO, SESION_CADUCADA } from './textosReserva';
-
-const SIN_PAGO = 'No se pudo iniciar el pago.';
+import { confirmaEmailParaReservar, modoTrayecto, sesionCaducada } from './textosReserva';
 
 // Los mismos límites que el servidor.
 const MAX = { nombre: 100, telefono: 30, direccion: 500, notas: 500 };
 const ORDEN_CAMPOS = ['nombre', 'telefono', 'direccion', 'acepta'];
 
-const etiquetaDireccion = (entrega, recogida) => {
-  if (entrega === 'domicilio' && recogida === 'domicilio') return 'Dirección de entrega y recogida';
-  return entrega === 'domicilio' ? 'Dirección de entrega' : 'Dirección de recogida';
-};
-
 const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflicto, onPedirSesion }) => {
   const id = useId();
-  // Un inicializador perezoso y sin dar por hecho que hay usuario: si la sesión caduca durante el pago, el
-  // contexto la quita antes de que llegue el 401 y este modal sigue abierto para decirlo.
+  const { lang, t } = useIdioma();
   const [nombre, setNombre] = useState(() => user?.nombre || '');
   const [telefono, setTelefono] = useState('');
   const [direccion, setDireccion] = useState('');
@@ -44,6 +38,11 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
 
   const conDireccion = seleccion.entrega === 'domicilio' || seleccion.recogida === 'domicilio';
 
+  const etiquetaDireccion = (entrega, recogida) => {
+    if (entrega === 'domicilio' && recogida === 'domicilio') return t('reservas.dirEntregaRecogida');
+    return entrega === 'domicilio' ? t('reservas.dirEntrega') : t('reservas.dirRecogida');
+  };
+
   // El aviso rojo de un campo se quita en cuanto el campo se arregla, sin esperar a pulsar Pagar otra vez.
   const quitarError = (campo, arreglado) => {
     if (arreglado) setErrores((e) => (e[campo] ? { ...e, [campo]: undefined } : e));
@@ -51,10 +50,10 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
 
   const validar = () => {
     const nuevos = {};
-    if (!nombre.trim()) nuevos.nombre = 'Escribe tu nombre.';
-    if (!telefono.trim()) nuevos.telefono = 'Escribe un teléfono de contacto.';
-    if (conDireccion && !direccion.trim()) nuevos.direccion = 'Escribe la dirección.';
-    if (!acepta) nuevos.acepta = 'Tienes que aceptar las condiciones del alquiler.';
+    if (!nombre.trim()) nuevos.nombre = t('reservas.errNombre');
+    if (!telefono.trim()) nuevos.telefono = t('reservas.errTelefono');
+    if (conDireccion && !direccion.trim()) nuevos.direccion = t('reservas.errDireccion');
+    if (!acepta) nuevos.acepta = t('reservas.errAcepta');
     return nuevos;
   };
 
@@ -81,29 +80,24 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
       acepta_condiciones: true
     });
 
-    // A la página de pago. El botón sigue desactivado: no se puede pedir otra sesión mientras tanto.
     if (data?.url) {
       window.location.assign(data.url);
       return;
     }
     setEnviando(false);
     if (status === 409) {
-      // Las fechas se acaban de ocupar (o hay otra reserva sin pagar): la ficha recarga el calendario.
       onConflicto(error, codigo);
       return;
     }
     if (status === 401) {
-      setFallo({ mensaje: SESION_CADUCADA, sesion: true });
+      setFallo({ mensaje: sesionCaducada(lang), sesion: true });
       return;
     }
-    // La cuenta no tiene el email confirmado (aunque esta pestaña creyera que sí): se dice y se ofrece
-    // otro correo con el enlace, como en la ficha.
     if (status === 403 && codigo === 'email_no_verificado') {
-      setFallo({ mensaje: CONFIRMA_EMAIL_PARA_RESERVAR, verificar: true });
+      setFallo({ mensaje: confirmaEmailParaReservar(lang), verificar: true });
       return;
     }
-    // Lo demás (una regla, el alquiler cerrado, un 503...), con el motivo que da el servidor.
-    setFallo({ mensaje: error || SIN_PAGO });
+    setFallo({ mensaje: error || t('reservas.sinPago') });
   };
 
   const campo = (nombreCampo, etiqueta, entrada) => {
@@ -128,6 +122,7 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
   };
 
   const errorAcepta = errores.acepta ? `${id}-acepta-error` : undefined;
+  const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
 
   return (
     <div className="reserva-modal-fondo">
@@ -140,26 +135,26 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
         ref={dialogoRef}
       >
         <div className="reserva-modal-cabecera">
-          <h2 id={`${id}-titulo`}>Confirma tu reserva</h2>
-          <button type="button" className="reserva-modal-cerrar" onClick={onClose} disabled={enviando} aria-label="Cerrar">
+          <h2 id={`${id}-titulo`}>{t('reservas.confirmaTitulo')}</h2>
+          <button type="button" className="reserva-modal-cerrar" onClick={onClose} disabled={enviando} aria-label={t('reservas.cerrar')}>
             ✕
           </button>
         </div>
 
         <div className="reserva-modal-cuerpo">
-          <section className="reserva-modal-resumen" aria-label="Resumen de la reserva">
-            <p className="reserva-modal-pieza">{mueble.nombre}</p>
+          <section className="reserva-modal-resumen" aria-label={t('reservas.resumenAria')}>
+            <p className="reserva-modal-pieza">{nombrePieza}</p>
             <dl className="reserva-modal-fechas">
               <div>
-                <dt>Entrega</dt>
+                <dt>{t('reservas.entrega')}</dt>
                 <dd>
-                  {fechaLarga(seleccion.fecha_inicio)}, a las {seleccion.hora_entrega}, {MODO_TRAYECTO[seleccion.entrega]}
+                  {fechaLarga(seleccion.fecha_inicio, lang)}, {t('reservas.aLas')} {seleccion.hora_entrega}, {modoTrayecto(seleccion.entrega, lang)}
                 </dd>
               </div>
               <div>
-                <dt>Recogida</dt>
+                <dt>{t('reservas.recogida')}</dt>
                 <dd>
-                  {fechaLarga(seleccion.fecha_fin)}, a las {seleccion.hora_recogida}, {MODO_TRAYECTO[seleccion.recogida]}
+                  {fechaLarga(seleccion.fecha_fin, lang)}, {t('reservas.aLas')} {seleccion.hora_recogida}, {modoTrayecto(seleccion.recogida, lang)}
                 </dd>
               </div>
             </dl>
@@ -167,8 +162,8 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
           </section>
 
           <form className="reserva-modal-form" onSubmit={enviar} noValidate>
-            <h3>Tus datos</h3>
-            {campo('nombre', 'Nombre y apellidos', (props) => (
+            <h3>{t('reservas.tusDatos')}</h3>
+            {campo('nombre', t('reservas.nombreApellidos'), (props) => (
               <input
                 {...props}
                 type="text"
@@ -181,7 +176,7 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
                 }}
               />
             ))}
-            {campo('telefono', 'Teléfono', (props) => (
+            {campo('telefono', t('reservas.telefono'), (props) => (
               <input
                 {...props}
                 type="tel"
@@ -209,12 +204,12 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
                 />
               ))}
             <div className="reserva-campo">
-              <label htmlFor={`${id}-notas`}>Notas (opcional)</label>
+              <label htmlFor={`${id}-notas`}>{t('reservas.notasOpcional')}</label>
               <textarea
                 id={`${id}-notas`}
                 rows={2}
                 maxLength={MAX.notas}
-                placeholder="Piso, ascensor, horario preferido..."
+                placeholder={t('reservas.notasPlaceholder')}
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
               />
@@ -234,9 +229,9 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
                 aria-describedby={errorAcepta}
               />
               <label htmlFor={`${id}-acepta`}>
-                He leído y acepto las{' '}
+                {t('reservas.aceptoPre')}{' '}
                 <Link to="/terminos" target="_blank" rel="noopener noreferrer">
-                  condiciones del alquiler
+                  {t('reservas.condicionesAlquiler')}
                 </Link>
               </label>
             </div>
@@ -251,7 +246,7 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
                 <p>{fallo.mensaje}</p>
                 {fallo.sesion && (
                   <button type="button" className="reserva-enlace" onClick={onPedirSesion}>
-                    Iniciar sesión
+                    {t('reservas.iniciarSesion')}
                   </button>
                 )}
               </div>
@@ -259,10 +254,10 @@ const ReservaModal = ({ mueble, seleccion, presupuesto, user, onClose, onConflic
             {fallo?.verificar && <PedirEnlaceVerificacion />}
 
             <button type="submit" className="reserva-modal-pagar" disabled={enviando}>
-              {enviando ? 'Conectando con el pago...' : `Pagar ${eurosDeCentimos(presupuesto.importe_total_centimos)}`}
+              {enviando ? t('reservas.conectandoPago') : t('reservas.pagarImporte', { importe: eurosDeCentimos(presupuesto.importe_total_centimos) })}
             </button>
             <p className="reserva-modal-nota">
-              Te llevamos a la página de pago segura de Stripe. Las fechas quedan apartadas mientras pagas.
+              {t('reservas.modalNota')}
             </p>
           </form>
         </div>

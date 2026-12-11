@@ -48,29 +48,64 @@ export const semanasDelMes = (mes) => {
   return semanas;
 };
 
-const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
-];
-const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const MESES_POR_IDIOMA = {
+  es: [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+  ],
+  ca: [
+    'gener', 'febrer', 'març', 'abril', 'maig', 'juny',
+    'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'
+  ],
+  en: [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ],
+  fr: [
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+  ],
+};
+
+const DIAS_POR_IDIOMA = {
+  es: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+  ca: ['dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge'],
+  en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  fr: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+};
+
+const mesesDe = (lang) => MESES_POR_IDIOMA[lang] || MESES_POR_IDIOMA.es;
+const diasDe = (lang) => DIAS_POR_IDIOMA[lang] || DIAS_POR_IDIOMA.es;
 
 // "noviembre de 2026"
-export const nombreDelMes = (mes) => {
+export const nombreDelMes = (mes, lang = 'es') => {
   const [a, m] = mes.split('-').map(Number);
-  return `${MESES[m - 1]} de ${a}`;
+  const nombre = mesesDe(lang)[m - 1];
+  if (lang === 'en') return `${nombre} ${a}`;
+  if (lang === 'ca') {
+    const prep = /^[aeiou]/i.test(nombre) ? "d'" : 'de ';
+    return `${nombre} ${prep}${a}`;
+  }
+  if (lang === 'fr') return `${nombre} ${a}`;
+  return `${nombre} de ${a}`;
 };
 // "02/11/2026", como en los emails y los mensajes del servidor.
 export const fechaCorta = (fecha) => fecha.split('-').reverse().join('/');
 // "2 de noviembre de 2026", como escribe las fechas el resto de la web (sin el día de la semana).
-export const fechaSinDia = (fecha) => {
+export const fechaSinDia = (fecha, lang = 'es') => {
   const [a, m, d] = fecha.split('-').map(Number);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
+  const nombre = mesesDe(lang)[m - 1];
+  if (lang === 'en') return `${nombre} ${d}, ${a}`;
+  if (lang === 'fr') return `${d} ${nombre} ${a}`;
+  if (lang === 'ca') {
+    const prep = /^[aeiou]/i.test(nombre) ? "d'" : 'de ';
+    return `${d} ${prep}${nombre} de ${a}`;
+  }
+  return `${d} de ${nombre} de ${a}`;
 };
 // "lunes, 2 de noviembre de 2026", para los lectores de pantalla y los resúmenes.
-export const fechaLarga = (fecha) => {
-  const [a, m, d] = fecha.split('-').map(Number);
-  return `${DIAS[diaDeLaSemana(fecha)]}, ${d} de ${MESES[m - 1]} de ${a}`;
-};
+export const fechaLarga = (fecha, lang = 'es') =>
+  `${diasDe(lang)[diaDeLaSemana(fecha)]}, ${fechaSinDia(fecha, lang)}`;
 
 // "14:35": la hora de un instante en Madrid, que es la del negocio y la de las reservas.
 export const horaDeMadrid = (instante) =>
@@ -81,10 +116,23 @@ export const horaDeMadrid = (instante) =>
     timeZone: 'Europe/Madrid'
   });
 
+const UNIDADES_TIEMPO = {
+  es: { dia: ['1 día', '{n} días'], mes: ['1 mes', '{n} meses'] },
+  ca: { dia: ['1 dia', '{n} dies'], mes: ['1 mes', '{n} mesos'] },
+  en: { dia: ['1 day', '{n} days'], mes: ['1 month', '{n} months'] },
+  fr: { dia: ['1 jour', '{n} jours'], mes: ['1 mois', '{n} mois'] },
+};
+
 // "1 día" / "3 días"
-export const textoDias = (n) => (n === 1 ? '1 día' : `${n} días`);
+export const textoDias = (n, lang = 'es') => {
+  const [uno, varios] = (UNIDADES_TIEMPO[lang] || UNIDADES_TIEMPO.es).dia;
+  return n === 1 ? uno : varios.replace('{n}', String(n));
+};
 // "1 mes" / "6 meses"
-export const textoMeses = (n) => (n === 1 ? '1 mes' : `${n} meses`);
+export const textoMeses = (n, lang = 'es') => {
+  const [uno, varios] = (UNIDADES_TIEMPO[lang] || UNIDADES_TIEMPO.es).mes;
+  return n === 1 ? uno : varios.replace('{n}', String(n));
+};
 
 // Importes en céntimos (como los devuelve el servidor) a "1.234,50 €".
 const formatoEuros = new Intl.NumberFormat('es-ES', {

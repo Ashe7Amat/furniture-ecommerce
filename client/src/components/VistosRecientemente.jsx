@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getMuebles } from '../services/api';
 import { obtenerVistosRecientemente } from '../utils/vistosRecientemente';
+import { useIdioma } from '../context/LanguageContext';
 import ProductCard from './ProductCard';
 import '../styles/VistosRecientemente.css';
 
 export default function VistosRecientemente({ excluirId = null, muebles = null }) {
   const [catalogoCargado, setCatalogoCargado] = useState([]);
+  const { t } = useIdioma();
 
   const ids = useMemo(() => {
     const todos = obtenerVistosRecientemente();
@@ -40,7 +42,7 @@ export default function VistosRecientemente({ excluirId = null, muebles = null }
   return (
     <section className="vistos-recientemente" aria-labelledby="vistos-recientemente-titulo">
       <h2 id="vistos-recientemente-titulo" className="vistos-recientemente-titulo font-display">
-        Vistos recientemente
+        {t('recent.titulo')}
       </h2>
       <div className="vistos-recientemente-grid">
         {piezas.map((mueble) => (

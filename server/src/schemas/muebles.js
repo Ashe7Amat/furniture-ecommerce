@@ -57,6 +57,67 @@ const textoOpcionalCorto = (max, etiqueta) =>
       message: `${etiqueta} no puede superar los ${max} caracteres.`
     });
 
+const IDIOMAS_TRADUCCION = ['ca', 'en', 'fr'];
+const LIMITES_TRADUCCION = { nombre: 200, descripcion: 5000, material: 200, epoca: 120 };
+const SIMBOLO_INVALIDO = Symbol('traducciones_invalido');
+
+const parsearObjetoTraducciones = (valor) => {
+  if (valor === undefined) return undefined;
+  if (esVacio(valor)) return {};
+  let crudo = valor;
+  if (typeof valor === 'string') {
+    try {
+      crudo = JSON.parse(valor);
+    } catch {
+      return { error: 'El formato de traducciones no es válido.' };
+    }
+  }
+  if (!crudo || typeof crudo !== 'object' || Array.isArray(crudo)) {
+    return { error: 'El formato de traducciones no es válido.' };
+  }
+  const limpio = {};
+  for (const lang of IDIOMAS_TRADUCCION) {
+    const bloque = crudo[lang];
+    if (bloque === undefined || bloque === null) continue;
+    if (typeof bloque !== 'object' || Array.isArray(bloque)) {
+      return { error: `El bloque de traducción "${lang}" no es válido.` };
+    }
+    const camposLimpios = {};
+    for (const [campo, max] of Object.entries(LIMITES_TRADUCCION)) {
+      const texto = bloque[campo];
+      if (texto === undefined || texto === null) continue;
+      if (typeof texto !== 'string') {
+        return { error: `El campo ${campo} en "${lang}" debe ser texto.` };
+      }
+      const recortado = texto.trim();
+      if (!recortado) continue;
+      if (recortado.length > max) {
+        return {
+          error: `La traducción ${campo} (${lang}) no puede superar los ${max} caracteres.`
+        };
+      }
+      camposLimpios[campo] = recortado;
+    }
+    if (Object.keys(camposLimpios).length > 0) {
+      limpio[lang] = camposLimpios;
+    }
+  }
+  return { data: limpio };
+};
+
+const traduccionesOpcional = z
+  .any()
+  .transform((valor, ctx) => {
+    if (valor === undefined) return undefined;
+    const res = parsearObjetoTraducciones(valor);
+    if (res && res.error) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: res.error });
+      return SIMBOLO_INVALIDO;
+    }
+    return res && 'data' in res ? res.data : {};
+  })
+  .refine((v) => v !== SIMBOLO_INVALIDO);
+
 // .passthrough(): crearMueble/editarMueble manejan aparte, con su propio parseo, los campos
 // "imagenes"/"imagenes_existentes" (JSON dentro de un string, o varias entradas repetidas) y los
 // archivos subidos (req.files, fuera de req.body). Sin passthrough, Zod los eliminaría de
@@ -78,7 +139,8 @@ const schemaMuebleCrear = z
     stock: stockOpcional.optional(),
     material: textoOpcionalCorto(200, 'El material').optional(),
     epoca: textoOpcionalCorto(120, 'La época').optional(),
-    medidas: textoOpcionalCorto(120, 'Las medidas').optional()
+    medidas: textoOpcionalCorto(120, 'Las medidas').optional(),
+    traducciones: traduccionesOpcional.optional()
   })
   .passthrough();
 

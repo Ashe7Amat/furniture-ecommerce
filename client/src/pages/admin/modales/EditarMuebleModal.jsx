@@ -5,6 +5,8 @@ import { updateMueble } from '../../../services/api';
 import Icon from '../Icon';
 import SelectorCategoria from '../SelectorCategoria';
 import GaleriaFotos from './GaleriaFotos';
+import TraduccionesMuebleFields from '../TraduccionesMuebleFields';
+import { limpiarTraducciones } from '../traduccionesMueble';
 import { idDeCategoria } from '../categorias';
 import { prepararFotos, textoOptimizando, textoDemasiadoPeso } from '../../../utils/imagen';
 
@@ -56,6 +58,10 @@ const EditarMuebleModal = ({
     if (mueble.medidas !== undefined) formDataToSend.append('medidas', mueble.medidas || '');
     if (mueble.material !== undefined) formDataToSend.append('material', mueble.material || '');
     if (mueble.epoca !== undefined) formDataToSend.append('epoca', mueble.epoca || '');
+    const traduccionesLimpias = limpiarTraducciones(mueble.traducciones);
+    if (Object.keys(traduccionesLimpias).length > 0 || mueble._traduccionesEditadas) {
+      formDataToSend.append('traducciones', JSON.stringify(traduccionesLimpias));
+    }
     formDataToSend.append('estado', mueble.estado || 'disponible');
     formDataToSend.append('imagenes_existentes', JSON.stringify(mueble.imagenes || []));
 
@@ -200,6 +206,11 @@ const EditarMuebleModal = ({
               <option value="alquilado">Alquilado</option>
             </select>
           </div>
+
+          <TraduccionesMuebleFields
+            traducciones={mueble.traducciones || {}}
+            onChange={(traducciones) => setMueble({ ...mueble, traducciones, _traduccionesEditadas: true })}
+          />
 
           {mueble.imagenes && mueble.imagenes.length > 0 && (
             <div className="field-group">

@@ -2,24 +2,21 @@ import { useContext, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
+import { useIdioma } from '../context/LanguageContext';
 import { verificarEmail, reenviarVerificacion } from '../services/api';
 import '../styles/CheckoutResultado.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 
-// H18 (docs/verificacion-email-diseno.md, partes 6 y 7): a esta página lleva el enlace del correo.
-// El token NO se manda al cargar: hace falta pulsar el botón. Algunos filtros de correo abren los
-// enlaces para analizarlos y, si la página confirmara sola, gastarían el enlace antes que la persona.
-const NO_VALIDO = 'El enlace no es válido o ha caducado.';
-
 export default function VerificarEmail() {
+  const { t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
-  useDocumentMeta({ title: 'Confirmar email', noindex: true });
+  useDocumentMeta({ title: t('verify.seoTitle'), noindex: true });
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const { user, actualizarUsuario, logout } = useContext(AuthContext);
   const { showToast } = useContext(ToastContext);
   const [estado, setEstado] = useState(token ? 'pendiente' : 'error'); // pendiente, enviando, ok, error
-  const [mensajeError, setMensajeError] = useState(NO_VALIDO);
+  const [mensajeError, setMensajeError] = useState(() => t('verify.noValido'));
   const [resultado, setResultado] = useState(null);
   const [reenviando, setReenviando] = useState(false);
 
@@ -46,7 +43,7 @@ export default function VerificarEmail() {
     const res = await reenviarVerificacion();
     setReenviando(false);
     if (res.error) showToast(res.error, 'error');
-    else showToast('Te hemos enviado otro correo.', 'success');
+    else showToast(t('verify.otroCorreoToast'), 'success');
   };
 
   return (
@@ -54,9 +51,9 @@ export default function VerificarEmail() {
       <div className="checkout-resultado-box">
         {(estado === 'pendiente' || estado === 'enviando') && (
           <>
-            <h1>Confirma tu email</h1>
+            <h1>{t('verify.tituloPendiente')}</h1>
             <p className="success-msg">
-              Pulsa el botón para confirmar que este email es tuyo.
+              {t('verify.subPendiente')}
             </p>
             <button
               type="button"
@@ -64,7 +61,7 @@ export default function VerificarEmail() {
               onClick={confirmar}
               disabled={estado === 'enviando'}
             >
-              {estado === 'enviando' ? 'Confirmando...' : 'Confirmar mi email'}
+              {estado === 'enviando' ? t('verify.confirmando') : t('verify.confirmarBtn')}
             </button>
           </>
         )}
@@ -72,25 +69,23 @@ export default function VerificarEmail() {
         {estado === 'ok' && resultado?.sesionCerrada && (
           <>
             <div className="success-icon">✓</div>
-            <h1>Tu email ya está cambiado</h1>
+            <h1>{t('verify.tituloCambiado')}</h1>
             <p className="success-msg">
-              A partir de ahora, tu cuenta usa {resultado.user.email}. Por seguridad hemos cerrado
-              todas las sesiones: entra de nuevo con tu email nuevo.
+              {t('verify.subCambiado', { email: resultado.user.email })}
             </p>
-            <Link to="/login" className="checkout-btn-solid">Iniciar sesión</Link>
+            <Link to="/login" className="checkout-btn-solid">{t('verify.iniciarSesion')}</Link>
           </>
         )}
 
         {estado === 'ok' && !resultado?.sesionCerrada && (
           <>
             <div className="success-icon">✓</div>
-            <h1>Tu cuenta ya está activa</h1>
+            <h1>{t('verify.tituloActiva')}</h1>
             <p className="success-msg">
-              Ya puedes ver tu historial de compras en Mi cuenta, guardar tus piezas favoritas y
-              comprar en un momento.
+              {t('verify.subActiva')}
             </p>
             <Link to={user ? '/cuenta?tab=pedidos' : '/login'} className="checkout-btn-solid">
-              {user ? 'Ir a Mi cuenta' : 'Iniciar sesión'}
+              {user ? t('verify.irMiCuenta') : t('verify.iniciarSesion')}
             </Link>
           </>
         )}
@@ -98,7 +93,7 @@ export default function VerificarEmail() {
         {estado === 'error' && (
           <>
             <div className="error-icon">!</div>
-            <h1>No hemos podido confirmar tu email</h1>
+            <h1>{t('verify.tituloError')}</h1>
             <p className="success-msg">{mensajeError}</p>
             {user ? (
               <button
@@ -107,10 +102,10 @@ export default function VerificarEmail() {
                 onClick={pedirOtro}
                 disabled={reenviando}
               >
-                {reenviando ? 'Enviando...' : 'Enviar otro enlace'}
+                {reenviando ? t('verify.enviando') : t('verify.enviarOtro')}
               </button>
             ) : (
-              <p className="success-msg">Inicia sesión para pedir otro enlace.</p>
+              <p className="success-msg">{t('verify.iniciaParaOtro')}</p>
             )}
           </>
         )}

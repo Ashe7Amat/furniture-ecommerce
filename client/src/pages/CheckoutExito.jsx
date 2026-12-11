@@ -2,41 +2,38 @@ import { useEffect, useState, useContext, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { confirmarSesionPago } from '../services/api';
 import { CartContext } from '../context/CartContext';
+import { useIdioma } from '../context/LanguageContext';
 import { reservasActivas } from '../utils/reservas';
 import '../styles/CheckoutResultado.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
-import { BRAND } from '../theme/brand.config';
 
-// Vuelta del pago de una reserva por fechas (docs/reservas-diseno.md, 6.4): confirmar-sesion responde
-// con `tipo: 'reserva'` y el estado en que ha quedado. El texto de cada caso lo da el servidor; estos
-// son los de respaldo si no llega.
-const RESERVA = {
+const RESERVA_CLAVES = {
   confirmada: {
     icono: 'ok',
-    titulo: 'Reserva confirmada',
-    respaldo: 'Te llegará un email con las fechas y el desglose.'
+    tituloKey: 'checkoutResult.reservaConfirmadaTitulo',
+    respaldoKey: 'checkoutResult.reservaConfirmadaDesc',
   },
   conflicto: {
     icono: 'error',
-    titulo: 'Esas fechas ya no estaban libres',
-    respaldo: 'Se ocuparon mientras pagabas. Te devolveremos el importe y te escribiremos por email.'
+    tituloKey: 'checkoutResult.reservaConflictoTitulo',
+    respaldoKey: 'checkoutResult.reservaConflictoDesc',
   },
   procesando: {
     icono: 'ok',
-    titulo: 'Pago recibido',
-    respaldo: 'Estamos confirmando tu reserva. Te escribiremos por email en cuanto esté lista.'
+    tituloKey: 'checkoutResult.reservaProcesandoTitulo',
+    respaldoKey: 'checkoutResult.reservaProcesandoDesc',
   },
-  // El administrador la canceló después del pago (8.4): el servidor explica qué pasa con el importe.
   cancelada: {
     icono: 'error',
-    titulo: 'Reserva cancelada',
-    respaldo: 'Esta reserva se ha cancelado. Te escribiremos por email con los detalles.'
-  }
+    tituloKey: 'checkoutResult.reservaCanceladaTitulo',
+    respaldoKey: 'checkoutResult.reservaCanceladaDesc',
+  },
 };
 
 const CheckoutExito = () => {
+  const { t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
-  useDocumentMeta({ title: 'Confirmación del pago', noindex: true });
+  useDocumentMeta({ title: t('checkoutResult.exitoSeoTitle'), noindex: true });
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('session_id');
   const { emptyCart } = useContext(CartContext);
@@ -49,7 +46,7 @@ const CheckoutExito = () => {
   useEffect(() => {
     if (!sessionId) {
       setEstado('error');
-      setMensajeError('No encontramos los datos de tu pago en esta dirección.');
+      setMensajeError(t('checkoutResult.sinSession'));
       return;
     }
     if (yaConfirmado.current) return; // evita doble llamada en StrictMode
@@ -58,21 +55,20 @@ const CheckoutExito = () => {
     confirmarSesionPago(sessionId).then((res) => {
       if (res && res.success && res.tipo === 'reserva') {
         // Una reserva no pasa por la cesta (6.1): la cesta se queda como estaba.
-        setReserva({ ...(RESERVA[res.estado] || RESERVA.procesando), mensaje: res.message });
+        const cfg = RESERVA_CLAVES[res.estado] || RESERVA_CLAVES.procesando;
+        setReserva({ icono: cfg.icono, tituloKey: cfg.tituloKey, respaldoKey: cfg.respaldoKey, mensaje: res.message });
         setEstado('reserva');
       } else if (res && res.success) {
         emptyCart();
         setEstado('ok');
       } else {
         setEstado('error');
-        setMensajeError(res?.error || 'No se pudo confirmar el pago.');
+        setMensajeError(res?.error || t('checkoutResult.noConfirmadoFallback'));
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
-  // El resultado de una reserva sustituye a "Confirmando tu pago...": el foco pasa al título para que un
-  // lector de pantalla lo lea. La compra normal se queda como estaba.
   useEffect(() => {
     if (estado === 'reserva') tituloReserva.current?.focus();
   }, [estado]);
@@ -83,20 +79,19 @@ const CheckoutExito = () => {
         {estado === 'confirmando' && (
           <>
             <div className="classic-spinner" style={{ margin: '0 auto 24px' }}></div>
-            <h1>Confirmando tu pago...</h1>
-            <p>Estamos verificando el pago con Stripe, un momento.</p>
+            <h1>{t('checkoutResult.confirmandoTitulo')}</h1>
+            <p>{t('checkoutResult.confirmandoSub')}</p>
           </>
         )}
 
         {estado === 'ok' && (
           <>
             <div className="success-icon">✓</div>
-            <h1>¡Pedido confirmado con éxito!</h1>
+            <h1>{t('checkoutResult.okTitulo')}</h1>
             <p className="success-msg">
-              {`Hemos registrado tu compra en ${BRAND.nombre} y actualizado el catálogo.`}
-              En breve recibirás la confirmación por correo.
+              {t('checkoutResult.okSub')}
             </p>
-            <Link to="/catalogo" className="checkout-btn-solid">Volver a la tienda</Link>
+            <Link to="/catalogo" className="checkout-btn-solid">{t('checkoutResult.volverTienda')}</Link>
           </>
         )}
 
@@ -104,14 +99,14 @@ const CheckoutExito = () => {
           <>
             {reserva.icono === 'ok' ? <div className="success-icon">✓</div> : <div className="error-icon">!</div>}
             <h1 ref={tituloReserva} tabIndex={-1} className="checkout-resultado-titulo-reserva">
-              {reserva.titulo}
+              {t(reserva.tituloKey)}
             </h1>
-            <p className="success-msg">{reserva.mensaje || reserva.respaldo}</p>
+            <p className="success-msg">{reserva.mensaje || t(reserva.respaldoKey)}</p>
             <div className="checkout-resultado-acciones">
               {reservasActivas() && (
-                <Link to="/cuenta?tab=reservas" className="checkout-btn-solid">Ver mis reservas</Link>
+                <Link to="/cuenta?tab=reservas" className="checkout-btn-solid">{t('checkoutResult.verReservas')}</Link>
               )}
-              <Link to="/catalogo" className="checkout-btn-solid">Volver a la tienda</Link>
+              <Link to="/catalogo" className="checkout-btn-solid">{t('checkoutResult.volverTienda')}</Link>
             </div>
           </>
         )}
@@ -119,15 +114,15 @@ const CheckoutExito = () => {
         {estado === 'error' && (
           <>
             <div className="error-icon">!</div>
-            <h1>No hemos podido confirmar el pago</h1>
+            <h1>{t('checkoutResult.errorTitulo')}</h1>
             <p className="success-msg">{mensajeError}</p>
-            <p className="success-msg">Si ya has pagado, no lo repitas: escríbenos y lo revisamos.</p>
+            <p className="success-msg">{t('checkoutResult.errorNota')}</p>
             <div className="checkout-resultado-acciones">
               {reservasActivas() && (
-                <Link to="/cuenta?tab=reservas" className="checkout-btn-solid">Ver mis reservas</Link>
+                <Link to="/cuenta?tab=reservas" className="checkout-btn-solid">{t('checkoutResult.verReservas')}</Link>
               )}
-              <Link to="/contacto" className="checkout-btn-solid">Escríbenos</Link>
-              <Link to="/catalogo" className="checkout-btn-solid">Volver a la tienda</Link>
+              <Link to="/contacto" className="checkout-btn-solid">{t('checkoutResult.escribenos')}</Link>
+              <Link to="/catalogo" className="checkout-btn-solid">{t('checkoutResult.volverTienda')}</Link>
             </div>
           </>
         )}

@@ -3,6 +3,8 @@ import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CompareContext } from '../context/CompareContext';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { PLACEHOLDER_IMG, miniatura, obtenerVariantesWebp } from '../utils/images';
 import QuickViewModal from './QuickViewModal';
@@ -13,8 +15,12 @@ import ReferenciaProducto from './ReferenciaProducto';
 const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   const { toggleFavorite, isFavorite, favorites } = useContext(FavoritesContext);
   const { toggleCompare, isInCompare } = useContext(CompareContext) || {};
+  const { lang, t } = useIdioma();
   const [isPopping, setIsPopping] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
+  const descripcionPieza = traducirCampoMueble(mueble, 'descripcion', lang);
+  const precioTexto = textoPrecio(mueble, lang);
   const isFav = typeof isFavorite === 'function'
     ? isFavorite(mueble.id)
     : Boolean(favorites?.includes(mueble.id));
@@ -66,7 +72,7 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
               />
               <img
                 src={imageUrl}
-                alt={mueble.nombre || 'Mueble'}
+                alt={nombrePieza || t('product.muebleAlt')}
                 className={`product-image ${esVendido ? 'product-image--sold' : ''}`}
                 loading="lazy"
                 decoding="async"
@@ -77,7 +83,7 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
           ) : (
             <img
               src={imageUrl}
-              alt={mueble.nombre || 'Mueble'}
+              alt={nombrePieza || t('product.muebleAlt')}
               className={`product-image ${esVendido ? 'product-image--sold' : ''}`}
               loading="lazy"
               decoding="async"
@@ -102,11 +108,11 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
           {/* Overlay esquina superior izquierda: Disponible, Alquilado o Vendido */}
           <div className="product-badge-overlay">
             {esVendido ? (
-              <span className="product-badge product-badge--sold">Vendido</span>
+              <span className="product-badge product-badge--sold">{t('product.vendido')}</span>
             ) : esAlquilado ? (
-              <span className="product-badge product-badge--rented">Alquilado</span>
+              <span className="product-badge product-badge--rented">{t('product.alquilado')}</span>
             ) : (
-              <span className="product-badge product-badge--available">Disponible</span>
+              <span className="product-badge product-badge--available">{t('product.disponible')}</span>
             )}
           </div>
 
@@ -114,7 +120,7 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
           <button
             className={`fav-btn ${isPopping ? 'pop-anim' : ''}`}
             onClick={handleFavClick}
-            aria-label="Favorito"
+            aria-label={t('product.favorito')}
           >
             <svg
               width="18"
@@ -138,8 +144,12 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
               className={`compare-btn ${enComparador ? 'is-active' : ''}`}
               onClick={handleCompareClick}
               aria-pressed={enComparador}
-              aria-label={enComparador ? `Quitar ${mueble.nombre || 'pieza'} del comparador` : `Comparar ${mueble.nombre || 'pieza'}`}
-              title={enComparador ? 'En el comparador' : 'Comparar pieza'}
+              aria-label={
+                enComparador
+                  ? t('product.quitarCompararAria', { nombre: nombrePieza || t('product.piezaFallback') })
+                  : t('product.compararAria', { nombre: nombrePieza || t('product.piezaFallback') })
+              }
+              title={enComparador ? t('product.enComparadorTitle') : t('product.compararTitle')}
             >
               <svg
                 width="16"
@@ -155,23 +165,26 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
                 <rect x="3" y="4" width="7" height="16" rx="1.5" />
                 <rect x="14" y="4" width="7" height="16" rx="1.5" />
               </svg>
+              <span className="compare-tooltip" aria-hidden="true">
+                {enComparador ? t('product.enComparadorTooltip') : t('product.compararTooltip')}
+              </span>
             </button>
           )}
 
           {!esVendido && !esAlquilado && (
-            <button className="quick-view-btn" onClick={handleQuickView}>Vista rápida</button>
+            <button className="quick-view-btn" onClick={handleQuickView}>{t('product.vistaRapida')}</button>
           )}
           {totalFotos > 1 && (
             <span className="product-photo-count" aria-hidden="true">
-              {totalFotos} fotos
+              {t('product.fotos', { count: totalFotos })}
             </span>
           )}
         </div>
         <div className="product-info">
-          <Titulo className="product-title">{mueble.nombre}</Titulo>
+          <Titulo className="product-title">{nombrePieza}</Titulo>
           <ReferenciaProducto referencia={mueble.referencia} className="product-reference" />
-          {mueble.descripcion && (
-            <p className="product-description">{mueble.descripcion}</p>
+          {descripcionPieza && (
+            <p className="product-description">{descripcionPieza}</p>
           )}
           <div className="product-footer">
             <span className="price-value">
@@ -179,15 +192,15 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
               {esVendido ? (
                 tienePrecio(mueble) && (
                   <span style={{ textDecoration: 'line-through', color: 'var(--secondary-color)', fontSize: '0.9rem' }}>
-                    {textoPrecio(mueble)}
+                    {precioTexto}
                   </span>
                 )
               ) : (
-                textoPrecio(mueble)
+                precioTexto
               )}
             </span>
             <span className="product-cta">
-              {esVendido ? 'Ver detalles →' : 'Solicitar información →'}
+              {esVendido ? t('product.verDetalles') : t('product.solicitarInfoCard')}
             </span>
           </div>
         </div>

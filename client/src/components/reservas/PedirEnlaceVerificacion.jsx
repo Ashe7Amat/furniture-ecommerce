@@ -1,10 +1,9 @@
-// Sin el email confirmado no se puede reservar (T8 de docs/reservas-diseno.md). Como el aviso de Mi
-// cuenta (Profile.jsx), se ofrece otro correo con el enlace: "Enviar enlace" lo pide al servidor y
-// aquí mismo se dice si se ha enviado o por qué no. Lo usan la ficha y el paso de confirmación.
 import { useState } from 'react';
+import { useIdioma } from '../../context/LanguageContext';
 import { reenviarVerificacion } from '../../services/api';
 
 const PedirEnlaceVerificacion = () => {
+  const { t } = useIdioma();
   const [correo, setCorreo] = useState({ enviando: false, mensaje: '' });
 
   const pedir = async () => {
@@ -12,14 +11,14 @@ const PedirEnlaceVerificacion = () => {
     if (correo.enviando) return;
     setCorreo({ enviando: true, mensaje: '' });
     const res = await reenviarVerificacion();
-    setCorreo({ enviando: false, mensaje: res.error || 'Te hemos enviado el correo.' });
+    setCorreo({ enviando: false, mensaje: res.error || t('reservas.correoEnviado') });
   };
 
   return (
     <div className="reserva-verificar">
-      <p>Si no tienes el correo con el enlace, te mandamos uno nuevo.</p>
+      <p>{t('reservas.pedirEnlaceTexto')}</p>
       <button type="button" className="reserva-enlace" onClick={pedir} aria-disabled={correo.enviando || undefined}>
-        {correo.enviando ? 'Enviando...' : 'Enviar enlace'}
+        {correo.enviando ? t('reservas.enviando') : t('reservas.enviarEnlace')}
       </button>
       {/* Siempre en la página, vacía al principio: una región viva que nace con el texto no se anuncia. */}
       <p role="status">{correo.mensaje}</p>

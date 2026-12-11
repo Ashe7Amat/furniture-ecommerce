@@ -2,6 +2,7 @@ import { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
+import { useIdioma } from '../context/LanguageContext';
 import { loginUser, registerUser, loginConGoogle } from '../services/api';
 import { rutaInterna } from '../utils/rutaInterna';
 import { EyeIcon, EyeOffIcon } from '../components/EyeIcons';
@@ -11,8 +12,9 @@ import { useDocumentMeta } from '../utils/useDocumentMeta';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 const Login = () => {
+  const { lang, t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
-  useDocumentMeta({ title: 'Acceder', noindex: true });
+  useDocumentMeta({ title: t('login.seoTitle'), noindex: true });
   const [isRegister, setIsRegister] = useState(false);
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -39,10 +41,10 @@ const Login = () => {
 
     if (res?.success) {
       login(res.user, res.token, res.refreshToken);
-      showToast(`¡Hola, ${res.user.nombre}!`, 'success');
+      showToast(t('login.holaToast', { nombre: res.user.nombre }), 'success');
       irTrasEntrar();
     } else {
-      showToast(res?.error || 'No se pudo iniciar sesión con Google.', 'error');
+      showToast(res?.error || t('login.errGoogle'), 'error');
     }
   };
 
@@ -63,7 +65,7 @@ const Login = () => {
         shape: 'rectangular',
         text: 'continue_with',
         logo_alignment: 'left',
-        locale: 'es',
+        locale: lang || 'es',
         width: Math.min(googleBtnRef.current.offsetWidth || 380, 400),
       });
     };
@@ -82,32 +84,32 @@ const Login = () => {
     script.onload = cargarBotonGoogle;
     if (!scriptExistente) document.body.appendChild(script);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lang]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     
-    if (!email || !password) return setError('Por favor, completa todos los campos.');
+    if (!email || !password) return setError(t('login.errCampos'));
 
     if (isRegister) {
-      if (!nombre) return setError('El nombre es obligatorio para registrarse.');
+      if (!nombre) return setError(t('login.errNombre'));
       const res = await registerUser({ nombre, email, password });
       if (res.success) {
         login(res.user, res.token, res.refreshToken);
-        showToast(`¡Cuenta creada con éxito! Bienvenido, ${res.user.nombre}`, 'success');
+        showToast(t('login.cuentaCreadaToast', { nombre: res.user.nombre }), 'success');
         irTrasEntrar();
       } else {
-        setError(res.error || 'Error al crear la cuenta.');
+        setError(res.error || t('login.errCrearCuenta'));
       }
     } else {
       const res = await loginUser(email, password);
       if (res.success) {
         login(res.user, res.token, res.refreshToken);
-        showToast(`¡Hola de nuevo, ${res.user.nombre}!`, 'success');
+        showToast(t('login.holaDeNuevoToast', { nombre: res.user.nombre }), 'success');
         irTrasEntrar();
       } else {
-        setError(res.error || 'Credenciales incorrectas.');
+        setError(res.error || t('login.errCredenciales'));
       }
     }
   };
@@ -124,14 +126,14 @@ const Login = () => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>{isRegister ? 'Crear una cuenta' : 'Acceder a mi cuenta'}</h1>
-        <p>{isRegister ? 'Rellena tus datos para unirte.' : 'Introduce tu email y contraseña para entrar.'}</p>
+        <h1>{isRegister ? t('login.tituloRegistro') : t('login.tituloAcceso')}</h1>
+        <p>{isRegister ? t('login.subRegistro') : t('login.subAcceso')}</p>
         <form onSubmit={handleSubmit}>
           {isRegister && (
             <div className="input-group">
               <input 
                 type="text" 
-                placeholder="Nombre completo" 
+                placeholder={t('login.nombrePlaceholder')} 
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
               />
@@ -140,7 +142,7 @@ const Login = () => {
           <div className="input-group">
             <input 
               type="email" 
-              placeholder="Email" 
+              placeholder={t('login.emailPlaceholder')} 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -148,7 +150,7 @@ const Login = () => {
           <div className="input-group password-group">
             <input 
               type={mostrarPassword ? 'text' : 'password'} 
-              placeholder="Contraseña" 
+              placeholder={t('login.passwordPlaceholder')} 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -156,7 +158,7 @@ const Login = () => {
               type="button"
               className="toggle-password-btn"
               onClick={() => setMostrarPassword((prev) => !prev)}
-              aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              aria-label={mostrarPassword ? t('login.ocultarPassword') : t('login.mostrarPassword')}
               tabIndex={0}
             >
               {mostrarPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -164,12 +166,12 @@ const Login = () => {
           </div>
           {error && <p className="error-msg">{error}</p>}
           <button type="submit" className="login-btn">
-            {isRegister ? 'Registrarme' : 'Continuar'}
+            {isRegister ? t('login.registrarme') : t('login.continuar')}
           </button>
           {!isRegister && (
             <div className="forgot-password-link">
               <Link to="/forgot-password" className="text-btn">
-                ¿Olvidaste tu contraseña?
+                {t('login.olvidaste')}
               </Link>
             </div>
           )}
@@ -177,22 +179,22 @@ const Login = () => {
 
         <div className="login-toggle-link">
           <button type="button" onClick={toggleView} className="text-btn">
-            {isRegister ? '¿Ya tienes cuenta? Inicia sesión aquí' : '¿No tienes cuenta? Regístrate aquí'}
+            {isRegister ? t('login.yaTienesCuenta') : t('login.noTienesCuenta')}
           </button>
         </div>
 
         <div className="login-divider">
-          <span>o</span>
+          <span>{t('login.o')}</span>
         </div>
 
         {GOOGLE_CLIENT_ID ? (
           <div className="google-btn-wrap">
-            {googleLoading && <p className="google-loading-text">Conectando con Google...</p>}
+            {googleLoading && <p className="google-loading-text">{t('login.conectandoGoogle')}</p>}
             <div ref={googleBtnRef} className="google-btn-real" style={{ display: googleLoading ? 'none' : 'flex' }} />
           </div>
         ) : (
           <button className="google-btn" disabled>
-            <span>Continuar con Google (no configurado)</span>
+            <span>{t('login.continuarGoogleNoConfig')}</span>
           </button>
         )}
       </div>

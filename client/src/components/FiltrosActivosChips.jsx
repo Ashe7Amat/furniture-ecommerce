@@ -1,10 +1,12 @@
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCategoria } from '../i18n/traducciones';
 import '../styles/FiltrosActivosChips.css';
 
-const ETIQUETAS_ORDEN = {
-  referencia_asc: 'Referencia (A-Z)',
-  referencia_desc: 'Referencia (Z-A)',
-  menor: 'Precio: Menor a Mayor',
-  mayor: 'Precio: Mayor a Menor'
+const CLAVES_ORDEN = {
+  referencia_asc: 'catalog.ordenRefAsc',
+  referencia_desc: 'catalog.ordenRefDesc',
+  menor: 'catalog.ordenMenor',
+  mayor: 'catalog.ordenMayor',
 };
 
 export default function FiltrosActivosChips({
@@ -20,50 +22,55 @@ export default function FiltrosActivosChips({
   onQuitar,
   onLimpiarTodo
 }) {
+  const { lang, t } = useIdioma();
   const chips = [];
 
   if (favoritos) {
-    chips.push({ clave: 'favorites', etiqueta: 'Catálogo', valor: 'Favoritos' });
+    chips.push({ clave: 'favorites', etiqueta: t('chips.catalogo'), valor: t('chips.favoritos') });
   } else if (categoria) {
-    chips.push({ clave: 'categoria', etiqueta: 'Catálogo', valor: categoria });
+    chips.push({ clave: 'categoria', etiqueta: t('chips.catalogo'), valor: traducirCategoria(categoria, lang) });
   }
 
   if (busqueda.trim()) {
-    chips.push({ clave: 'q', etiqueta: 'Búsqueda', valor: busqueda.trim() });
+    chips.push({ clave: 'q', etiqueta: t('chips.busqueda'), valor: busqueda.trim() });
   }
 
   if (material) {
-    chips.push({ clave: 'material', etiqueta: 'Material', valor: material });
+    chips.push({ clave: 'material', etiqueta: t('chips.material'), valor: material });
   }
 
   if (epoca) {
-    chips.push({ clave: 'epoca', etiqueta: 'Época', valor: epoca });
+    chips.push({ clave: 'epoca', etiqueta: t('chips.epoca'), valor: epoca });
   }
 
   if (modalidad === 'compra' || modalidad === 'alquiler') {
     chips.push({
       clave: 'modalidad',
-      etiqueta: 'Modalidad',
-      valor: modalidad === 'compra' ? 'En venta' : 'En alquiler'
+      etiqueta: t('chips.modalidad'),
+      valor: modalidad === 'compra' ? t('chips.enVenta') : t('chips.enAlquiler')
     });
   }
 
   if (precioMax !== '' && Number(precioMax) > 0) {
-    chips.push({ clave: 'precioMax', etiqueta: 'Precio máx.', valor: `${precioMax} €` });
+    chips.push({ clave: 'precioMax', etiqueta: t('chips.precioMax'), valor: `${precioMax} €` });
   }
 
   if (soloDisponibles) {
-    chips.push({ clave: 'disponible', etiqueta: 'Disponible', valor: 'Solo disponibles' });
+    chips.push({ clave: 'disponible', etiqueta: t('chips.disponible'), valor: t('chips.soloDisponibles') });
   }
 
   if (orden && orden !== 'recomendados') {
-    chips.push({ clave: 'orden', etiqueta: 'Orden', valor: ETIQUETAS_ORDEN[orden] || orden });
+    chips.push({
+      clave: 'orden',
+      etiqueta: t('chips.orden'),
+      valor: CLAVES_ORDEN[orden] ? t(CLAVES_ORDEN[orden]) : orden
+    });
   }
 
   if (chips.length === 0) return null;
 
   return (
-    <div className="filtros-activos" role="region" aria-label="Filtros activos">
+    <div className="filtros-activos" role="region" aria-label={t('chips.filtrosActivos')}>
       <ul className="filtros-activos-lista">
         {chips.map((chip) => (
           <li key={chip.clave}>
@@ -71,7 +78,7 @@ export default function FiltrosActivosChips({
               type="button"
               className="filtro-chip"
               onClick={() => onQuitar?.(chip.clave)}
-              aria-label={`Quitar filtro ${chip.etiqueta}: ${chip.valor}`}
+              aria-label={t('chips.quitarFiltroAria', { etiqueta: chip.etiqueta, valor: chip.valor })}
             >
               <span className="filtro-chip-etiqueta">{chip.etiqueta}:</span>
               <span className="filtro-chip-valor">{chip.valor}</span>
@@ -85,7 +92,7 @@ export default function FiltrosActivosChips({
         className="filtros-limpiar-btn"
         onClick={onLimpiarTodo}
       >
-        Limpiar todo
+        {t('chips.limpiarTodo')}
       </button>
     </div>
   );

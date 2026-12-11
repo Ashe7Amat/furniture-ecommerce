@@ -9,13 +9,14 @@ import {
   getDisponibilidad,
   crearAlertaDisponibilidad
 } from '../services/api';
-import { CartContext, CESTA_LLENA } from '../context/CartContext';
+import { CartContext, MAX_PIEZAS_CESTA } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
 import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { formatPrice, textoPrecio, tienePrecio } from '../utils/format';
-import { rutaPreguntarPorPieza, TEXTO_PREGUNTAR } from '../utils/preguntarPorPieza';
+import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG, obtenerVariantesWebp } from '../utils/images';
 import { trackEvent } from '../utils/analytics';
 import { compartirPieza, urlWhatsappPieza } from '../utils/compartir';
@@ -38,10 +39,10 @@ const BarraAdmin = lazy(() => import('../components/BarraAdmin'));
 
 // Hasta qué día tiene reservas una pieza que no se puede comprar por ellas: el día antes del primero
 // libre (`comprable_desde`, 7.1).
-const textoReservasHasta = (comprableDesde) =>
+const textoReservasHasta = (comprableDesde, lang, t) =>
   comprableDesde
-    ? `Esta pieza tiene reservas hasta el ${fechaSinDia(sumarDias(comprableDesde, -1))}.`
-    : 'Esta pieza tiene reservas.';
+    ? t('product.reservasHasta', { fecha: fechaSinDia(sumarDias(comprableDesde, -1), lang) })
+    : t('product.reservasActivas');
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -50,7 +51,7 @@ const ProductDetail = () => {
   const { favorites, toggleFavorite } = useContext(FavoritesContext);
   const esAdmin = useContext(AuthContext)?.user?.rol === 'admin';
   const toastCtx = useContext(ToastContext);
-  const { t } = useIdioma();
+  const { lang, t } = useIdioma();
   const [mueble, setMueble] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mainImage, setMainImage] = useState('');
@@ -198,6 +199,10 @@ const ProductDetail = () => {
     };
   }, [stickyVisible]);
 
+  const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
+  const descripcionPieza = traducirCampoMueble(mueble, 'descripcion', lang);
+  const categoriaPieza = traducirCampoMueble(mueble, 'categoria', lang);
+
   // Datos estructurados de la ficha (SEO del catálogo, 28 oct 2026): sin oferta mientras los precios
   // estén ocultos. Antes iba una oferta con precio 0, que Google tomaba como «gratis».
   const jsonLdFicha = mueble
@@ -205,8 +210,8 @@ const ProductDetail = () => {
     : null;
 
   useDocumentMeta({
-    title: mueble?.nombre,
-    description: mueble ? descripcionParaMeta(mueble) : undefined,
+    title: nombrePieza,
+    description: mueble ? descripcionParaMeta({ ...mueble, nombre: nombrePieza, descripcion: descripcionPieza }) : undefined,
     image: mueble?.imagenes?.[0],
     url: mueble ? `/mueble/${mueble.id}` : undefined,
     canonical: mueble ? `/mueble/${mueble.id}` : undefined,
@@ -252,7 +257,7 @@ const ProductDetail = () => {
     const correo = alertaEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
       setAlertaEstado('error');
-      setAlertaMsg('Introduce un correo electrónico válido.');
+      setAlertaMsg(t('product.alertaEmailInvalido'));
       return;
     }
     setAlertaEstado('sending');
@@ -268,9 +273,7 @@ const ProductDetail = () => {
       return;
     }
     setAlertaEstado('sent');
-    setAlertaMsg(
-      res?.message || '¡Apuntado! Te enviaremos un correo en cuanto vuelva a estar disponible.'
-    );
+    setAlertaMsg(res?.message || t('product.alertaApuntado'));
     setAlertaEmail('');
   };
 
@@ -289,8 +292,8 @@ const ProductDetail = () => {
 
   const handleCompartir = async () => {
     const resultado = await compartirPieza({
-      titulo: mueble.nombre,
-      texto: mueble.descripcion || mueble.nombre
+      titulo: nombrePieza,
+      texto: descripcionPieza || nombrePieza
     });
     if (resultado === 'copiado') {
       setCompartidoMsg(t('product.enlaceCopiado'));
@@ -322,8 +325,8 @@ const ProductDetail = () => {
   const sinCompra = conReservas && !mueble.precio_venta && mueble.estado !== 'vendido' && mueble.estado !== 'alquilado';
 
   const medidasExtraidas = mueble.medidas?.trim() || extraerMedidas(mueble.descripcion);
-  const materialTexto = mueble.material?.trim() || '';
-  const epocaTexto = mueble.epoca?.trim() || '';
+  const materialTexto = traducirCampoMueble(mueble, 'material', lang)?.trim() || '';
+  const epocaTexto = traducirCampoMueble(mueble, 'epoca', lang)?.trim() || '';
   const stockDisponible =
     mueble.stock != null ? Math.max(0, Number(mueble.stock)) : (mueble.estado === 'vendido' ? 0 : 1);
   const maxCantidad = Math.max(1, stockDisponible);
@@ -377,7 +380,7 @@ const ProductDetail = () => {
                     <img
                       key={mainImage}
                       src={mainImage}
-                      alt={mueble.nombre}
+                      alt={nombrePieza}
                       width="600"
                       height="600"
                       className={`pd-main-image ${mueble.estado === 'vendido' ? 'pd-main-image--sold' : ''}`}
@@ -396,7 +399,7 @@ const ProductDetail = () => {
                 <img
                   key={mainImage}
                   src={mainImage}
-                  alt={mueble.nombre}
+                  alt={nombrePieza}
                   width="600"
                   height="600"
                   className={`pd-main-image ${mueble.estado === 'vendido' ? 'pd-main-image--sold' : ''}`}
@@ -428,7 +431,7 @@ const ProductDetail = () => {
           </div>
 
           {mueble.imagenes && mueble.imagenes.length > 1 && (
-            <div className="pd-thumbnails" role="region" aria-label="Galería de imágenes">
+            <div className="pd-thumbnails" role="region" aria-label={t('product.galeriaAria')}>
               {mueble.imagenes.map((img, index) => {
                 const usarPictureWebp = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEBP_OPTIMIZADAS === 'true';
                 const variantesThumb = usarPictureWebp ? obtenerVariantesWebp(img) : null;
@@ -437,7 +440,7 @@ const ProductDetail = () => {
                     key={index} 
                     className={`pd-thumbnail-btn ${mainImage === img ? 'active' : ''}`}
                     onClick={() => setMainImage(img)}
-                    aria-label={`Ver imagen ${index + 1}`}
+                    aria-label={t('product.verImagenN', { n: index + 1 })}
                   >
                     {usarPictureWebp && variantesThumb ? (
                       <picture className="pd-thumbnail-picture">
@@ -448,7 +451,7 @@ const ProductDetail = () => {
                         />
                         <img
                           src={img}
-                          alt={`${mueble.nombre}, foto ${index + 1} de ${mueble.imagenes.length}`}
+                          alt={t('product.fotoDeTotal', { nombre: nombrePieza, n: index + 1, total: mueble.imagenes.length })}
                           className="pd-thumbnail-img"
                           width="80"
                           height="80"
@@ -461,7 +464,7 @@ const ProductDetail = () => {
                     ) : (
                       <img
                         src={img}
-                        alt={`${mueble.nombre}, foto ${index + 1} de ${mueble.imagenes.length}`}
+                        alt={t('product.fotoDeTotal', { nombre: nombrePieza, n: index + 1, total: mueble.imagenes.length })}
                         className="pd-thumbnail-img"
                         width="80"
                         height="80"
@@ -492,7 +495,7 @@ const ProductDetail = () => {
                   to={`/catalogo?categoria=${encodeURIComponent(mueble.categoria)}`}
                   className="pd-breadcrumb-link"
                 >
-                  {mueble.categoria}
+                  {categoriaPieza}
                 </Link>
               </>
             )}
@@ -500,7 +503,7 @@ const ProductDetail = () => {
 
           {/* Título Enorme y Favoritos */}
           <div className="pd-title-header">
-            <h1 className="pd-title font-display">{mueble.nombre}</h1>
+            <h1 className="pd-title font-display">{nombrePieza}</h1>
             <button 
               className="pd-fav-btn" 
               onClick={() => toggleFavorite(mueble.id)} 
@@ -516,7 +519,7 @@ const ProductDetail = () => {
           <ReferenciaProducto referencia={mueble.referencia} className="pd-ref ref-producto--etiqueta" />
 
           {/* Precio si está activo o texto configurado */}
-          <p className="pd-price font-display">{textoPrecio(mueble)}</p>
+          <p className="pd-price font-display">{textoPrecio(mueble, lang)}</p>
 
           {/* CTA Principal */}
           <div className="pd-actions-form" ref={ctaRef}>
@@ -531,12 +534,12 @@ const ProductDetail = () => {
                 </button>
                 {alquiladaAMano && (
                   <p className="pd-aviso-reservas">
-                    Ahora mismo está alquilada. Si te interesa, pregúntanos cuándo estará libre.{' '}
-                    <Link to={rutaPreguntarPorPieza(mueble)}>{TEXTO_PREGUNTAR}</Link>
+                    {t('product.alquiladaAviso')}{' '}
+                    <Link to={rutaPreguntarPorPieza(mueble)}>{t('product.preguntarPorPieza')}</Link>
                   </p>
                 )}
                 <div className="pd-alerta-disponibilidad">
-                  <p className="pd-alerta-titulo">Avísame cuando vuelva a estar disponible</p>
+                  <p className="pd-alerta-titulo">{t('product.alertaTitulo')}</p>
                   {alertaEstado === 'sent' ? (
                     <p className="pd-alerta-feedback pd-alerta-feedback--ok" role="status">
                       {alertaMsg}
@@ -554,7 +557,7 @@ const ProductDetail = () => {
                         className="pd-alerta-honeypot"
                       />
                       <label htmlFor="pd-alerta-email" className="pd-alerta-sr-only">
-                        Correo electrónico para aviso de disponibilidad
+                        {t('product.alertaEmailAria')}
                       </label>
                       <input
                         id="pd-alerta-email"
@@ -571,7 +574,7 @@ const ProductDetail = () => {
                         className="pd-alerta-btn"
                         disabled={alertaEstado === 'sending'}
                       >
-                        {alertaEstado === 'sending' ? 'Enviando…' : 'Avisarme'}
+                        {alertaEstado === 'sending' ? t('product.alertaEnviando') : t('product.alertaAvisarme')}
                       </button>
                     </form>
                   )}
@@ -654,7 +657,7 @@ const ProductDetail = () => {
                         onClick={() => setModalidad('alquiler')}
                       >
                         <span className="pd-opt-title">{t('product.alquilarDias')}</span>
-                        {mueble.precio_alquiler_dia ? <span className="pd-opt-price">{formatPrice(mueble.precio_alquiler_dia)} €/día</span> : <span className="pd-opt-price">{t('product.noDisponible')}</span>}
+                        {mueble.precio_alquiler_dia ? <span className="pd-opt-price">{t('header.precioDia', { precio: formatPrice(mueble.precio_alquiler_dia) })}</span> : <span className="pd-opt-price">{t('product.noDisponible')}</span>}
                       </button>
                     </div>
                   </div>
@@ -678,18 +681,18 @@ const ProductDetail = () => {
                 </button>
 
                 {cestaLlena && mueble.estado !== 'vendido' && mueble.estado !== 'alquilado' && (
-                  <p className="pd-cesta-llena" role="status">{CESTA_LLENA}</p>
+                  <p className="pd-cesta-llena" role="status">{t('cart.cestaLlena', { max: MAX_PIEZAS_CESTA })}</p>
                 )}
                 {bloqueadaPorReservas && (
                   <p id="pd-aviso-reservas" className="pd-aviso-reservas">
-                    {textoReservasHasta(datosDisp.comprable_desde)} Si quieres comprarla, pregúntanos.{' '}
-                    <Link to={rutaPreguntarPorPieza(mueble)}>{TEXTO_PREGUNTAR}</Link>
+                    {textoReservasHasta(datosDisp.comprable_desde, lang, t)} {t('product.reservasPreguntar')}{' '}
+                    <Link to={rutaPreguntarPorPieza(mueble)}>{t('product.preguntarPorPieza')}</Link>
                   </p>
                 )}
                 {alquiladaAMano && (
                   <p className="pd-aviso-reservas">
-                    Ahora mismo está alquilada. Si te interesa, pregúntanos cuándo estará libre.{' '}
-                    <Link to={rutaPreguntarPorPieza(mueble)}>{TEXTO_PREGUNTAR}</Link>
+                    {t('product.alquiladaAviso')}{' '}
+                    <Link to={rutaPreguntarPorPieza(mueble)}>{t('product.preguntarPorPieza')}</Link>
                   </p>
                 )}
               </>
@@ -742,7 +745,7 @@ const ProductDetail = () => {
 
           {/* Descripción con tipografía refinada e interlineado */}
           <div className="pd-description">
-            <p>{mueble.descripcion}</p>
+            <p>{descripcionPieza}</p>
           </div>
 
           {conCalendario && (
@@ -773,7 +776,7 @@ const ProductDetail = () => {
                   <EscalaVisual
                     medidas={mueble.medidas}
                     descripcion={mueble.descripcion}
-                    nombre={mueble.nombre}
+                    nombre={nombrePieza}
                   />
                   {materialTexto && (
                     <div className="pd-tech-row">
@@ -835,16 +838,16 @@ const ProductDetail = () => {
             <div className="pd-sticky-info">
               <img
                 src={mainImage || PLACEHOLDER_IMG}
-                alt={mueble.nombre}
+                alt={nombrePieza}
                 className="pd-sticky-thumb"
                 loading="lazy"
                 decoding="async"
               />
               <div className="pd-sticky-text">
-                <span className="pd-sticky-nombre font-display">{mueble.nombre}</span>
+                <span className="pd-sticky-nombre font-display">{nombrePieza}</span>
                 <div className="pd-sticky-meta">
-                  <span>{textoPrecio(mueble)}</span>
-                  {mueble.referencia && <span className="pd-sticky-ref">Ref. {mueble.referencia}</span>}
+                  <span>{textoPrecio(mueble, lang)}</span>
+                  {mueble.referencia && <span className="pd-sticky-ref">{t('header.refPrefix')} {mueble.referencia}</span>}
                 </div>
               </div>
             </div>
@@ -889,7 +892,7 @@ const ProductDetail = () => {
         abierto={lightboxAbierto}
         imagenes={mueble.imagenes?.length ? mueble.imagenes : [mainImage || PLACEHOLDER_IMG]}
         indiceInicial={Math.max(0, (mueble.imagenes || []).indexOf(mainImage))}
-        nombre={mueble.nombre}
+        nombre={nombrePieza}
         onCerrar={() => setLightboxAbierto(false)}
       />
 

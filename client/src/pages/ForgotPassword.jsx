@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { solicitarRecuperacionPassword } from '../services/api';
+import { useIdioma } from '../context/LanguageContext';
 import '../styles/Login.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 
 const ForgotPassword = () => {
+  const { t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
-  useDocumentMeta({ title: 'Recuperar contraseña', noindex: true });
+  useDocumentMeta({ title: t('forgot.seoTitle'), noindex: true });
   const [email, setEmail] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
@@ -18,7 +20,7 @@ const ForgotPassword = () => {
     setMensaje('');
 
     if (!email) {
-      return setError('Por favor, introduce tu correo electrónico.');
+      return setError(t('forgot.errEmail'));
     }
 
     setLoading(true);
@@ -28,22 +30,22 @@ const ForgotPassword = () => {
     if (res?.error) {
       setError(res.error);
     } else {
-      setMensaje(res?.message || 'Si el correo está registrado, recibirás un enlace.');
+      setMensaje(res?.message || t('forgot.respaldo'));
     }
   };
 
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>Recuperar contraseña</h1>
-        <p>Introduce tu correo electrónico para recibir un enlace de recuperación.</p>
+        <h1>{t('forgot.titulo')}</h1>
+        <p>{t('forgot.subtitulo')}</p>
 
         {mensaje ? (
           <div className="forgot-password-success">
             <p className="success-msg">{mensaje}</p>
             <div className="login-toggle-link">
               <Link to="/login" className="text-btn">
-                Volver a iniciar sesión
+                {t('forgot.volverLogin')}
               </Link>
             </div>
           </div>
@@ -52,7 +54,7 @@ const ForgotPassword = () => {
             <div className="input-group">
               <input
                 type="email"
-                placeholder="Email"
+                placeholder={t('forgot.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -62,12 +64,12 @@ const ForgotPassword = () => {
             {error && <p className="error-msg">{error}</p>}
 
             <button type="submit" className="login-btn" disabled={loading}>
-              {loading ? 'Enviando...' : 'Enviar enlace'}
+              {loading ? t('forgot.enviando') : t('forgot.enviar')}
             </button>
 
             <div className="login-toggle-link">
               <Link to="/login" className="text-btn">
-                Volver a iniciar sesión
+                {t('forgot.volverLogin')}
               </Link>
             </div>
           </form>
