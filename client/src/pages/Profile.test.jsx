@@ -45,6 +45,7 @@ const guardar = () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
 });
 
 describe('Profile — sin sesión', () => {
@@ -251,6 +252,31 @@ describe('Profile — historial de pedidos', () => {
     const enlace = screen.getByRole('link', { name: 'Explorar catálogo' });
     expect(enlace).toHaveAttribute('href', '/catalogo');
     expect(enlace.closest('.empty-tab')).toHaveClass('empty-tab--pedidos');
+  });
+
+  it('cada pedido ofrece un botón "Imprimir justificante" que abre la vista imprimible del pedido', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    const print = vi.fn();
+    vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print });
+
+    getMisPedidos.mockResolvedValue([
+      {
+        id: 'abcdef12-3456-7890',
+        estado: 'entregado',
+        created_at: '2026-09-20T10:00:00Z',
+        total: 120,
+        items: [{ nombre: 'Silla Tolix', precio: 120, cantidad: 1 }]
+      }
+    ]);
+    abrir({ ruta: '/cuenta?tab=pedidos' });
+
+    const btnJustificante = await screen.findByRole('button', { name: 'Imprimir justificante' });
+    fireEvent.click(btnJustificante);
+
+    expect(doc.write).toHaveBeenCalledTimes(1);
+    expect(doc.write.mock.calls[0][0]).toContain('#ABCDEF12');
+    expect(doc.write.mock.calls[0][0]).toContain('Silla Tolix');
+    expect(print).toHaveBeenCalled();
   });
 
   it('se llega también desde el menú lateral', async () => {
@@ -480,6 +506,33 @@ describe('Profile — favoritos', () => {
       fireEvent.click(btnCopiar);
     });
     expect(showToast).toHaveBeenCalledWith('No se pudo copiar el enlace', 'warning');
+  });
+
+  it('permite anotar cada pieza favorita y configurar opciones de dossier (proyecto y ocultar precios)', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() });
+
+    getMuebles.mockResolvedValue([
+      { id: 'm1', nombre: 'Silla Tolix', referencia: 'NAV-SIL-001', precio_venta: 120, imagenes: [] }
+    ]);
+    abrir({ ruta: '/cuenta?tab=favoritos', favorites: ['m1'] });
+
+    const inputNota = await screen.findByLabelText('Nota de proyecto para Silla Tolix');
+    fireEvent.change(inputNota, { target: { value: 'Salón escena 2' } });
+    expect(inputNota).toHaveValue('Salón escena 2');
+
+    const inputProyecto = screen.getByLabelText('Nombre del proyecto / estudio');
+    fireEvent.change(inputProyecto, { target: { value: 'Estudio Sur' } });
+
+    const chkOcultar = screen.getByLabelText('Ocultar precios');
+    fireEvent.click(chkOcultar);
+    expect(chkOcultar).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }));
+    const html = doc.write.mock.calls[0][0];
+    expect(html).toContain('Proyecto: Estudio Sur');
+    expect(html).toContain('<strong>Nota:</strong> Salón escena 2');
+    expect(html).not.toContain('120 €');
   });
 });
 

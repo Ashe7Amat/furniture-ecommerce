@@ -5,8 +5,18 @@ import EnlaceComoLlegar from '../components/EnlaceComoLlegar';
 import { enviarContacto } from '../services/api';
 import { mensajeSobrePieza } from '../utils/preguntarPorPieza';
 import { BRAND } from '../theme/brand.config';
+import './Contact.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FRANJAS_HORARIAS = ['Mañana (10:00 - 14:00)', 'Tarde (16:00 - 19:00)'];
+
+const obtenerFechaHoy = () => {
+  const hoy = new Date();
+  const anio = hoy.getFullYear();
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+};
 
 const Contact = () => {
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
@@ -14,6 +24,10 @@ const Contact = () => {
   // C3: desde "Preguntar por esta pieza" se llega con ?pieza=…&ref=…, y el mensaje empieza escrito.
   const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState(() => ({ nombre: '', email: '', mensaje: mensajeSobrePieza(searchParams), web: '' }));
+  const [tipoConsulta, setTipoConsulta] = useState('consulta'); // consulta | cita
+  const [fechaCita, setFechaCita] = useState('');
+  const [franjaCita, setFranjaCita] = useState(FRANJAS_HORARIAS[0]);
+  const fechaMinima = obtenerFechaHoy();
 
   const validar = () => {
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
@@ -21,6 +35,9 @@ const Contact = () => {
     }
     if (!EMAIL_REGEX.test(formData.email)) {
       return 'Indica un correo electrónico válido.';
+    }
+    if (tipoConsulta === 'cita' && !fechaCita) {
+      return 'Indica una fecha preferida para la cita.';
     }
     if (formData.mensaje.trim().length < 10) {
       return 'Cuéntanos un poco más — el mensaje debe tener al menos 10 caracteres.';
@@ -37,8 +54,13 @@ const Contact = () => {
       return;
     }
 
+    const mensajeFinal =
+      tipoConsulta === 'cita'
+        ? `[Cita previa en almacén: ${fechaCita} · ${franjaCita}]\n${formData.mensaje}`
+        : formData.mensaje;
+
     setStatus('sending');
-    const res = await enviarContacto(formData);
+    const res = await enviarContacto({ ...formData, mensaje: mensajeFinal });
     if (res.error) {
       setStatus('error');
       setErrorMsg(res.error);
@@ -47,6 +69,9 @@ const Contact = () => {
 
     setStatus('sent');
     setFormData({ nombre: '', email: '', mensaje: '', web: '' });
+    setTipoConsulta('consulta');
+    setFechaCita('');
+    setFranjaCita(FRANJAS_HORARIAS[0]);
     setTimeout(() => setStatus('idle'), 6000);
   };
 
@@ -84,6 +109,25 @@ const Contact = () => {
           <h2>Escríbenos tu idea</h2>
 
           <form onSubmit={handleSubmit} className="contact-form">
+            <div className="contact-type-toggle" role="group" aria-label="Tipo de contacto">
+              <button
+                type="button"
+                className={`contact-type-btn${tipoConsulta === 'consulta' ? ' is-active' : ''}`}
+                aria-pressed={tipoConsulta === 'consulta'}
+                onClick={() => setTipoConsulta('consulta')}
+              >
+                Consulta general
+              </button>
+              <button
+                type="button"
+                className={`contact-type-btn${tipoConsulta === 'cita' ? ' is-active' : ''}`}
+                aria-pressed={tipoConsulta === 'cita'}
+                onClick={() => setTipoConsulta('cita')}
+              >
+                Pedir cita en el almacén
+              </button>
+            </div>
+
             {/* Honeypot anti-spam: oculto para personas, visible para bots que rellenan todo */}
             <input
               type="text"
@@ -119,6 +163,35 @@ const Contact = () => {
                 required
               />
             </div>
+
+            {tipoConsulta === 'cita' && (
+              <div className="contact-appointment-fields">
+                <div className="contact-field">
+                  <label htmlFor="contacto-fecha">Fecha preferida:</label>
+                  <input
+                    id="contacto-fecha"
+                    type="date"
+                    min={fechaMinima}
+                    value={fechaCita}
+                    onChange={(e) => setFechaCita(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="contact-field">
+                  <label htmlFor="contacto-franja">Franja horaria:</label>
+                  <select
+                    id="contacto-franja"
+                    value={franjaCita}
+                    onChange={(e) => setFranjaCita(e.target.value)}
+                  >
+                    {FRANJAS_HORARIAS.map((franja) => (
+                      <option key={franja} value={franja}>{franja}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
             <div className="contact-field">
               <label htmlFor="contacto-mensaje">Mensaje:</label>

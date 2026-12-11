@@ -9,7 +9,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { reservasActivas } from '../utils/reservas';
 import { rutaConsultarSeleccion } from '../utils/preguntarPorPieza';
 import { abrirDossierImprimible } from '../utils/dossierSeleccion';
+import { abrirJustificanteImprimible } from '../utils/justificantePedido';
+import { MAX_LONGITUD_NOTA, obtenerNotasFavoritos, guardarNotaFavorito } from '../utils/notasFavoritos';
 import { construirUrlSeleccion } from '../utils/seleccionUrl';
+import { BRAND } from '../theme/brand.config';
 import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import './Profile.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
@@ -39,6 +42,9 @@ export default function Profile() {
   const [pedidosSinVerificar, setPedidosSinVerificar] = useState(false);
   const [reenviando, setReenviando] = useState(false);
   const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
+  const [notasFav, setNotasFav] = useState(() => obtenerNotasFavoritos());
+  const [nombreProyecto, setNombreProyecto] = useState('');
+  const [ocultarPrecios, setOcultarPrecios] = useState(false);
   // H18: sin el email confirmado no se ven los pedidos (el servidor responde 403). Una sesión de
   // antes de H18 no trae el campo: cuenta como sin verificar hasta que la renovación lo actualice.
   const emailVerificado = user?.email_verificado === true;
@@ -107,6 +113,10 @@ export default function Profile() {
       // Sin permiso o portapapeles no disponible
     }
     showToast('No se pudo copiar el enlace', 'warning');
+  };
+
+  const handleCambioNota = (muebleId, texto) => {
+    setNotasFav(guardarNotaFavorito(muebleId, texto));
   };
 
   // Sin "te hemos enviado": las cuentas de antes de H18 nunca recibieron el correo.
@@ -303,45 +313,84 @@ export default function Profile() {
               ) : (
                 <>
                   {favMuebles.length > 0 && (
-                    <div className="favorites-actions-bar">
-                      <Link
-                        to={rutaConsultarSeleccion(favMuebles)}
-                        className="favorites-action-btn favorites-action-btn--primary"
-                      >
-                        Consultar por mi selección
-                      </Link>
-                      <button
-                        type="button"
-                        className="favorites-action-btn"
-                        onClick={() => abrirDossierImprimible(favMuebles)}
-                      >
-                        Imprimir / Guardar PDF
-                      </button>
-                      <button
-                        type="button"
-                        className="favorites-action-btn"
-                        onClick={handleCopiarEnlaceSeleccion}
-                      >
-                        Copiar enlace de selección
-                      </button>
-                      <button
-                        type="button"
-                        className="favorites-action-btn"
-                        onClick={() => setPresupuestoAbierto(true)}
-                      >
-                        Presupuesto de rodaje
-                      </button>
-                    </div>
+                    <>
+                      <div className="favorites-actions-bar">
+                        <Link
+                          to={rutaConsultarSeleccion(favMuebles)}
+                          className="favorites-action-btn favorites-action-btn--primary"
+                        >
+                          Consultar por mi selección
+                        </Link>
+                        <button
+                          type="button"
+                          className="favorites-action-btn"
+                          onClick={() =>
+                            abrirDossierImprimible(favMuebles, BRAND, {
+                              ocultarPrecios,
+                              nombreProyecto,
+                              notas: notasFav
+                            })
+                          }
+                        >
+                          Imprimir / Guardar PDF
+                        </button>
+                        <button
+                          type="button"
+                          className="favorites-action-btn"
+                          onClick={handleCopiarEnlaceSeleccion}
+                        >
+                          Copiar enlace de selección
+                        </button>
+                        <button
+                          type="button"
+                          className="favorites-action-btn"
+                          onClick={() => setPresupuestoAbierto(true)}
+                        >
+                          Presupuesto de rodaje
+                        </button>
+                      </div>
+                      <div className="dossier-options-bar" aria-label="Opciones de dossier">
+                        <span className="dossier-options-title">Opciones de dossier</span>
+                        <input
+                          type="text"
+                          className="dossier-project-input"
+                          value={nombreProyecto}
+                          onChange={(e) => setNombreProyecto(e.target.value)}
+                          placeholder="Nombre del proyecto / estudio"
+                          aria-label="Nombre del proyecto / estudio"
+                          maxLength={80}
+                        />
+                        <label className="dossier-hide-prices">
+                          <input
+                            type="checkbox"
+                            checked={ocultarPrecios}
+                            onChange={(e) => setOcultarPrecios(e.target.checked)}
+                          />
+                          <span>Ocultar precios</span>
+                        </label>
+                      </div>
+                    </>
                   )}
                   <div className="favorites-profile-grid">
                     {favMuebles.map(mueble => (
-                      <Link to={`/mueble/${mueble.id}`} key={mueble.id} className="favorite-mini-card">
-                        <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={mueble.nombre} loading="lazy" decoding="async" />
-                        <div className="fav-mini-info">
-                          <h3>{mueble.nombre}</h3>
-                          <p>{textoPrecio(mueble)}</p>
-                        </div>
-                      </Link>
+                      <div key={mueble.id} className="favorite-mini-item">
+                        <Link to={`/mueble/${mueble.id}`} className="favorite-mini-card">
+                          <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={mueble.nombre} loading="lazy" decoding="async" />
+                          <div className="fav-mini-info">
+                            <h3>{mueble.nombre}</h3>
+                            <p>{textoPrecio(mueble)}</p>
+                          </div>
+                        </Link>
+                        <input
+                          type="text"
+                          className="favorite-note-input"
+                          maxLength={MAX_LONGITUD_NOTA}
+                          value={notasFav[mueble.id] || ''}
+                          onChange={(e) => handleCambioNota(mueble.id, e.target.value)}
+                          placeholder="Nota de proyecto (ej. Salón escena 2)"
+                          aria-label={`Nota de proyecto para ${mueble.nombre}`}
+                        />
+                      </div>
                     ))}
                   </div>
                 </>
@@ -391,7 +440,16 @@ export default function Profile() {
                             ))}
                           </ul>
                         )}
-                        <p className="order-total">Total: {formatPrice(pedido.total)} €</p>
+                        <div className="order-item-footer">
+                          <button
+                            type="button"
+                            className="order-receipt-btn"
+                            onClick={() => abrirJustificanteImprimible(pedido)}
+                          >
+                            Imprimir justificante
+                          </button>
+                          <p className="order-total">Total: {formatPrice(pedido.total)} €</p>
+                        </div>
                       </div>
                     );
                   })}

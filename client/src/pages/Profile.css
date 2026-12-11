@@ -216,10 +216,79 @@
   background: var(--primary-color);
 }
 
+.dossier-options-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.dossier-options-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dossier-project-input {
+  flex: 1 1 200px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.dossier-project-input:focus {
+  border-color: var(--color-accent);
+}
+
+.dossier-hide-prices {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
 .favorites-profile-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 30px;
+}
+
+.favorite-mini-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.favorite-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.favorite-note-input:focus {
+  border-color: var(--color-accent);
 }
 
 .favorite-mini-card {
@@ -396,10 +465,37 @@
   color: var(--secondary-color);
 }
 
+.order-item-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-receipt-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.order-receipt-btn:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-alt);
+}
+
 .order-total {
   font-weight: 500;
   color: var(--primary-color);
   margin: 0;
+  margin-left: auto;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
