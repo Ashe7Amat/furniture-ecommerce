@@ -5,7 +5,14 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
 require('../src/__tests__/helpers/testEnv');
-const { procesar, rutaEnBucket, esAntigua, rutasNuevas } = require('./miniaturasFotosAntiguas');
+const {
+  procesar,
+  rutaEnBucket,
+  esAntigua,
+  rutasNuevas,
+  resolverModoEjecucion,
+  formatearResumenDryRun
+} = require('./miniaturasFotosAntiguas');
 
 const SB = 'https://ejemplo.supabase.co';
 const pub = (ruta) => `${SB}/storage/v1/object/public/imagenes/${ruta}`;
@@ -198,5 +205,28 @@ describe('miniaturasFotosAntiguas: procesar', () => {
       r.muebles.every((m) => m.guardado === false),
       true
     );
+  });
+
+  it('resolverModoEjecucion y formatearResumenDryRun: --dry-run prevalece y resume métricas', async () => {
+    assert.deepEqual(resolverModoEjecucion([]), { dryRun: true, aplicar: false });
+    assert.deepEqual(resolverModoEjecucion(['--aplicar']), { dryRun: false, aplicar: true });
+    assert.deepEqual(resolverModoEjecucion(['--aplicar', '--dry-run']), {
+      dryRun: true,
+      aplicar: false
+    });
+
+    const sb = await crearSupabase(await datos());
+    const logs = [];
+    const r = await procesar(sb, { supabaseUrl: SB, aplicar: false, log: (l) => logs.push(l) });
+    assert.equal(r.totalMuebles, 4);
+    assert.equal(r.fotosOmitidas, 3);
+    assert.equal(logs.length, 2);
+    assert.ok(logs[0].includes('[dry-run] NAV-BAU-001'));
+
+    const resumen = formatearResumenDryRun(r);
+    assert.ok(resumen.some((l) => l.includes('Piezas revisadas: 4')));
+    assert.ok(resumen.some((l) => l.includes('Piezas con fotos antiguas: 2')));
+    assert.ok(resumen.some((l) => l.includes('Fotos antiguas por convertir: 1')));
+    assert.ok(resumen.some((l) => l.includes('Fotos ya optimizadas o externas omitidas: 3')));
   });
 });

@@ -60,9 +60,29 @@ const generarVersiones = async (buffer) => {
   return { grande, miniatura };
 };
 
+const resolverModoEjecucion = (argv = []) => {
+  const dryRun = argv.includes('--dry-run');
+  const aplicar = argv.includes('--aplicar') && !dryRun;
+  return { dryRun: !aplicar, aplicar };
+};
+
+const formatearResumenDryRun = (resultado) => {
+  const lineas = [
+    `[dry-run] Piezas revisadas: ${resultado.totalMuebles ?? 0}`,
+    `[dry-run] Piezas con fotos antiguas: ${resultado.muebles.length}`,
+    `[dry-run] Fotos antiguas por convertir: ${resultado.fotos}`,
+    `[dry-run] Fotos ya optimizadas o externas omitidas: ${resultado.fotosOmitidas ?? 0}`
+  ];
+  for (const m of resultado.muebles) {
+    const pendientes = m.antes.filter((url, idx) => m.despues[idx] !== url).length;
+    lineas.push(`  - ${m.referencia || m.id}: ${pendientes} foto(s) -> -thumb.webp + -full.webp`);
+  }
+  return lineas;
+};
+
 /**
  * Hace el trabajo sobre un cliente de Supabase (el real o uno de prueba).
- * @returns {Promise<{ muebles: Array, fotos: number, bytesAntes: number, bytesDespues: number, errores: Array }>}
+ * @returns {Promise<{ muebles: Array, fotos: number, totalMuebles: number, fotosOmitidas: number, bytesAntes: number, bytesDespues: number, errores: Array }>}
  */
 const procesar = async (supabase, { supabaseUrl, aplicar = false, log = () => {} }) => {
   const { data: muebles, error } = await supabase
@@ -74,27 +94,33 @@ const procesar = async (supabase, { supabaseUrl, aplicar = false, log = () => {}
   const cambios = [];
   const errores = [];
   let fotos = 0;
+  let fotosOmitidas = 0;
   let bytesAntes = 0;
   let bytesDespues = 0;
+  const totalMuebles = (muebles || []).length;
 
   for (const mueble of muebles || []) {
     const antes = Array.isArray(mueble.imagenes) ? mueble.imagenes : [];
     const despues = [];
     let fallo = false;
+    let convertidasEnMueble = 0;
 
     for (const url of antes) {
       const ruta = rutaEnBucket(url, supabaseUrl);
       if (!esAntigua(ruta)) {
+        fotosOmitidas++;
         despues.push(url);
         continue;
       }
       if (hechas.has(ruta)) {
+        convertidasEnMueble++;
         despues.push(hechas.get(ruta));
         continue;
       }
       const { grande, miniatura } = rutasNuevas(ruta);
       const urlNueva = supabase.storage.from(BUCKET).getPublicUrl(grande).data.publicUrl;
       fotos++;
+      convertidasEnMueble++;
 
       if (aplicar) {
         try {
@@ -132,6 +158,11 @@ const procesar = async (supabase, { supabaseUrl, aplicar = false, log = () => {}
 
     const cambia = despues.some((u, i) => u !== antes[i]);
     if (!cambia) continue;
+    if (!aplicar) {
+      log(
+        `[dry-run] ${mueble.referencia || mueble.id}: ${convertidasEnMueble} foto(s) a optimizar`
+      );
+    }
     cambios.push({ id: mueble.id, referencia: mueble.referencia, antes, despues, parcial: fallo });
 
     if (aplicar) {
@@ -152,16 +183,24 @@ const procesar = async (supabase, { supabaseUrl, aplicar = false, log = () => {}
     }
   }
 
-  return { muebles: cambios, fotos, bytesAntes, bytesDespues, errores };
+  return {
+    muebles: cambios,
+    fotos,
+    totalMuebles,
+    fotosOmitidas,
+    bytesAntes,
+    bytesDespues,
+    errores
+  };
 };
 
 const main = async () => {
-  const aplicar = process.argv.includes('--aplicar');
+  const { aplicar } = resolverModoEjecucion(process.argv);
   const supabase = require('../src/data/supabase');
   console.log(
     aplicar
       ? 'Aplicando (sube fotos y cambia muebles.imagenes)...'
-      : 'Simulación: no se sube ni se cambia nada (añade --aplicar para hacerlo).'
+      : 'Simulación (--dry-run): no se sube ni se cambia nada (usa --aplicar sin --dry-run para hacerlo).'
   );
 
   const resultado = await procesar(supabase, {
@@ -175,10 +214,14 @@ const main = async () => {
   );
   fs.writeFileSync(archivo, JSON.stringify(resultado, null, 2));
 
-  console.log(
-    `Muebles con fotos antiguas: ${resultado.muebles.length}. Fotos: ${resultado.fotos}.`
-  );
-  if (aplicar) {
+  if (!aplicar) {
+    for (const linea of formatearResumenDryRun(resultado)) {
+      console.log(linea);
+    }
+  } else {
+    console.log(
+      `Muebles con fotos antiguas: ${resultado.muebles.length}. Fotos: ${resultado.fotos}.`
+    );
     console.log(
       `Peso de las fotos grandes: ${(resultado.bytesAntes / 1048576).toFixed(1)} MB -> ${(resultado.bytesDespues / 1048576).toFixed(1)} MB.`
     );
@@ -196,4 +239,12 @@ if (require.main === module) {
   });
 }
 
-module.exports = { procesar, rutaEnBucket, esAntigua, rutasNuevas, generarVersiones };
+module.exports = {
+  procesar,
+  rutaEnBucket,
+  esAntigua,
+  rutasNuevas,
+  generarVersiones,
+  resolverModoEjecucion,
+  formatearResumenDryRun
+};

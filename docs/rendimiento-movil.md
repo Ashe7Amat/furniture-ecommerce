@@ -49,10 +49,65 @@ cambia la URL en `muebles.imagenes`. No borra nada y guarda un JSON con las list
 cada mueble para poder volver atrás. Sin `--aplicar` solo simula. **Es un cambio en producción** (bucket
 y tabla `muebles`): se ejecuta solo con el OK escrito de Ashe.
 
+## Procedimiento en producción (lote WebP y activación de `VITE_WEBP_OPTIMIZADAS`)
+
+> **Importante:** No ejecutar ni subir archivos al bucket de producción sin autorización explícita y sin haber pasado primero el `--dry-run`.
+
+### 1. Requisitos previos (`server/.env`)
+
+Asegúrate de tener configuradas en `server/.env` las credenciales de servicio de Supabase (nunca en `client/`):
+
+```env
+SUPABASE_URL=https://<tu-proyecto>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+```
+
+### 2. Simulación sin cambios (`--dry-run`)
+
+Lista las piezas y fotos afectadas sin descargar, subir ni modificar la base de datos:
+
+```powershell
+cd server
+node scripts/miniaturasFotosAntiguas.js --dry-run
+```
+
+Revisa en consola el resumen (`Piezas revisadas`, `Piezas con fotos antiguas`, `Fotos antiguas por convertir`) y el fichero `server/scripts/miniaturas-simulacion-<timestamp>.json`.
+
+### 3. Aplicar la conversión a `-thumb.webp` y `-full.webp`
+
+Cuando el `--dry-run` sea correcto, ejecuta el lote real:
+
+```powershell
+cd server
+node scripts/miniaturasFotosAntiguas.js --aplicar
+```
+
+- Genera `<nombre>-thumb.webp` (400 px) y `<nombre>-full.webp` (1600 px) en el bucket `imagenes`.
+- Actualiza `muebles.imagenes` con las URLs `-full.webp` (las tarjetas usan `miniatura()` para pedir `-thumb.webp`).
+- Conserva los originales en el bucket y guarda `server/scripts/miniaturas-aplicado-<timestamp>.json` con las URLs `antes` y `despues` para poder revertir si hace falta.
+
+### 4. Variantes responsivas (`-400`/`-800`/`-1200.webp`) y `VITE_WEBP_OPTIMIZADAS=true`
+
+Si quieres activar además `<picture>` con `srcset` (`400w`, `800w`, `1200w`) en `ProductCard` y `ProductDetail`:
+
+1. Verifica que todas las fotos del bucket `imagenes/muebles` tengan sus variantes `-400.webp`, `-800.webp` y `-1200.webp` ejecutando el script de variantes desde `server/`:
+   ```powershell
+   cd server
+   npm run images:optimize
+   ```
+   *(Comprueba antes en staging o sobre una muestra que ninguna pieza quede sin variantes `-400/-800/-1200.webp` para evitar 404 en el `srcset`.)*
+2. En el entorno de build del cliente (Vercel → Project Settings → Environment Variables, o `client/.env.production`), añade:
+   ```env
+   VITE_WEBP_OPTIMIZADAS=true
+   ```
+3. Redespliega el frontend (`cd client; npm run build`) y verifica en DevTools → Network que `<picture>` carga las variantes `.webp` con código `200`.
+4. **Rollback rápido:** cambia `VITE_WEBP_OPTIMIZADAS=false` (o elimina la variable) y vuelve a desplegar el cliente; para revertir `muebles.imagenes`, restaura la lista `antes` del archivo `miniaturas-aplicado-*.json`.
+
 ## Ideas que no entran aquí
 
 - La ficha tarda en pintar la foto porque su URL llega con la API, después del JavaScript (LCP 4,1 s).
   Arreglarlo de verdad pide renderizar en el servidor (SSR), un cambio grande.
-- `VITE_WEBP_OPTIMIZADAS` y `npm run images:optimize` (variantes -400/-800/-1200) no cubren las fotos
-  `-full.webp` ni las WebP antiguas: si se activara hoy, las tarjetas de esas piezas pedirían archivos que
-  no existen. Las miniaturas de este script son el camino que ya usa el panel.
+- `VITE_WEBP_OPTIMIZADAS` y `npm run images:optimize` (variantes -400/-800/-1200) no cubren por sí solas
+  las fotos `-full.webp` subidas desde el panel ni las WebP antiguas si no se han generado sus variantes.
+  Las miniaturas de `miniaturasFotosAntiguas.js` son el camino que ya usa el panel y funcionan sin
+  necesidad de activar `VITE_WEBP_OPTIMIZADAS`.

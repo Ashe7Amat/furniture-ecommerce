@@ -56,6 +56,40 @@ describe('productoJsonLd', () => {
   it('solo con precio de alquiler no hay oferta: no es un precio de venta', () => {
     expect(productoJsonLd({ ...MUEBLE, precio_alquiler_dia: 40 }).offers).toBeUndefined();
   });
+
+  it('con stock 0 aunque el estado sea disponible, la oferta marca OutOfStock', () => {
+    expect(productoJsonLd({ ...MUEBLE, precio_venta: 950, estado: 'disponible', stock: 0 }).offers.availability)
+      .toBe('https://schema.org/OutOfStock');
+    expect(productoJsonLd({ ...MUEBLE, precio_venta: 950, estado: 'disponible', stock: 3 }).offers.availability)
+      .toBe('https://schema.org/InStock');
+    expect(productoJsonLd({ ...MUEBLE, precio_venta: 950, estado: 'disponible', stock: null }).offers.availability)
+      .toBe('https://schema.org/InStock');
+  });
+
+  it('añade material y additionalProperty para Época y Medidas cuando están presentes', () => {
+    const datos = productoJsonLd({
+      ...MUEBLE,
+      material: '  Roble macizo ',
+      epoca: ' Años 60 ',
+      medidas: ' 180 x 45 x 80 cm ',
+    });
+    expect(datos.material).toBe('Roble macizo');
+    expect(datos.additionalProperty).toEqual([
+      { '@type': 'PropertyValue', name: 'Época', value: 'Años 60' },
+      { '@type': 'PropertyValue', name: 'Medidas', value: '180 x 45 x 80 cm' },
+    ]);
+  });
+
+  it('ignora material, época y medidas vacíos o con solo espacios', () => {
+    const datos = productoJsonLd({
+      ...MUEBLE,
+      material: '   ',
+      epoca: '',
+      medidas: null,
+    });
+    expect(datos.material).toBeUndefined();
+    expect(datos.additionalProperty).toBeUndefined();
+  });
 });
 
 describe('migasJsonLd', () => {

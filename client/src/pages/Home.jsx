@@ -7,6 +7,7 @@ import ProductCard from '../components/ProductCard';
 import ProductSkeleton from '../components/ProductSkeleton';
 import VistosEn from '../components/VistosEn';
 import Seo from '../components/Seo';
+import { useIdioma } from '../context/LanguageContext';
 import { BRAND } from '../theme/brand.config';
 import '../styles/Home.css';
 
@@ -14,8 +15,6 @@ import '../styles/Home.css';
 // H42: cada foto en tres tamaños. El hero ocupa todo el ancho de la pantalla: en el móvil (la foto
 // arriba, en 4:3) va la de 800 px; hasta 1200 px de pantalla, la de 1200; por encima, el original de
 // 1600. hero-showroom es vertical y ya mide 1200 de ancho: no tiene versión de 1200.
-// Texto de la portada: el párrafo del hero y la descripción para buscadores
-const DESCRIPCION_PORTADA = `Un espacio único en el corazón de ${BRAND.contacto.ciudad} donde el diseño, la restauración y la creatividad se encuentran. Piezas con historia, cuidadas al detalle para dar vida a tus espacios.`;
 
 const HERO_SLIDES = [
     { src: '/img/hero-almacen.webp', movil: '/img/hero-almacen-800.webp', tableta: '/img/hero-almacen-1200.webp', alt: `Vista general del almacén de ${BRAND.nombre}` },
@@ -33,6 +32,7 @@ const HERO_SLIDE_INTERVAL_MS = 5500;
 const HERO_PRECARGA_MS = 3000;
 
 export default function Home() {
+    const { t } = useIdioma();
     const [categorias, setCategorias] = useState([]);
     const [destacados, setDestacados] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -127,11 +127,13 @@ export default function Home() {
         ].filter(Boolean)
     };
 
+    const descripcionPortada = t('home.descripcionPortada');
+
     return (
         <>
             <Seo
-                title={`${BRAND.nombre} · Muebles vintage y alquiler`}
-                description={DESCRIPCION_PORTADA}
+                title={t('home.seoTitle')}
+                description={descripcionPortada}
                 url="/"
                 canonical="/"
                 jsonLd={jsonLdLocalBusiness}
@@ -143,12 +145,12 @@ export default function Home() {
                     <span className="hero-subtitle">{BRAND.eslogan}</span>
                     <h1 className="hero-title">{BRAND.nombreCorto}{' '}<span className="hero-title-ciudad">{BRAND.contacto.ciudad}</span></h1>
                     <p className="hero-description">
-                        {DESCRIPCION_PORTADA}
+                        {descripcionPortada}
                     </p>
-                    {/* Los dos caminos de Nave 5: piezas para casa y piezas para producciones. */}
+                    {/* Los dos caminos de la marca: piezas para casa y piezas para producciones. */}
                     <div className="hero-acciones">
-                        <Link to="/catalogo" className="btn-hero-black">Ver catálogo</Link>
-                        <Link to={RUTA_ALQUILER} className="btn-hero-outline">Alquilar para rodajes</Link>
+                        <Link to="/catalogo" className="btn-hero-black">{t('home.verCatalogo')}</Link>
+                        <Link to={RUTA_ALQUILER} className="btn-hero-outline">{t('home.alquilarRodajes')}</Link>
                     </div>
                 </div>
                 <div className="hero-image-box">
@@ -179,7 +181,7 @@ export default function Home() {
                                 key={`${slide.src}-${i}`}
                                 type="button"
                                 className={`hero-dot${i === heroSlide ? ' is-active' : ''}`}
-                                aria-label={`Ver foto ${i + 1} de ${totalSlides}`}
+                                aria-label={t('home.verFoto', { n: i + 1, total: totalSlides })}
                                 aria-current={i === heroSlide}
                                 onClick={() => setHeroSlide(i)}
                             />
@@ -193,13 +195,13 @@ export default function Home() {
                 {/* SLIDER DE CATEGORÍAS REALES */}
                 <section className="home-slider-section">
                     <div className="home-slider-header">
-                        <h2 className="home-section-title">Compra por categoría</h2>
+                        <h2 className="home-section-title">{t('home.compraPorCategoria')}</h2>
                         {categoriasGenerales.length > 0 && (
                             <div className="home-slider-arrows">
                                 <button
                                     type="button"
                                     className="home-slider-arrow"
-                                    aria-label="Categorías anteriores"
+                                    aria-label={t('home.categoriasAnteriores')}
                                     onClick={() => desplazarCategorias(-1)}
                                 >
                                     ‹
@@ -207,7 +209,7 @@ export default function Home() {
                                 <button
                                     type="button"
                                     className="home-slider-arrow"
-                                    aria-label="Siguientes categorías"
+                                    aria-label={t('home.siguientesCategorias')}
                                     onClick={() => desplazarCategorias(1)}
                                 >
                                     ›
@@ -244,12 +246,12 @@ export default function Home() {
                 {/* FEED DE PIEZAS DESTACADAS */}
                 <section className="home-featured-section">
                     <div className="featured-header-flex">
-                        <h2 className="home-section-title">Piezas destacadas</h2>
-                        <Link to="/catalogo" className="link-underline-clean">Ver catálogo completo →</Link>
+                        <h2 className="home-section-title">{t('home.piezasDestacadas')}</h2>
+                        <Link to="/catalogo" className="link-underline-clean">{t('home.verCatalogoCompleto')}</Link>
                     </div>
 
                     {loading ? (
-                        <div className="home-products-grid" role="status" aria-label="Cargando piezas">
+                        <div className="home-products-grid" role="status" aria-label={t('home.cargandoPiezas')}>
                             {Array.from({ length: 4 }).map((_, i) => (
                                 <ProductSkeleton key={i} />
                             ))}
@@ -280,7 +282,7 @@ export default function Home() {
                         />
                         <div className="gallery-text-block">
                             <p>
-                                Espacios que inspiran. Comparte tu rincón con el hashtag{' '}
+                                {t('home.galeriaTexto')}{' '}
                                 <a
                                     href={BRAND.redes.instagram}
                                     target="_blank"
@@ -314,27 +316,27 @@ export default function Home() {
                     </div>
                 </section>
 
-                {/* CÓMO FUNCIONA NAVE 5 */}
+                {/* CÓMO FUNCIONA */}
                 <section className="home-steps-section" aria-labelledby="home-steps-title">
                     <div className="home-steps-head">
-                        <span className="home-steps-eyebrow">De nuestro almacén a tu proyecto</span>
-                        <h2 id="home-steps-title" className="home-section-title">{`Cómo funciona ${BRAND.nombreCorto}`}</h2>
+                        <span className="home-steps-eyebrow">{t('home.pasosEyebrow')}</span>
+                        <h2 id="home-steps-title" className="home-section-title">{t('home.pasosTitulo')}</h2>
                     </div>
                     <div className="home-steps-grid">
                         <article className="home-step-card">
                             <span className="home-step-num">01</span>
-                            <h3>Explora el catálogo</h3>
-                            <p>Filtra por categoría, referencia o disponibilidad y guarda tus favoritas en tu selección.</p>
+                            <h3>{t('home.paso1Titulo')}</h3>
+                            <p>{t('home.paso1Desc')}</p>
                         </article>
                         <article className="home-step-card">
                             <span className="home-step-num">02</span>
-                            <h3>Visita el almacén o reserva</h3>
-                            <p>{`Ven a ver las piezas bajo cita previa en ${BRAND.contacto.ciudad} o consulta fechas de alquiler directamente.`}</p>
+                            <h3>{t('home.paso2Titulo')}</h3>
+                            <p>{t('home.paso2Desc', { ciudad: BRAND.contacto.ciudad })}</p>
                         </article>
                         <article className="home-step-card">
                             <span className="home-step-num">03</span>
-                            <h3>Compra o alquiler para rodajes</h3>
-                            <p>Gestionamos compra directa, envío especializado y alquiler por días para producciones y eventos.</p>
+                            <h3>{t('home.paso3Titulo')}</h3>
+                            <p>{t('home.paso3Desc')}</p>
                         </article>
                     </div>
                 </section>
@@ -343,8 +345,8 @@ export default function Home() {
                 <section className="home-sustainability reveal-init" ref={sustainabilityRef}>
                     <div className="sustainability-layout">
                         <div className="sustainability-content">
-                            <h2>El mueble más sostenible es el que ya existe</h2>
-                            <p>No fabricamos nada nuevo. Rescatamos piezas con décadas de historia y las restauramos a mano, con aceites naturales y cera de abejas, para que sigan muchos años más.</p>
+                            <h2>{t('home.sostenibilidadTitulo')}</h2>
+                            <p>{t('home.sostenibilidadDesc')}</p>
                         </div>
                     </div>
                 </section>

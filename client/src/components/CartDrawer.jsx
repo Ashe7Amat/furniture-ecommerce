@@ -5,6 +5,7 @@ import { CartContext, lineaSinPrecio, SIN_PRECIO_EN_CESTA } from '../context/Car
 import { TEXTO_SIN_PRECIO } from '../utils/format';
 import { ToastContext } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
+import { useIdioma } from '../context/LanguageContext';
 // Carga diferida (auditoría de rendimiento, 5 oct 2026): el pago y el inicio de sesión solo se usan
 // desde la cesta, y venían en el paquete inicial de todas las páginas (unos 10 KB de JS más su CSS).
 const cargarCheckout = () => import('./CheckoutModal');
@@ -17,6 +18,7 @@ const CartDrawer = () => {
   const { isCartOpen, toggleCart, cartItems, removeFromCart, updateQuantity, cartTotal, validateCart, hayLineasSinPrecio } = useContext(CartContext);
   const { showToast } = useContext(ToastContext);
   const { user } = useContext(AuthContext);
+  const { t } = useIdioma();
   const navigate = useNavigate();
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -67,7 +69,7 @@ const CartDrawer = () => {
 
   const handleRemove = (id) => {
     removeFromCart(id);
-    showToast('Producto eliminado de la cesta', 'success');
+    showToast(t('cart.eliminadoToast'), 'success');
   };
 
   return (
@@ -84,8 +86,8 @@ const CartDrawer = () => {
         aria-hidden={!isCartOpen}
       >
         <div className="cart-header">
-          <h2 id="cesta-titulo">Tu Cesta ({cartItems.length})</h2>
-          <button className="cart-close-btn" onClick={toggleCart} aria-label="Cerrar cesta" ref={botonCerrarRef}>✕</button>
+          <h2 id="cesta-titulo">{t('cart.titulo', { count: cartItems.length })}</h2>
+          <button className="cart-close-btn" onClick={toggleCart} aria-label={t('cart.cerrar')} ref={botonCerrarRef}>✕</button>
         </div>
         
         <div className="cart-items-container">
@@ -99,8 +101,8 @@ const CartDrawer = () => {
                 <path d="M4 12h16" />
                 <path d="M5 12v6h14v-6" />
               </svg>
-              <h3>Tu cesta está vacía</h3>
-              <p>Muebles y piezas restauradas a mano con historia. Explora el catálogo para encontrar la tuya.</p>
+              <h3>{t('cart.vaciaTitulo')}</h3>
+              <p>{t('cart.vaciaDesc')}</p>
               <button 
                 className="cart-explore-btn" 
                 onClick={() => {
@@ -108,7 +110,7 @@ const CartDrawer = () => {
                   navigate('/catalogo');
                 }}
               >
-                Explorar Colección
+                {t('cart.explorarColeccion')}
               </button>
             </div>
           ) : (
@@ -122,12 +124,12 @@ const CartDrawer = () => {
                 <div className="cart-item-details">
                   <div className="cart-item-meta">
                     <span className="cart-item-modality-badge">
-                      {item.modalidad === 'compra' ? 'Compra' : 'Alquiler'}
+                      {item.modalidad === 'compra' ? t('cart.compra') : t('cart.alquiler')}
                     </span>
                     <button 
                       className="cart-item-delete-btn" 
                       onClick={() => handleRemove(item.id)} 
-                      title="Eliminar artículo"
+                      title={t('cart.eliminarArticulo')}
                     >
                       ✕
                     </button>
@@ -152,8 +154,8 @@ const CartDrawer = () => {
                         disabled={(item.cantidad || 1) >= (Number(item.stock) > 0 ? Number(item.stock) : 1)}
                         title={
                           (Number(item.stock) > 0 ? Number(item.stock) : 1) <= 1
-                            ? 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.'
-                            : `Máximo ${item.stock} unidades disponibles`
+                            ? t('cart.soloUnaUnidad')
+                            : t('cart.maximoUnidades', { count: item.stock })
                         }
                       >
                         +
@@ -170,11 +172,11 @@ const CartDrawer = () => {
         {cartItems.length > 0 && (
           <div className="cart-footer">
             <p className="cart-promo-note">
-              ¿Tienes un código promocional? Podrás aplicarlo en el pago seguro.
+              {t('cart.promoNota')}
             </p>
 
             <div className="cart-subtotal-row">
-              <span>Subtotal</span>
+              <span>{t('cart.subtotal')}</span>
               <div>
                 <span>{cartTotal.toFixed(2)} €</span>
               </div>
@@ -183,7 +185,7 @@ const CartDrawer = () => {
             {/* C4: con alguna pieza sin precio (precios ocultos) no se puede pagar */}
             {hayLineasSinPrecio && <p className="cart-sin-precio-msg">{SIN_PRECIO_EN_CESTA}</p>}
             <button className="cart-checkout-btn" onClick={handleCheckoutClick} disabled={hayLineasSinPrecio}>
-              Confirmar Pedido
+              {t('cart.confirmarPedido')}
             </button>
           </div>
         )}

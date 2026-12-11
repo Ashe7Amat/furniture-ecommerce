@@ -4,6 +4,8 @@ import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
+import { useIdioma } from '../context/LanguageContext';
+import { IDIOMAS } from '../i18n/traducciones';
 import { getCategorias, getMuebles } from '../services/api';
 import { formatPrice } from '../utils/format';
 import { PLACEHOLDER_IMG } from '../utils/images';
@@ -30,6 +32,7 @@ const Header = () => {
   const { showToast } = useContext(ToastContext);
   const { favorites } = useContext(FavoritesContext);
   const { cartItems, toggleCart } = useContext(CartContext);
+  const { lang, setLang, t } = useIdioma();
   
   const [categorias, setCategorias] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -172,7 +175,7 @@ const Header = () => {
   const handleLogout = () => {
     logout();
     setIsDropdownOpen(false);
-    showToast('Sesión cerrada. ¡Gracias por visitarnos!', 'success');
+    showToast(t('header.sesionCerradaToast'), 'success');
     navigate('/');
   };
 
@@ -187,7 +190,7 @@ const Header = () => {
           <button
             className="hamburger-btn icon-btn"
             onClick={() => setIsMenuOpen(true)}
-            aria-label="Abrir el menú"
+            aria-label={t('header.abrirMenu')}
             aria-expanded={isMenuOpen}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="header-icon-svg" aria-hidden="true">
@@ -196,7 +199,7 @@ const Header = () => {
               <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
           </button>
-          <Link to="/" className="logo" aria-label={`${BRAND.nombreCorto}, ir al inicio`}><Logo className="logo-svg" /></Link>
+          <Link to="/" className="logo" aria-label={t('header.logoAria', { nombreCorto: BRAND.nombreCorto })}><Logo className="logo-svg" /></Link>
         </div>
         
         <div className="header-center">
@@ -205,17 +208,35 @@ const Header = () => {
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <span className="search-placeholder">¿Qué estás buscando?</span>
+            <span className="search-placeholder">{t('header.buscarPlaceholder')}</span>
           </button>
         </div>
 
         <div className="header-right">
+          {/* Selector compacto de idioma ES · EN · CA */}
+          <div className="lang-selector" role="group" aria-label={t('header.selectorIdioma')}>
+            {IDIOMAS.map((codigo, i) => (
+              <React.Fragment key={codigo}>
+                {i > 0 && <span className="lang-sep" aria-hidden="true">·</span>}
+                <button
+                  type="button"
+                  className={`lang-btn${lang === codigo ? ' is-active' : ''}`}
+                  onClick={() => setLang(codigo)}
+                  aria-pressed={lang === codigo}
+                  aria-label={t(`header.idioma.${codigo}`)}
+                >
+                  {codigo.toUpperCase()}
+                </button>
+              </React.Fragment>
+            ))}
+          </div>
+
           {/* Solo en el móvil (CSS): ahí la barra de búsqueda no cabe y está oculta (H39). */}
           <button
             type="button"
             className="icon-btn header-search-mobile-btn"
             onClick={openSearch}
-            aria-label="Buscar"
+            aria-label={t('header.buscar')}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="header-icon-svg" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
@@ -226,7 +247,7 @@ const Header = () => {
           <button
             className="icon-btn theme-toggle-btn"
             onClick={toggleTheme}
-            aria-label={isDarkTheme ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            aria-label={isDarkTheme ? t('header.modoClaro') : t('header.modoOscuro')}
             aria-pressed={isDarkTheme}
           >
             {isDarkTheme ? (
@@ -241,7 +262,7 @@ const Header = () => {
             )}
           </button>
 
-          <Link to="/cuenta?tab=favoritos" className="icon-btn header-fav-btn" aria-label="Favoritos">
+          <Link to="/cuenta?tab=favoritos" className="icon-btn header-fav-btn" aria-label={t('header.favoritos')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill={favorites.length > 0 ? "var(--accent-color)" : "none"} stroke={favorites.length > 0 ? "var(--accent-color)" : "currentColor"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="header-icon-svg" aria-hidden="true">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
@@ -250,31 +271,31 @@ const Header = () => {
           
           {user ? (
             <div className="user-menu" ref={dropdownRef}>
-              <button className="icon-btn user-menu-btn" onClick={toggleDropdown} aria-label="Cuenta">
+              <button className="icon-btn user-menu-btn" onClick={toggleDropdown} aria-label={t('header.cuenta')}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="header-icon-svg" aria-hidden="true">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
-                <span className="user-name">Hola, {user.nombre || user.email.split('@')[0]}</span>
+                <span className="user-name">{t('header.hola', { nombre: user.nombre || user.email.split('@')[0] })}</span>
               </button>
               {isDropdownOpen && (
                 <div className="user-dropdown">
                   <Link to="/cuenta" className="dropdown-item" onClick={() => setIsDropdownOpen(false)}>
-                    Mi Cuenta
+                    {t('header.miCuenta')}
                   </Link>
                   {user.rol === 'admin' && (
                     <Link to="/admin" className="dropdown-item" onClick={() => setIsDropdownOpen(false)}>
-                      Panel Admin
+                      {t('header.panelAdmin')}
                     </Link>
                   )}
                   <button className="dropdown-item logout-action" onClick={handleLogout}>
-                    Cerrar Sesión
+                    {t('header.cerrarSesion')}
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <Link to="/login" className="icon-btn" aria-label="Cuenta">
+            <Link to="/login" className="icon-btn" aria-label={t('header.cuenta')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="header-icon-svg" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
@@ -284,7 +305,7 @@ const Header = () => {
           
           <button
             className="icon-btn header-fav-btn"
-            aria-label={cartItems.length > 0 ? `Carrito, ${cartItems.length} ${cartItems.length === 1 ? 'artículo' : 'artículos'}` : 'Cesta'}
+            aria-label={cartItems.length > 0 ? t('header.carritoConItems', { count: cartItems.length, items: cartItems.length === 1 ? t('header.articulo') : t('header.articulos') }) : t('header.cesta')}
             onClick={toggleCart}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="header-icon-svg" aria-hidden="true">
@@ -302,7 +323,7 @@ const Header = () => {
         className={`search-overlay${isSearchOpen ? ' open' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Buscar en el catálogo"
+        aria-label={t('header.buscarCatalogo')}
         aria-hidden={!isSearchOpen}
       >
         <div className="search-backdrop" onClick={closeSearch}></div>
@@ -310,7 +331,7 @@ const Header = () => {
           <div className="search-panel-header">
             <input 
               type="text" 
-              placeholder="¿Qué estás buscando?" 
+              placeholder={t('header.buscarPlaceholder')} 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => {
@@ -321,14 +342,14 @@ const Header = () => {
               }}
               tabIndex={isSearchOpen ? 0 : -1}
               ref={searchInputRef}
-              aria-label="Buscar en el catálogo"
+              aria-label={t('header.buscarCatalogo')}
               autoComplete="off"
             />
-            <button className="close-search-btn" onClick={closeSearch} tabIndex={isSearchOpen ? 0 : -1}>✕ Cerrar</button>
+            <button className="close-search-btn" onClick={closeSearch} tabIndex={isSearchOpen ? 0 : -1}>{t('header.cerrar')}</button>
           </div>
           <div className="search-panel-content">
             <div className="search-suggestions">
-              <h2>Sugerencias</h2>
+              <h2>{t('header.sugerencias')}</h2>
               <ul>
                 {categorias.filter(cat => !cat.categoria_padre_id).map(cat => (
                   <li key={cat.id}>
@@ -339,7 +360,7 @@ const Header = () => {
               </ul>
             </div>
             <div className="search-results">
-              <h2>{searchTerm ? 'Resultados' : 'Te puede interesar'}</h2>
+              <h2>{searchTerm ? t('header.resultados') : t('header.tePuedeInteresar')}</h2>
 
               {/* Resultados predictivos */}
               {searchTerm.trim() ? (
@@ -367,7 +388,7 @@ const Header = () => {
                           </span>
                         </div>
                         <span className="search-live-price">
-                          {producto.precio_venta ? `${formatPrice(producto.precio_venta)} €` : (producto.precio_alquiler_dia ? `${formatPrice(producto.precio_alquiler_dia)} €/día` : '')}
+                          {producto.precio_venta ? `${formatPrice(producto.precio_venta)} €` : (producto.precio_alquiler_dia ? t('header.precioDia', { precio: formatPrice(producto.precio_alquiler_dia) }) : '')}
                         </span>
                       </Link>
                     ))}
@@ -377,24 +398,24 @@ const Header = () => {
                         className="search-view-all-btn"
                         onClick={irAlCatalogoConBusqueda}
                       >
-                        Ver los {searchResults.length} resultados en catálogo →
+                        {t('header.verResultados', { count: searchResults.length })}
                       </button>
                     )}
                   </div>
                 ) : (
                   <div className="no-results">
                     <p className="no-results-text">
-                      No se encontraron resultados para &ldquo;<strong>{searchTerm}</strong>&rdquo;
+                      {t('header.sinResultados')} &ldquo;<strong>{searchTerm}</strong>&rdquo;
                     </p>
                     <button type="button" className="clear-search-btn" onClick={clearSearchTerm}>
-                      Limpiar búsqueda
+                      {t('header.limpiarBusqueda')}
                     </button>
                   </div>
                 )
               ) : (
                 /* Estado vacío — grid editorial por defecto */
                 <div className="search-results-grid">
-                  <p className="no-results-text">Empieza a escribir para ver muebles...</p>
+                  <p className="no-results-text">{t('header.empiezaEscribir')}</p>
                 </div>
               )}
             </div>
@@ -409,23 +430,23 @@ const Header = () => {
         {/* Primera capa (Main Menu) */}
         <div className={`mega-menu-panel primary-panel${isMenuOpen ? ' open' : ''}${isProductsMenuOpen ? ' shifted' : ''}`}>
           <div className="mega-menu-header">
-            <Link to="/" className="logo" aria-label={`${BRAND.nombreCorto}, ir al inicio`} onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }}><Logo className="logo-svg" /></Link>
-            <button className="mega-menu-close" onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }} aria-label="Cerrar el menú">✕</button>
+            <Link to="/" className="logo" aria-label={t('header.logoAria', { nombreCorto: BRAND.nombreCorto })} onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }}><Logo className="logo-svg" /></Link>
+            <button className="mega-menu-close" onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }} aria-label={t('header.cerrarMenu')}>✕</button>
           </div>
           <ul className="mega-menu-list">
             <li>
               <button className="mega-menu-item" onClick={() => setIsProductsMenuOpen(true)}>
-                Productos <span className="arrow">›</span>
+                {t('header.productos')} <span className="arrow">›</span>
               </button>
             </li>
             <li>
               <button className="mega-menu-item" onClick={() => handleLinkClick('/catalogo')}>
-                Novedades
+                {t('header.novedades')}
               </button>
             </li>
             <li>
               <button className="mega-menu-item" onClick={() => handleLinkClick('/sobre-nosotros')}>
-                Inspiración
+                {t('header.inspiracion')}
               </button>
             </li>
           </ul>
@@ -434,9 +455,9 @@ const Header = () => {
         {/* Segunda capa (Products Submenu) */}
         <div className={`mega-menu-panel secondary-panel${isProductsMenuOpen ? ' open' : ''}`}>
           <div className="mega-menu-header">
-            <button className="mega-menu-back" onClick={() => setIsProductsMenuOpen(false)}>‹ Volver</button>
-            <h2>Productos</h2>
-            <button className="mega-menu-close" onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }} aria-label="Cerrar el menú">✕</button>
+            <button className="mega-menu-back" onClick={() => setIsProductsMenuOpen(false)}>{t('header.volver')}</button>
+            <h2>{t('header.productos')}</h2>
+            <button className="mega-menu-close" onClick={() => { setIsMenuOpen(false); setIsProductsMenuOpen(false); }} aria-label={t('header.cerrarMenu')}>✕</button>
           </div>
           <ul className="mega-menu-list sub-list">
             {categorias.filter(cat => !cat.categoria_padre_id).map(general => (
