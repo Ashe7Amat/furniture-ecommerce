@@ -3,10 +3,12 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { CartProvider } from './context/CartContext';
+import { CompareProvider } from './context/CompareContext';
 import { ToastProvider } from './context/ToastContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import BarraComparador from './components/BarraComparador';
 import ProtectedRoute from './components/ProtectedRoute';
 import CookieConsent from './components/CookieConsent';
 import Home from './pages/Home'; // Inmediato (landing)
@@ -41,7 +43,8 @@ function App() {
       <AuthProvider>
         <FavoritesProvider>
           <CartProvider>
-            <BrowserRouter>
+            <CompareProvider>
+              <BrowserRouter>
               <ScrollToTop />
               <div className="app-container">
                 <a href="#contenido" className="skip-link saltar-al-contenido">Saltar al contenido</a>
@@ -89,12 +92,14 @@ function App() {
                 </main>
                 <Footer />
                 <CartDrawer />
+                <BarraComparador />
                 <Suspense fallback={null}>
                   <MusicaDeFondo />
                 </Suspense>
                 <CookieConsent />
               </div>
             </BrowserRouter>
+            </CompareProvider>
           </CartProvider>
         </FavoritesProvider>
       </AuthProvider>

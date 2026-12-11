@@ -1,0 +1,74 @@
+.filtros-activos {
+  max-width: 1200px;
+  margin: -18px auto 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filtros-activos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.filtro-chip:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-alt);
+}
+
+.filtro-chip-etiqueta {
+  color: var(--color-secondary);
+  font-weight: 500;
+}
+
+.filtro-chip-valor {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.filtro-chip-cerrar {
+  color: var(--color-accent-text);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
+  margin-left: 2px;
+}
+
+.filtros-limpiar-btn {
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  color: var(--color-accent-text);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.filtros-limpiar-btn:hover {
+  color: var(--color-primary);
+}

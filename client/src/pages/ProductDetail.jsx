@@ -23,6 +23,9 @@ import ReferenciaProducto from '../components/ReferenciaProducto';
 import ModalContacto from '../components/ModalContacto';
 import ProductCard from '../components/ProductCard';
 import ImageLightbox from '../components/ImageLightbox';
+import EscalaVisual from '../components/EscalaVisual';
+import VistosRecientemente from '../components/VistosRecientemente';
+import { registrarVistoRecientemente } from '../utils/vistosRecientemente';
 import { reservasActivas, sumarDias, fechaSinDia } from '../utils/reservas';
 import { extraerMedidas } from '../utils/medidas';
 import { BRAND } from '../theme/brand.config';
@@ -88,6 +91,7 @@ const ProductDetail = () => {
             : PLACEHOLDER_IMG);
           setModalidad(data.precio_venta ? 'compra' : 'alquiler');
           setCantidad(1);
+          registrarVistoRecientemente(data.id);
           trackEvent('view_item', {
             item_id: data.id,
             item_name: data.nombre,
@@ -765,6 +769,11 @@ const ProductDetail = () => {
                     <span className="pd-tech-label">Medidas:</span>
                     <span className="pd-tech-val">{medidasExtraidas}</span>
                   </div>
+                  <EscalaVisual
+                    medidas={mueble.medidas}
+                    descripcion={mueble.descripcion}
+                    nombre={mueble.nombre}
+                  />
                   {materialTexto && (
                     <div className="pd-tech-row">
                       <span className="pd-tech-label">Material:</span>
@@ -815,6 +824,8 @@ const ProductDetail = () => {
           </div>
         </section>
       )}
+
+      <VistosRecientemente excluirId={mueble.id} />
 
       {/* BARRA STICKY INFERIOR AL HACER SCROLL */}
       {stickyVisible && (
