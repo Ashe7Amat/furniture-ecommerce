@@ -1,0 +1,27 @@
+.vistos-recientemente {
+  max-width: 1200px;
+  margin: 56px auto 12px;
+  padding-top: 36px;
+  border-top: 1px solid var(--color-border);
+}
+
+.vistos-recientemente-titulo {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  margin: 0 0 22px;
+}
+
+.vistos-recientemente-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 600px) {
+  .vistos-recientemente-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

@@ -3,13 +3,14 @@
 // precios ocultos (MOSTRAR_PRECIOS), todas las piezas llegan sin precio y ordenar por precio no
 // haría nada. El orden elegido va en la URL (?orden=), como la categoría.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import Catalog from './Catalog';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
 import { getMuebles, getCategorias } from '../services/api';
+import { registrarVistoRecientemente } from '../utils/vistosRecientemente';
 
 vi.mock('../services/api');
 
@@ -356,6 +357,57 @@ describe('Catalog — búsqueda, filtros en URL y paginación', () => {
     await user.click(screen.getByRole('button', { name: /Cargar más piezas \(6 restantes\)/i }));
     expect(nombres()).toHaveLength(30);
     expect(screen.getByText('Mostrando 30 de 30 piezas')).toBeInTheDocument();
+  });
+});
+
+describe('Catalog — filtros Material / Época, chips activos y vistos recientemente', () => {
+  it('oculta los selectores de Material y Época cuando el catálogo no tiene esos datos', async () => {
+    await montar(SIN_PRECIOS);
+    expect(screen.queryByLabelText('Material')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Época')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument();
+  });
+
+  it('extrae opciones únicas de Material y Época, sincroniza URL y permite quitar chips o limpiar todo', async () => {
+    const user = userEvent.setup();
+    await montar([
+      { ...pieza('a', 'Aparador'), material: 'Roble', epoca: 'Años 60' },
+      { ...pieza('b', 'Silla'), material: 'roble', epoca: 'Años 70' },
+      { ...pieza('c', 'Lámpara'), material: 'Latón', epoca: 'Años 60' }
+    ]);
+
+    const selMaterial = screen.getByLabelText('Material');
+    const selEpoca = screen.getByLabelText('Época');
+    expect([...selMaterial.options].map((o) => o.value)).toEqual(['', 'Latón', 'Roble']);
+    expect([...selEpoca.options].map((o) => o.value)).toEqual(['', 'Años 60', 'Años 70']);
+
+    await user.selectOptions(selMaterial, 'Roble');
+    expect(parametroUrl('material')).toBe('Roble');
+    expect(nombres()).toEqual(['Aparador', 'Silla']);
+
+    await user.selectOptions(selEpoca, 'Años 60');
+    expect(parametroUrl('epoca')).toBe('Años 60');
+    expect(nombres()).toEqual(['Aparador']);
+
+    const chips = screen.getByRole('region', { name: 'Filtros activos' });
+    expect(within(chips).getByRole('button', { name: 'Quitar filtro Material: Roble' })).toBeInTheDocument();
+    expect(within(chips).getByRole('button', { name: 'Quitar filtro Época: Años 60' })).toBeInTheDocument();
+
+    await user.click(within(chips).getByRole('button', { name: 'Quitar filtro Material: Roble' }));
+    expect(parametroUrl('material')).toBeNull();
+    expect(nombres()).toEqual(['Aparador', 'Lámpara']);
+
+    await user.click(within(chips).getByRole('button', { name: 'Limpiar todo' }));
+    expect(busquedaUrl()).toBe('');
+    expect(nombres()).toEqual(['Aparador', 'Silla', 'Lámpara']);
+  });
+
+  it('muestra la sección Vistos recientemente al final del catálogo cuando hay historial', async () => {
+    registrarVistoRecientemente('b');
+    await montar([pieza('a', 'Aparador'), pieza('b', 'Banco')]);
+
+    const recientes = screen.getByRole('region', { name: 'Vistos recientemente' });
+    expect(within(recientes).getByText('Banco')).toBeInTheDocument();
   });
 });
 

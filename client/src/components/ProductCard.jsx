@@ -2,6 +2,7 @@
 import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { CompareContext } from '../context/CompareContext';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { PLACEHOLDER_IMG, miniatura, obtenerVariantesWebp } from '../utils/images';
 import QuickViewModal from './QuickViewModal';
@@ -11,11 +12,13 @@ import ReferenciaProducto from './ReferenciaProducto';
 // nivelTitulo: el catálogo pinta las tarjetas bajo su h1 (h2); la portada, bajo «Piezas destacadas» (h3).
 const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   const { toggleFavorite, isFavorite, favorites } = useContext(FavoritesContext);
+  const { toggleCompare, isInCompare } = useContext(CompareContext) || {};
   const [isPopping, setIsPopping] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const isFav = typeof isFavorite === 'function'
     ? isFavorite(mueble.id)
     : Boolean(favorites?.includes(mueble.id));
+  const enComparador = typeof isInCompare === 'function' ? isInCompare(mueble.id) : false;
   // La tarjeta pinta la foto a unos 300 px: la miniatura de 400 px si la tiene (H61).
   const imageUrl = mueble.imagenes && mueble.imagenes.length > 0
     ? miniatura(mueble.imagenes[0])
@@ -39,6 +42,12 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   const handleQuickView = (e) => {
     e.preventDefault();
     setIsQuickViewOpen(true);
+  };
+
+  const handleCompareClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleCompare?.(mueble);
   };
 
   const esVendido = mueble.estado === 'vendido';
@@ -122,6 +131,32 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </button>
+
+          {typeof toggleCompare === 'function' && (
+            <button
+              type="button"
+              className={`compare-btn ${enComparador ? 'is-active' : ''}`}
+              onClick={handleCompareClick}
+              aria-pressed={enComparador}
+              aria-label={enComparador ? `Quitar ${mueble.nombre || 'pieza'} del comparador` : `Comparar ${mueble.nombre || 'pieza'}`}
+              title={enComparador ? 'En el comparador' : 'Comparar pieza'}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="7" height="16" rx="1.5" />
+                <rect x="14" y="4" width="7" height="16" rx="1.5" />
+              </svg>
+            </button>
+          )}
 
           {!esVendido && !esAlquilado && (
             <button className="quick-view-btn" onClick={handleQuickView}>Vista rápida</button>

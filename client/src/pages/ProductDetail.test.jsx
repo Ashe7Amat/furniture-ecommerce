@@ -17,6 +17,7 @@ import { getDisponibilidad, getPresupuestoReserva, crearSesionPagoReserva } from
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
 import { BRAND } from '../theme/brand.config';
+import { obtenerVistosRecientemente, registrarVistoRecientemente } from '../utils/vistosRecientemente';
 
 vi.mock('../services/api');
 
@@ -58,6 +59,7 @@ const opcion = (texto) => screen.getByText(texto).closest('button');
 
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
   vi.stubEnv('VITE_RESERVAS_ACTIVAS', '');
 });
 afterEach(() => {
@@ -953,5 +955,29 @@ describe('ProductDetail, SEO: datos estructurados y canonical', () => {
 
     expect(jsonLd('producto').offers).toBeUndefined();
     expect(document.head.innerHTML).not.toMatch(/"price"/);
+  });
+});
+
+describe('ProductDetail — EscalaVisual y VistosRecientemente', () => {
+  it('muestra EscalaVisual bajo Medidas cuando son parseables y la omite si no', async () => {
+    const { user } = await montar({ ...MUEBLE, medidas: '120 x 45 x 85 cm' });
+    await user.click(screen.getByRole('button', { name: /Detalles del artículo/ }));
+    expect(screen.getByText('Escala aproximada frente a una persona (175 cm)')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Escala visual de Aparador de roble/i })).toBeInTheDocument();
+  });
+
+  it('registra la pieza visitada y muestra Vistos recientemente excluyendo la actual', async () => {
+    registrarVistoRecientemente('prev-1');
+    getMuebles.mockResolvedValue([
+      MUEBLE,
+      { id: 'prev-1', nombre: 'Consola antigua', estado: 'disponible', imagenes: [] }
+    ]);
+
+    await montar();
+
+    expect(obtenerVistosRecientemente()[0]).toBe(MUEBLE.id);
+    const recientes = await screen.findByRole('region', { name: 'Vistos recientemente' });
+    expect(within(recientes).getByText('Consola antigua')).toBeInTheDocument();
+    expect(within(recientes).queryByText(MUEBLE.nombre)).not.toBeInTheDocument();
   });
 });

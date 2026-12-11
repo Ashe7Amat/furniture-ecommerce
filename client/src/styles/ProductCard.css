@@ -278,3 +278,37 @@
   color: var(--accent-text);
   transform: translateX(3px);
 }
+
+/* Botón discreto de comparador debajo del corazón */
+.compare-btn {
+  position: absolute;
+  top: 60px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(var(--color-photo-btn-rgb), 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(var(--color-white-rgb), 0.2);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  padding: 0;
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.compare-btn:hover {
+  background: rgba(var(--color-photo-btn-rgb), 0.85);
+  transform: scale(1.06);
+  border-color: rgba(var(--color-white-rgb), 0.45);
+}
+
+.compare-btn.is-active {
+  background: var(--color-cta);
+  border-color: var(--color-accent);
+  color: var(--color-on-dark);
+}

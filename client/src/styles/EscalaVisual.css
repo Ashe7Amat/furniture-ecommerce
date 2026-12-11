@@ -1,0 +1,71 @@
+.escala-visual {
+  margin: 12px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.escala-visual-titulo {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin-bottom: 8px;
+  letter-spacing: 0.02em;
+}
+
+.escala-visual-svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.escala-suelo {
+  stroke: var(--color-border);
+  stroke-width: 1.2;
+}
+
+.escala-cota {
+  stroke: var(--color-secondary);
+  stroke-width: 1;
+}
+
+.escala-cota--pieza {
+  stroke: var(--color-accent-text);
+}
+
+.escala-persona {
+  fill: var(--color-surface-alt);
+  stroke: var(--color-secondary);
+  stroke-width: 1.2;
+}
+
+.escala-pieza {
+  fill: var(--color-etiqueta-bg);
+  fill-opacity: 0.65;
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+}
+
+.escala-texto-cota {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--color-secondary);
+}
+
+.escala-texto-pieza {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--color-primary);
+}
+
+.escala-visual-leyenda {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}

@@ -8,6 +8,8 @@ import ProductsTable from '../components/ProductsTable';
 import CatalogViewToggle from '../components/CatalogViewToggle';
 import ProductSkeleton from '../components/ProductSkeleton';
 import CategorySlider from '../components/CategorySlider';
+import FiltrosActivosChips from '../components/FiltrosActivosChips';
+import VistosRecientemente from '../components/VistosRecientemente';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
@@ -32,11 +34,24 @@ const normalizarTexto = (texto) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
+const extraerOpciones = (lista, campo) => {
+  const mapa = new Map();
+  for (const item of lista) {
+    const bruto = typeof item?.[campo] === 'string' ? item[campo].trim() : '';
+    if (!bruto) continue;
+    const clave = normalizarTexto(bruto);
+    if (!mapa.has(clave)) mapa.set(clave, bruto);
+  }
+  return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+};
+
 export default function Catalog() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoriaUrl = searchParams.get('categoria');
   const showFavorites = searchParams.get('favorites') === 'true';
   const qUrl = searchParams.get('q') || '';
+  const materialUrl = searchParams.get('material') || '';
+  const epocaUrl = searchParams.get('epoca') || '';
   const soloDisponibles = searchParams.get('disponible') === '1';
   const modalidadUrl = searchParams.get('modalidad');
   const modalidadFiltro = modalidadUrl === 'compra' || modalidadUrl === 'alquiler' ? modalidadUrl : '';
@@ -85,6 +100,16 @@ export default function Catalog() {
   const hayPrecios = useMemo(() => todosLosMuebles.some(tienePrecio), [todosLosMuebles]);
   const hayVenta = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_venta) > 0), [todosLosMuebles]);
   const hayAlquiler = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_alquiler_dia) > 0), [todosLosMuebles]);
+  const materialesDisponibles = useMemo(() => extraerOpciones(todosLosMuebles, 'material'), [todosLosMuebles]);
+  const epocasDisponibles = useMemo(() => extraerOpciones(todosLosMuebles, 'epoca'), [todosLosMuebles]);
+  const materialSeleccionado = useMemo(
+    () => materialesDisponibles.find((op) => normalizarTexto(op) === normalizarTexto(materialUrl)) || materialUrl,
+    [materialesDisponibles, materialUrl]
+  );
+  const epocaSeleccionada = useMemo(
+    () => epocasDisponibles.find((op) => normalizarTexto(op) === normalizarTexto(epocaUrl)) || epocaUrl,
+    [epocasDisponibles, epocaUrl]
+  );
   const ordenPorPrecio = loading || hayPrecios;
   // El orden que se aplica de verdad: uno de precio sin precios (p. ej. un enlace con ?orden=menor
   // cuando los precios están ocultos) se comporta como "recomendados", y así lo enseña el selector.
@@ -92,7 +117,7 @@ export default function Catalog() {
 
   useEffect(() => {
     setVisibles(POR_PAGINA);
-  }, [categoriaUrl, showFavorites, qUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden]);
+  }, [categoriaUrl, showFavorites, qUrl, materialUrl, epocaUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden]);
 
   // 2. Filtrar y ordenar — NUNCA muta todosLosMuebles. Con useMemo en vez de un
   // useEffect+setState aparte: se recalcula solo cuando algo relevante cambia, sin
@@ -132,6 +157,18 @@ export default function Catalog() {
         normalizarTexto(m.referencia).includes(termino) ||
         normalizarTexto(m.descripcion).includes(termino)
       );
+    }
+
+    // Filtro: Material
+    if (materialUrl.trim()) {
+      const matBuscado = normalizarTexto(materialUrl.trim());
+      resultado = resultado.filter((m) => normalizarTexto(m.material?.trim()) === matBuscado);
+    }
+
+    // Filtro: Época
+    if (epocaUrl.trim()) {
+      const epocaBuscada = normalizarTexto(epocaUrl.trim());
+      resultado = resultado.filter((m) => normalizarTexto(m.epoca?.trim()) === epocaBuscada);
     }
 
     // Filtro: Disponible
@@ -175,7 +212,7 @@ export default function Catalog() {
     }
 
     return resultado;
-  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, modalidadFiltro, precioMaxUrl, hayPrecios]);
+  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, materialUrl, epocaUrl, modalidadFiltro, precioMaxUrl, hayPrecios]);
 
   const mueblesVisibles = useMemo(
     () => mueblesFiltrados.slice(0, visibles),
@@ -326,6 +363,40 @@ export default function Catalog() {
           </select>
         </div>
 
+        {!loading && materialesDisponibles.length > 0 && (
+          <div className="filter-group">
+            <label htmlFor="material-select">Material</label>
+            <select
+              id="material-select"
+              value={materialSeleccionado}
+              onChange={(e) => actualizarParametro('material', e.target.value)}
+              className="filter-select"
+            >
+              <option value="">Todos</option>
+              {materialesDisponibles.map((mat) => (
+                <option key={mat} value={mat}>{mat}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {!loading && epocasDisponibles.length > 0 && (
+          <div className="filter-group">
+            <label htmlFor="epoca-select">Época</label>
+            <select
+              id="epoca-select"
+              value={epocaSeleccionada}
+              onChange={(e) => actualizarParametro('epoca', e.target.value)}
+              className="filter-select"
+            >
+              <option value="">Todas</option>
+              {epocasDisponibles.map((ep) => (
+                <option key={ep} value={ep}>{ep}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {!loading && (hayVenta || hayAlquiler) && (
           <div className="filter-group">
             <label htmlFor="modalidad-select">Modalidad</label>
@@ -397,6 +468,20 @@ export default function Catalog() {
         </div>
       </div>
 
+      <FiltrosActivosChips
+        categoria={categoriaUrl || ''}
+        favoritos={showFavorites}
+        busqueda={qUrl}
+        material={materialSeleccionado}
+        epoca={epocaSeleccionada}
+        modalidad={modalidadFiltro}
+        precioMax={precioMaxUrl}
+        soloDisponibles={soloDisponibles}
+        orden={orden}
+        onQuitar={(clave) => actualizarParametro(clave, '')}
+        onLimpiarTodo={limpiarFiltros}
+      />
+
       {/* SKELETON LOADERS mientras carga */}
       {loading ? (
         <div className={`products-grid ${vista === 'grid-large' ? 'products-grid--large' : vista === 'grid-compact' ? 'products-grid--compact' : 'products-grid--normal'}`}>
@@ -416,7 +501,7 @@ export default function Catalog() {
             <ProductsTable productos={mueblesVisibles} />
           ) : (
             <div
-              key={`${categoriaUrl || 'all'}-${qUrl}-${modalidadFiltro}-${soloDisponibles}`}
+              key={`${categoriaUrl || 'all'}-${qUrl}-${materialUrl}-${epocaUrl}-${modalidadFiltro}-${soloDisponibles}`}
               className={`products-grid products-grid--animated ${vista === 'grid-large' ? 'products-grid--large' : vista === 'grid-compact' ? 'products-grid--compact' : 'products-grid--normal'}`}
             >
               {mueblesVisibles.map((mueble, index) => (
@@ -448,13 +533,15 @@ export default function Catalog() {
           <p>Explora nuestro catálogo para descubrir nuestras piezas.</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
-          {(showFavorites || categoriaUrl || soloDisponibles || qUrl || modalidadFiltro || precioMaxUrl) && (
+          {(showFavorites || categoriaUrl || soloDisponibles || qUrl || materialUrl || epocaUrl || modalidadFiltro || precioMaxUrl) && (
             <button type="button" className="empty-state-btn" onClick={limpiarFiltros}>
               {showFavorites ? 'Explorar catálogo' : 'Ver todo el catálogo'}
             </button>
           )}
         </div>
       )}
+
+      {!loading && <VistosRecientemente muebles={todosLosMuebles} />}
     </div>
   );
 }

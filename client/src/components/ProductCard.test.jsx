@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import ProductCard from './ProductCard';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
+import { CompareContext } from '../context/CompareContext';
 import { PLACEHOLDER_IMG } from '../utils/images';
 
 // Contextos "de mentira" para no depender de los providers reales (que a su vez dependen
@@ -233,6 +234,52 @@ describe('ProductCard', () => {
       expect(hoverImg).toBeInTheDocument();
       expect(hoverImg).toHaveAttribute('src', 'sofa-2.jpg');
       expect(screen.getByText('3 fotos')).toBeInTheDocument();
+    });
+  });
+
+  describe('Comparador en tarjeta', () => {
+    it('es tolerante cuando CompareContext está ausente o vacío', () => {
+      renderProductCard({ id: '14', nombre: 'Mesita', estado: 'disponible' });
+      expect(screen.queryByRole('button', { name: /Comparar/i })).not.toBeInTheDocument();
+    });
+
+    it('muestra el botón de comparar cuando CompareContext está disponible y alterna el estado activo', async () => {
+      const user = userEvent.setup();
+      const toggleCompare = vi.fn();
+      const mueble = { id: '15', nombre: 'Consola latón', estado: 'disponible' };
+
+      const { rerender } = render(
+        <MemoryRouter>
+          <CartContext.Provider value={{ addToCart: vi.fn() }}>
+            <FavoritesContext.Provider value={{ toggleFavorite: vi.fn(), isFavorite: () => false }}>
+              <CompareContext.Provider value={{ toggleCompare, isInCompare: () => false }}>
+                <ProductCard mueble={mueble} />
+              </CompareContext.Provider>
+            </FavoritesContext.Provider>
+          </CartContext.Provider>
+        </MemoryRouter>
+      );
+
+      const boton = screen.getByRole('button', { name: 'Comparar Consola latón' });
+      expect(boton).toHaveAttribute('aria-pressed', 'false');
+      await user.click(boton);
+      expect(toggleCompare).toHaveBeenCalledWith(mueble);
+
+      rerender(
+        <MemoryRouter>
+          <CartContext.Provider value={{ addToCart: vi.fn() }}>
+            <FavoritesContext.Provider value={{ toggleFavorite: vi.fn(), isFavorite: () => false }}>
+              <CompareContext.Provider value={{ toggleCompare, isInCompare: () => true }}>
+                <ProductCard mueble={mueble} />
+              </CompareContext.Provider>
+            </FavoritesContext.Provider>
+          </CartContext.Provider>
+        </MemoryRouter>
+      );
+
+      const botonActivo = screen.getByRole('button', { name: 'Quitar Consola latón del comparador' });
+      expect(botonActivo).toHaveAttribute('aria-pressed', 'true');
+      expect(botonActivo).toHaveClass('is-active');
     });
   });
 });
