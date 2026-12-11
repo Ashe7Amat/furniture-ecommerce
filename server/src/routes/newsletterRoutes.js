@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const { suscribirNewsletter } = require('../controllers/newsletterController');
+const { suscribirNewsletter, darDeBajaNewsletter } = require('../controllers/newsletterController');
 const { validar } = require('../middleware/validar');
 const { schemaNewsletter } = require('../schemas/newsletter');
 
@@ -30,5 +30,8 @@ router.post(
   validar(schemaNewsletter),
   suscribirNewsletter
 );
+
+router.get('/baja', limitadorNewsletter, darDeBajaNewsletter);
+router.post('/baja', limitadorNewsletter, darDeBajaNewsletter);
 
 module.exports = router;

@@ -8,9 +8,11 @@ import ImportarCatalogoModal from '../modales/ImportarCatalogoModal';
 import AsignarAlquilerModal from '../modales/AsignarAlquilerModal';
 import EtiquetasModal from '../modales/EtiquetasModal';
 import PrecioEditable from '../PrecioEditable';
+import StockEditable from '../StockEditable';
 import MenuAcciones from '../MenuAcciones';
 import { ejecutarLote, textoLoteAMedias } from '../lotes';
 import { textoResultadoAlquiler } from '../precios';
+import { FILTROS_RAPIDOS_INVENTARIO } from '../saludCatalogo';
 
 const OPCIONES_ESTADO = [
   { valor: 'disponible', etiqueta: 'Disponible' },
@@ -141,6 +143,8 @@ const InventarioTab = ({
     setFiltroCategoria,
     filtroEstado,
     setFiltroEstado,
+    filtroRapido,
+    setFiltroRapido,
     orden,
     setOrden,
     setPagina,
@@ -286,6 +290,17 @@ const InventarioTab = ({
   };
   const avisarPrecioNoValido = (texto) => showToast(texto, 'error');
 
+  const guardarStock = async (id, valor) => {
+    const res = await updateMueble(id, { stock: valor });
+    if (!res) {
+      showToast('Error al guardar', 'error');
+      return false;
+    }
+    showToast('Stock guardado', 'success');
+    recargarMuebles();
+    return true;
+  };
+
   const trasAsignarAlquiler = ({ hechos, fallidos, total }) => {
     showToast(textoResultadoAlquiler(hechos, total), fallidos.length === 0 ? 'success' : 'error');
     setSeleccionados(fallidos);
@@ -378,7 +393,7 @@ const InventarioTab = ({
           <option value="precio_desc">Precio: mayor a menor</option>
         </select>
 
-        {(busqueda || filtroCategoria || filtroEstado || orden !== 'recientes') && (
+        {(busqueda || filtroCategoria || filtroEstado || filtroRapido || orden !== 'recientes') && (
           <button
             type="button"
             className="admin-btn-ghost inv-clear-btn"
@@ -387,6 +402,25 @@ const InventarioTab = ({
             Limpiar filtros
           </button>
         )}
+      </div>
+
+      <div className="inv-quick-filters" role="group" aria-label="Filtros rápidos">
+        {FILTROS_RAPIDOS_INVENTARIO.map((filtro) => {
+          const activo = filtroRapido === filtro.id;
+          const total = muebles.filter(filtro.coincide).length;
+          return (
+            <button
+              key={filtro.id}
+              type="button"
+              className={`inv-quick-chip ${activo ? 'is-active' : ''}`}
+              aria-pressed={activo}
+              onClick={() => setFiltroRapido(activo ? '' : filtro.id)}
+            >
+              <span>{filtro.etiqueta}</span>
+              <span className="inv-quick-count">{total}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* BARRA DE ACCIONES EN LOTE */}
@@ -450,7 +484,9 @@ const InventarioTab = ({
               <span className="inv-ref">Referencia</span>
               <span>Nombre</span>
               <span className="inv-category">Categoría</span>
+              <span className="inv-ficha-head">Ficha técnica</span>
               <span>Estado</span>
+              <span className="inv-stock-head">Stock</span>
               <span className="inv-price inv-precios">
                 <span>Venta</span>
                 <span>Alquiler/día</span>
@@ -495,6 +531,18 @@ const InventarioTab = ({
 
                   <span className="inv-category">{m.categoria || '—'}</span>
 
+                  <div className="inv-ficha">
+                    {m.material || m.epoca || m.medidas ? (
+                      <>
+                        {m.material && <span className="inv-ficha-dato" title={`Material: ${m.material}`}>{m.material}</span>}
+                        {m.epoca && <span className="inv-ficha-dato" title={`Época: ${m.epoca}`}>{m.epoca}</span>}
+                        {m.medidas && <span className="inv-ficha-dato" title={`Medidas: ${m.medidas}`}>{m.medidas}</span>}
+                      </>
+                    ) : (
+                      <span className="inv-ficha-vacia">Sin ficha</span>
+                    )}
+                  </div>
+
                   {/* Badge de Estado con desplegable en lugar de <select> nativo */}
                   <span>
                     <EstadoBadgeMenu
@@ -509,6 +557,15 @@ const InventarioTab = ({
                           showToast('Error al cambiar estado', 'error');
                         }
                       }}
+                    />
+                  </span>
+
+                  <span className="inv-stock-slot">
+                    <StockEditable
+                      valor={m.stock}
+                      etiqueta={`Stock de ${m.nombre}`}
+                      onGuardar={(valor) => guardarStock(m.id, valor)}
+                      onInvalido={avisarPrecioNoValido}
                     />
                   </span>
 

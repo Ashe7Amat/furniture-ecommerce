@@ -795,11 +795,11 @@
 .inventory-head-row,
 .inventory-list-item {
   display: grid;
-  grid-template-columns: 28px 56px 116px 2.2fr 1.1fr 1.1fr 1.15fr 124px;
+  grid-template-columns: 28px 56px 110px 1.8fr 1fr 1.4fr 1fr 82px 1.1fr 120px;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   padding: 14px 20px;
-  min-width: 780px;
+  min-width: 960px;
 }
 
 .inventory-head-row {
@@ -1104,6 +1104,7 @@
 }
 
 .inv-precios:hover .inv-precio-lapiz,
+.inv-stock:hover .inv-precio-lapiz,
 .inv-precio-lapiz:focus-visible {
   opacity: 1;
   color: var(--color-primary);
@@ -3328,6 +3329,146 @@
 .admin-text-muted {
   color: var(--color-secondary);
   font-size: 0.85rem;
+}
+
+/* ─── Filtros rápidos, ficha técnica y stock en Inventario ─── */
+.inv-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.inv-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-secondary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.inv-quick-chip:hover {
+  border-color: var(--color-accent);
+  color: var(--color-primary);
+}
+
+.inv-quick-chip.is-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.inv-quick-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-quick-chip.is-active .inv-quick-count {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.inv-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--color-secondary);
+}
+
+.inv-ficha-dato {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-primary);
+}
+
+.inv-ficha-vacia {
+  font-style: italic;
+  opacity: 0.72;
+}
+
+.inv-stock-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.inv-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+}
+
+.inv-stock-valor {
+  cursor: text;
+}
+
+.inv-stock-valor.is-agotado {
+  color: var(--color-danger);
+}
+
+.inv-stock-input {
+  width: 64px;
+}
+
+/* ─── Subvista Newsletter en Mensajes y Salud del Catálogo en Resumen ─── */
+.mensajes-subtabs {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mensajes-subtab.is-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.newsletter-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.newsletter-panel-count {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.resumen-salud {
+  margin-top: 36px;
+}
+
+.resumen-salud-grid {
+  margin-top: 14px;
 }
 
 

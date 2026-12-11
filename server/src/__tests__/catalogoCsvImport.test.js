@@ -332,4 +332,30 @@ describe('aplicar (modo apply)', () => {
     assert.equal(res.body.error, 'Error al importar el catálogo.');
     assert.equal(altas().length, 0);
   });
+
+  test('acepta e importa stock, material, epoca y medidas y valida valores inválidos', async () => {
+    const csvFicha = [
+      'nombre;categoria;stock;material;epoca;medidas',
+      'Vitrina;Sillas y asientos;3;Roble y latón;Años 40;120 x 45 x 190 cm'
+    ].join('\n');
+    const resOk = await importar(csvFicha, 'apply');
+    assert.equal(resOk.status, 200);
+    assert.equal(resOk.body.creadas, 1);
+    const [vitrina] = altas().map((a) => a.fila);
+    assert.equal(vitrina.stock, 3);
+    assert.equal(vitrina.material, 'Roble y latón');
+    assert.equal(vitrina.epoca, 'Años 40');
+    assert.equal(vitrina.medidas, '120 x 45 x 190 cm');
+
+    const csvMalo = [
+      'nombre;categoria;stock;material;epoca;medidas',
+      `Silla;Sillas y asientos;-1;${'a'.repeat(201)};${'b'.repeat(121)};${'c'.repeat(121)}`
+    ].join('\n');
+    const resErr = await importar(csvMalo, 'preview');
+    assert.equal(resErr.body.validas, 0);
+    assert.match(resErr.body.errores[0].motivo, /stock debe ser un número entero/);
+    assert.match(resErr.body.errores[0].motivo, /material no puede superar/);
+    assert.match(resErr.body.errores[0].motivo, /época no puede superar/);
+    assert.match(resErr.body.errores[0].motivo, /medidas no puede superar/);
+  });
 });

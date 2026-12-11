@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../../../utils/ordenarPorReferencia';
+import { FILTROS_RAPIDOS_INVENTARIO } from '../saludCatalogo';
 
 export const PAGE_SIZE = 20;
 
@@ -9,6 +10,7 @@ const useInventarioVista = (muebles) => {
   const [busqueda, setBusqueda] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('');
+  const [filtroRapido, setFiltroRapido] = useState('');
   const [orden, setOrden] = useState('recientes');
   const [pagina, setPagina] = useState(1);
   const [seleccionados, setSeleccionados] = useState([]);
@@ -16,18 +18,20 @@ const useInventarioVista = (muebles) => {
 
   useEffect(() => {
     setPagina(1);
-  }, [busqueda, filtroCategoria, filtroEstado, orden]);
+  }, [busqueda, filtroCategoria, filtroEstado, filtroRapido, orden]);
 
   // Memoizado: con 157+ productos no tiene sentido recalcular esto en cada render que no
   // afecte a estos valores.
   const muebleFiltrados = useMemo(() => {
     const term = busqueda.trim().toLowerCase();
+    const reglaRapida = FILTROS_RAPIDOS_INVENTARIO.find((f) => f.id === filtroRapido)?.coincide;
     const muebleCoincide = (m) => {
       // Por nombre o por referencia (A5): "nav-sil-00" encuentra NAV-SIL-001, NAV-SIL-002...
       const matchTexto = !term || m.nombre?.toLowerCase().includes(term) || m.referencia?.toLowerCase().includes(term);
       const matchCategoria = !filtroCategoria || m.categoria === filtroCategoria;
       const matchEstado = !filtroEstado || (m.estado || 'disponible') === filtroEstado;
-      return matchTexto && matchCategoria && matchEstado;
+      const matchRapido = !reglaRapida || reglaRapida(m);
+      return matchTexto && matchCategoria && matchEstado && matchRapido;
     };
 
     return muebles.filter(muebleCoincide).sort((a, b) => {
@@ -40,7 +44,7 @@ const useInventarioVista = (muebles) => {
       if (orden === 'precio_desc') return (b.precio_venta || 0) - (a.precio_venta || 0);
       return 0; // 'recientes' = orden original (más nuevo primero, ya viene así de la API)
     });
-  }, [muebles, busqueda, filtroCategoria, filtroEstado, orden]);
+  }, [muebles, busqueda, filtroCategoria, filtroEstado, filtroRapido, orden]);
 
   const totalPaginas = Math.max(1, Math.ceil(muebleFiltrados.length / PAGE_SIZE));
   const paginaSegura = Math.min(pagina, totalPaginas);
@@ -65,6 +69,7 @@ const useInventarioVista = (muebles) => {
     setBusqueda('');
     setFiltroCategoria('');
     setFiltroEstado('');
+    setFiltroRapido('');
     setOrden('recientes');
   };
 
@@ -72,6 +77,7 @@ const useInventarioVista = (muebles) => {
     busqueda, setBusqueda,
     filtroCategoria, setFiltroCategoria,
     filtroEstado, setFiltroEstado,
+    filtroRapido, setFiltroRapido,
     orden, setOrden,
     setPagina,
     seleccionados, setSeleccionados,

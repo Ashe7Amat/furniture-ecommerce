@@ -25,6 +25,7 @@
 
 const { Resend } = require('resend');
 const { BRAND } = require('../config/brand.config');
+const { crearTokenBajaNewsletter } = require('./newsletterToken');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -431,7 +432,7 @@ const construirHtmlBienvenida = (nombreCliente) => `
   </div>
 `;
 
-const construirHtmlNewsletter = () => `
+const construirHtmlNewsletter = (urlBaja = null) => `
   <div style="font-family: ${FUENTE}; color: ${COLOR_TEXTO}; max-width: 600px; margin: 0 auto; background-color: ${COLOR_SUPERFICIE}; border: 1px solid ${COLOR_BORDE}; border-radius: 6px; overflow: hidden;">
     <div style="background-color: ${COLOR_TEXTO}; padding: 36px 30px; text-align: center;">
       <h1 style="color: ${COLOR_SUPERFICIE}; font-size: 1.5rem; font-weight: 300; text-transform: uppercase; letter-spacing: 3px; margin: 0 0 10px 0;">${MARCA}</h1>
@@ -449,6 +450,11 @@ const construirHtmlNewsletter = () => `
     <div style="background-color: ${COLOR_CLARO}; border-top: 1px solid ${COLOR_BORDE}; padding: 24px 30px; text-align: center; font-size: 0.8rem; color: ${COLOR_TEXTO_SUAVE};">
       <p style="margin: 4px 0;"><strong>${MARCA} | ${ESLOGAN}</strong></p>
       <p style="margin: 4px 0;">${BRAND.contacto.direccion}, ${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}</p>
+      ${
+        urlBaja
+          ? `<p style="margin: 12px 0 0 0;"><a href="${escaparHtml(urlBaja)}" style="color: ${COLOR_SECUNDARIO}; text-decoration: underline;">Darme de baja de la newsletter de ${MARCA}</a></p>`
+          : ''
+      }
     </div>
   </div>
 `;
@@ -463,11 +469,19 @@ const enviarBienvenidaNewsletter = async ({ email }) => {
       return;
     }
 
+    let urlBaja = null;
+    try {
+      const token = crearTokenBajaNewsletter(email);
+      urlBaja = `${WEB_PUBLICA}/api/newsletter/baja?token=${encodeURIComponent(token)}`;
+    } catch {
+      urlBaja = null;
+    }
+
     const { data, error } = await resend.emails.send({
       from: REMITENTE,
       to: email,
       subject: `¡Bienvenido/a a la newsletter de ${MARCA}!`,
-      html: construirHtmlNewsletter()
+      html: construirHtmlNewsletter(urlBaja)
     });
 
     if (error) {
