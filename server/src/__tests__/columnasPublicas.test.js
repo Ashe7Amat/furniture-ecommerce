@@ -98,7 +98,7 @@ describe('contrato con supabase-js real: lo que se pide a PostgREST es la lista 
     await request(app).get('/api/categorias');
 
     const listaMueble =
-      'id,nombre,categoria,descripcion,precio_venta,precio_alquiler_dia,imagenes,estado,referencia,stock,material,epoca,medidas';
+      'id,nombre,categoria,descripcion,precio_venta,precio_alquiler_dia,imagenes,estado,referencia,stock,material,epoca,medidas,traducciones';
     assert.deepEqual(selects, [
       `/rest/v1/muebles ${listaMueble}`,
       `/rest/v1/muebles ${listaMueble}`,

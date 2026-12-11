@@ -5,7 +5,12 @@ import { ToastContext } from '../context/ToastContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
 import { useIdioma } from '../context/LanguageContext';
-import { IDIOMAS } from '../i18n/traducciones';
+import {
+  IDIOMAS,
+  IDIOMA_NOMBRES,
+  traducirCategoria,
+  traducirCampoMueble
+} from '../i18n/traducciones';
 import { getCategorias, getMuebles } from '../services/api';
 import { formatPrice } from '../utils/format';
 import { PLACEHOLDER_IMG } from '../utils/images';
@@ -36,6 +41,7 @@ const Header = () => {
   
   const [categorias, setCategorias] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isLangOpen, setIsLangOpen] = useState(false);
   
   // Search state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -56,6 +62,8 @@ const Header = () => {
   });
 
   const dropdownRef = useRef(null);
+  const langDropdownRef = useRef(null);
+  const langButtonRef = useRef(null);
   // Buscador (H39): el campo recibe el foco al abrirse y, al cerrarlo, el foco vuelve al botón
   // que lo abrió (la barra en escritorio o la lupa en el móvil).
   const searchInputRef = useRef(null);
@@ -93,10 +101,25 @@ const Header = () => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
       }
+      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target)) {
+        setIsLangOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!isLangOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsLangOpen(false);
+        langButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isLangOpen]);
 
   // Carga perezosa del catálogo al abrir el buscador por primera vez
   useEffect(() => {
@@ -114,12 +137,15 @@ const Header = () => {
     }
     const filtered = allProducts.filter(p =>
       normalizarTexto(p.nombre).includes(term) ||
+      normalizarTexto(traducirCampoMueble(p, 'nombre', lang)).includes(term) ||
       normalizarTexto(p.categoria).includes(term) ||
+      normalizarTexto(traducirCampoMueble(p, 'categoria', lang)).includes(term) ||
       normalizarTexto(p.referencia).includes(term) ||
-      normalizarTexto(p.descripcion).includes(term)
+      normalizarTexto(p.descripcion).includes(term) ||
+      normalizarTexto(traducirCampoMueble(p, 'descripcion', lang)).includes(term)
     );
     setSearchResults(filtered);
-  }, [searchTerm, allProducts]);
+  }, [searchTerm, allProducts, lang]);
 
   // Desde el propio catálogo, cambiar de categoría en el menú conserva el orden elegido (?orden=).
   const handleNavClick = (e, category) => {
@@ -213,22 +239,46 @@ const Header = () => {
         </div>
 
         <div className="header-right">
-          {/* Selector compacto de idioma ES · EN · CA */}
-          <div className="lang-selector" role="group" aria-label={t('header.selectorIdioma')}>
-            {IDIOMAS.map((codigo, i) => (
-              <React.Fragment key={codigo}>
-                {i > 0 && <span className="lang-sep" aria-hidden="true">·</span>}
-                <button
-                  type="button"
-                  className={`lang-btn${lang === codigo ? ' is-active' : ''}`}
-                  onClick={() => setLang(codigo)}
-                  aria-pressed={lang === codigo}
-                  aria-label={t(`header.idioma.${codigo}`)}
-                >
-                  {codigo.toUpperCase()}
-                </button>
-              </React.Fragment>
-            ))}
+          {/* Selector desplegable compacto de idioma ES · CA · EN · FR */}
+          <div className="lang-dropdown" ref={langDropdownRef}>
+            <button
+              ref={langButtonRef}
+              type="button"
+              className={`lang-dropdown-btn${isLangOpen ? ' is-open' : ''}`}
+              onClick={() => setIsLangOpen((prev) => !prev)}
+              aria-haspopup="listbox"
+              aria-expanded={isLangOpen}
+              aria-label={t('header.idiomaActual', { nombre: IDIOMA_NOMBRES[lang] || lang.toUpperCase() })}
+            >
+              <span className="lang-dropdown-code">{lang.toUpperCase()}</span>
+              <span className="lang-dropdown-caret" aria-hidden="true">▾</span>
+            </button>
+            {isLangOpen && (
+              <ul
+                className="lang-dropdown-menu"
+                role="listbox"
+                aria-label={t('header.selectorIdioma')}
+              >
+                {IDIOMAS.map((codigo) => (
+                  <li key={codigo} role="presentation">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={lang === codigo}
+                      className={`lang-dropdown-option${lang === codigo ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setLang(codigo);
+                        setIsLangOpen(false);
+                        langButtonRef.current?.focus();
+                      }}
+                    >
+                      <span className="lang-option-code">{codigo.toUpperCase()}</span>
+                      <span className="lang-option-name">{IDIOMA_NOMBRES[codigo]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Solo en el móvil (CSS): ahí la barra de búsqueda no cabe y está oculta (H39). */}
@@ -354,7 +404,7 @@ const Header = () => {
                 {categorias.filter(cat => !cat.categoria_padre_id).map(cat => (
                   <li key={cat.id}>
                     {/* Un botón, no el <li> con onClick: así se llega con el teclado (auditoría de accesibilidad). */}
-                    <button type="button" className="search-suggestion-btn" tabIndex={isSearchOpen ? 0 : -1} onClick={(e) => { closeSearch(); handleNavClick(e, cat.nombre); }}>{cat.nombre}</button>
+                    <button type="button" className="search-suggestion-btn" tabIndex={isSearchOpen ? 0 : -1} onClick={(e) => { closeSearch(); handleNavClick(e, cat.nombre); }}>{traducirCategoria(cat.nombre, lang)}</button>
                   </li>
                 ))}
               </ul>
@@ -375,16 +425,16 @@ const Header = () => {
                       >
                         <img
                           src={producto.imagenes?.[0] || PLACEHOLDER_IMG}
-                          alt={producto.nombre}
+                          alt={traducirCampoMueble(producto, 'nombre', lang)}
                           className="search-live-img"
                           loading="lazy"
                           decoding="async"
                         />
                         <div className="search-live-info">
-                          <span className="search-live-name">{producto.nombre}</span>
+                          <span className="search-live-name">{traducirCampoMueble(producto, 'nombre', lang)}</span>
                           <span className="search-live-cat">
-                            {producto.categoria}
-                            {producto.referencia ? ` · Ref. ${producto.referencia}` : ''}
+                            {traducirCampoMueble(producto, 'categoria', lang)}
+                            {producto.referencia ? ` · ${t('header.refPrefix')} ${producto.referencia}` : ''}
                           </span>
                         </div>
                         <span className="search-live-price">
@@ -450,6 +500,23 @@ const Header = () => {
               </button>
             </li>
           </ul>
+          <div className="mega-menu-lang" role="group" aria-label={t('header.selectorIdioma')}>
+            <span className="mega-menu-lang-label">{t('header.idiomaLabel')}</span>
+            <div className="mega-menu-lang-pills">
+              {IDIOMAS.map((codigo) => (
+                <button
+                  key={codigo}
+                  type="button"
+                  className={`mega-menu-lang-btn${lang === codigo ? ' is-active' : ''}`}
+                  onClick={() => setLang(codigo)}
+                  aria-pressed={lang === codigo}
+                  aria-label={t(`header.idioma.${codigo}`)}
+                >
+                  {codigo.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Segunda capa (Products Submenu) */}
@@ -467,7 +534,7 @@ const Header = () => {
                     className="mega-menu-item mega-menu-item--general"
                     onClick={(e) => handleNavClick(e, general.nombre)}
                   >
-                    {general.nombre}
+                    {traducirCategoria(general.nombre, lang)}
                   </button>
                 </li>
                 {categorias
@@ -478,7 +545,7 @@ const Header = () => {
                         className="mega-menu-item mega-menu-item--especifica"
                         onClick={(e) => handleNavClick(e, esp.nombre)}
                       >
-                        {esp.nombre}
+                        {traducirCategoria(esp.nombre, lang)}
                       </button>
                     </li>
                   ))}

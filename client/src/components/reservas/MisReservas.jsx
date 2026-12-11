@@ -4,26 +4,25 @@
 // Profile.jsx solo la pinta con el interruptor encendido y el email confirmado.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useIdioma } from '../../context/LanguageContext';
 import { getMisReservas, retomarPagoReserva, solicitarCancelacionReserva } from '../../services/api';
 import { eurosDeCentimos, fechaLarga, horaDeMadrid, textoDias } from '../../utils/reservas';
 import { PLACEHOLDER_IMG } from '../../utils/images';
-import { ESTADO_RESERVA, MODO_TRAYECTO, textoReembolso, TEXTO_NO_CONFIRMADA } from './textosReserva';
+import { estadoReserva, modoTrayecto, textoReembolso, textoNoConfirmada } from './textosReserva';
 import '../../styles/Reservas.css';
 
 const MAX_MOTIVO = 500;
 
 const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
   const id = useId();
+  const { lang, t } = useIdioma();
   const [formAbierto, setFormAbierto] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
-  // Seguir con el pago de una reserva a medio pagar.
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState('');
-  // El foco va al motivo al abrir, vuelve al botón al cerrar sin enviar y, tras enviar, al mensaje
-  // (el botón y el formulario desaparecen).
   const [foco, setFoco] = useState(null);
   const refs = { motivo: useRef(null), boton: useRef(null), mensaje: useRef(null) };
   useEffect(() => {
@@ -31,7 +30,7 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [foco]);
 
-  const [etiqueta, clase] = ESTADO_RESERVA[reserva.estado] || [reserva.estado, 'badge-warning'];
+  const [etiqueta, clase] = estadoReserva(reserva.estado, lang);
   const { pieza } = reserva;
 
   const abrir = () => {
@@ -43,13 +42,10 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
     setFormAbierto(false);
     setFoco('boton');
   };
-  // Lleva a la página de pago que la clienta cerró. Con 409 (o 404) ya no se puede pagar: se avisa arriba, donde
-  // sigue después de recargar la lista, y esta tarjeta desaparece o cambia de estado.
   const seguirPago = async () => {
     setPagando(true);
     setErrorPago('');
     const { data, error: fallo, status } = await retomarPagoReserva(reserva.id);
-    // A la página de pago. El botón sigue desactivado: no se pide otra mientras tanto.
     if (data?.url) {
       window.location.assign(data.url);
       return;
@@ -74,7 +70,7 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
       return;
     }
     setFormAbierto(false);
-    setMensaje(data?.mensaje || 'Hemos recibido tu solicitud.');
+    setMensaje(data?.mensaje || t('reservas.solicitudRecibida'));
     setFoco('mensaje');
     onActualizar({ ...reserva, cancelacion_solicitada: true, puede_solicitar_cancelacion: false });
   };
@@ -87,37 +83,37 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
           <h3 id={`${id}-titulo`}>
             <Link to={`/mueble/${pieza.id}`}>{pieza.nombre}</Link>
           </h3>
-          <p className="reserva-item-ref">Reserva {reserva.referencia}</p>
+          <p className="reserva-item-ref">{t('reservas.misReservaNum', { ref: reserva.referencia })}</p>
         </div>
         <div className="reserva-item-estados">
           <span className={`order-status ${clase}`}>{etiqueta}</span>
-          {reserva.cancelacion_solicitada && <span className="order-status badge-warning">Cancelación solicitada</span>}
+          {reserva.cancelacion_solicitada && <span className="order-status badge-warning">{t('reservas.cancelacionSolicitada')}</span>}
         </div>
       </div>
 
       <dl className="reserva-item-datos">
         <div>
-          <dt>Entrega</dt>
+          <dt>{t('reservas.entrega')}</dt>
           <dd>
-            {fechaLarga(reserva.fecha_inicio)}, a las {reserva.hora_entrega}, {MODO_TRAYECTO[reserva.modo_entrega]}
+            {fechaLarga(reserva.fecha_inicio, lang)}, {t('reservas.aLas')} {reserva.hora_entrega}, {modoTrayecto(reserva.modo_entrega, lang)}
           </dd>
         </div>
         <div>
-          <dt>Recogida</dt>
+          <dt>{t('reservas.recogida')}</dt>
           <dd>
-            {fechaLarga(reserva.fecha_fin)}, a las {reserva.hora_recogida}, {MODO_TRAYECTO[reserva.modo_devolucion]}
+            {fechaLarga(reserva.fecha_fin, lang)}, {t('reservas.aLas')} {reserva.hora_recogida}, {modoTrayecto(reserva.modo_devolucion, lang)}
           </dd>
         </div>
         {reserva.direccion_entrega && (
           <div>
-            <dt>Dirección</dt>
+            <dt>{t('reservas.direccionLabel')}</dt>
             <dd>{reserva.direccion_entrega}</dd>
           </div>
         )}
         <div>
-          <dt>Total</dt>
+          <dt>{t('reservas.total')}</dt>
           <dd>
-            {eurosDeCentimos(reserva.importe_total_centimos)} ({textoDias(reserva.dias)})
+            {eurosDeCentimos(reserva.importe_total_centimos)} ({textoDias(reserva.dias, lang)})
           </dd>
         </div>
       </dl>
@@ -126,8 +122,8 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
         <div className="reserva-item-pago">
           <p className="reserva-item-ayuda">
             {reserva.pago_hasta
-              ? `Tienes hasta las ${horaDeMadrid(reserva.pago_hasta)} para pagar; después se liberan las fechas.`
-              : 'Aún no has pagado esta reserva. Cuando pase el plazo se liberan las fechas.'}
+              ? t('reservas.pagoHasta', { hora: horaDeMadrid(reserva.pago_hasta) })
+              : t('reservas.pagoSinHora')}
           </p>
           {errorPago && (
             <p className="reserva-cliente-error" role="alert">
@@ -135,13 +131,13 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
             </p>
           )}
           <button type="button" className="reserva-boton" onClick={seguirPago} disabled={pagando}>
-            {pagando ? 'Conectando con el pago...' : 'Seguir con el pago'}
+            {pagando ? t('reservas.conectandoPago') : t('reservas.seguirPago')}
           </button>
         </div>
       )}
-      {reserva.estado === 'no_confirmada' && <p className="reserva-item-ayuda">{TEXTO_NO_CONFIRMADA}</p>}
+      {reserva.estado === 'no_confirmada' && <p className="reserva-item-ayuda">{textoNoConfirmada(lang)}</p>}
       {reserva.estado === 'cancelada' && reserva.reembolso && (
-        <p className="reserva-item-ayuda">{textoReembolso(reserva.reembolso)}</p>
+        <p className="reserva-item-ayuda">{textoReembolso(reserva.reembolso, lang)}</p>
       )}
 
       {mensaje && (
@@ -152,13 +148,13 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
 
       {reserva.puede_solicitar_cancelacion && !formAbierto && (
         <button type="button" className="reserva-enlace" ref={refs.boton} onClick={abrir}>
-          Solicitar cancelación
+          {t('reservas.solicitarCancelacion')}
         </button>
       )}
 
       {formAbierto && (
         <form className="reserva-item-cancelar" onSubmit={enviar}>
-          <label htmlFor={`${id}-motivo`}>Motivo (opcional)</label>
+          <label htmlFor={`${id}-motivo`}>{t('reservas.motivoOpcional')}</label>
           <textarea
             id={`${id}-motivo`}
             ref={refs.motivo}
@@ -168,7 +164,7 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
             onChange={(e) => setMotivo(e.target.value)}
           />
           <p className="reserva-item-ayuda">
-            Te escribiremos para confirmar la cancelación y, si corresponde, el reembolso.
+            {t('reservas.motivoNota')}
           </p>
           {error && (
             <p className="reserva-cliente-error" role="alert">
@@ -177,10 +173,10 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
           )}
           <div className="reserva-item-botones">
             <button type="submit" className="reserva-boton" disabled={enviando}>
-              {enviando ? 'Enviando...' : 'Enviar solicitud'}
+              {enviando ? t('reservas.enviando') : t('reservas.enviarSolicitud')}
             </button>
             <button type="button" className="reserva-enlace" onClick={cerrar} disabled={enviando}>
-              No, volver
+              {t('reservas.noVolver')}
             </button>
           </div>
         </form>
@@ -190,11 +186,9 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
 };
 
 const MisReservas = () => {
+  const { t } = useIdioma();
   const [carga, setCarga] = useState({ estado: 'cargando' });
-  // Lo que explica por qué cambió la lista (el plazo para pagar una reserva terminó mientras estaba abierta).
   const [aviso, setAviso] = useState('');
-  // La última carga que sigue valiendo: una respuesta vieja (se recargó mientras tanto, o se cerró la
-  // pestaña) no se pinta.
   const ultimaCarga = useRef(0);
 
   const cargar = useCallback(() => {
@@ -202,7 +196,6 @@ const MisReservas = () => {
     setCarga({ estado: 'cargando' });
     getMisReservas().then(({ data, error, codigo }) => {
       if (numero !== ultimaCarga.current) return;
-      // El 403 del email sin confirmar trae su código; el del alquiler cerrado, no (su mensaje se enseña).
       if (codigo === 'email_no_verificado') setCarga({ estado: 'sin-verificar' });
       else if (error) setCarga({ estado: 'error', error });
       else setCarga({ estado: 'lista', reservas: Array.isArray(data) ? data : [] });
@@ -235,17 +228,17 @@ const MisReservas = () => {
             {aviso}
           </p>
         )}
-        <p className="empty-tab-text">Cargando tus reservas...</p>
+        <p className="empty-tab-text">{t('reservas.cargandoReservas')}</p>
       </>
     );
   }
-  if (carga.estado === 'sin-verificar') return <p className="empty-tab-text">Confirma tu email para ver tus reservas.</p>;
+  if (carga.estado === 'sin-verificar') return <p className="empty-tab-text">{t('reservas.confirmaReservas')}</p>;
   if (carga.estado === 'error') {
     return (
       <div className="empty-tab-text" role="alert">
         <p>{carga.error}</p>
         <button type="button" className="reserva-enlace" onClick={cargar}>
-          Volver a intentarlo
+          {t('reservas.reintentar')}
         </button>
       </div>
     );
@@ -259,9 +252,9 @@ const MisReservas = () => {
     return (
       <div className="empty-tab empty-tab--reservas">
         {avisoLista}
-        <p className="empty-tab-text">Todavía no tienes reservas.</p>
+        <p className="empty-tab-text">{t('reservas.vacio')}</p>
         <Link to="/catalogo" className="empty-tab-btn">
-          Explorar catálogo
+          {t('reservas.explorarCatalogo')}
         </Link>
       </div>
     );

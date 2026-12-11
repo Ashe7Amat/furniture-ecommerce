@@ -12,6 +12,7 @@ import FiltrosActivosChips from '../components/FiltrosActivosChips';
 import VistosRecientemente from '../components/VistosRecientemente';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { useIdioma } from '../context/LanguageContext';
+import { traducirCategoria, traducirCampoMueble } from '../i18n/traducciones';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
 import { parsearSeleccionUrl } from '../utils/seleccionUrl';
@@ -50,7 +51,7 @@ const extraerOpciones = (lista, campo) => {
 };
 
 export default function Catalog() {
-  const { t } = useIdioma();
+  const { lang, t } = useIdioma();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoriaUrl = searchParams.get('categoria');
   const showFavorites = searchParams.get('favorites') === 'true';
@@ -167,9 +168,12 @@ export default function Catalog() {
     if (termino) {
       resultado = resultado.filter(m =>
         normalizarTexto(m.nombre).includes(termino) ||
+        normalizarTexto(traducirCampoMueble(m, 'nombre', lang)).includes(termino) ||
         normalizarTexto(m.categoria).includes(termino) ||
+        normalizarTexto(traducirCampoMueble(m, 'categoria', lang)).includes(termino) ||
         normalizarTexto(m.referencia).includes(termino) ||
-        normalizarTexto(m.descripcion).includes(termino)
+        normalizarTexto(m.descripcion).includes(termino) ||
+        normalizarTexto(traducirCampoMueble(m, 'descripcion', lang)).includes(termino)
       );
     }
 
@@ -226,7 +230,7 @@ export default function Catalog() {
     }
 
     return resultado;
-  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, materialUrl, epocaUrl, modalidadFiltro, precioMaxUrl, hayPrecios, haySeleccion, seleccionIds]);
+  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, materialUrl, epocaUrl, modalidadFiltro, precioMaxUrl, hayPrecios, haySeleccion, seleccionIds, lang]);
 
   const mueblesVisibles = useMemo(
     () => mueblesFiltrados.slice(0, visibles),
@@ -260,9 +264,11 @@ export default function Catalog() {
     actualizarParametro('orden', val && val !== ORDEN_POR_DEFECTO ? val : '');
   };
 
+  const categoriaTraducida = categoriaUrl ? traducirCategoria(categoriaUrl, lang) : '';
+
   const tituloPagina = showFavorites
-    ? 'Tus Favoritos'
-    : (categoriaUrl ? `${categoriaUrl} · Catálogo` : 'Catálogo');
+    ? t('catalog.seoTitleFavoritos')
+    : (categoriaTraducida ? t('catalog.seoTitleCategoria', { categoria: categoriaTraducida }) : t('catalog.seoTitle'));
 
   const jsonLdCatalog = {
     '@context': 'https://schema.org',
@@ -271,19 +277,19 @@ export default function Catalog() {
       {
         '@type': 'ListItem',
         'position': 1,
-        'name': 'Inicio',
+        'name': t('product.inicio'),
         'item': `${BRAND.web}/`
       },
       {
         '@type': 'ListItem',
         'position': 2,
-        'name': 'Catálogo',
+        'name': t('catalog.seoTitle'),
         'item': `${BRAND.web}/catalogo`
       },
       ...(categoriaUrl ? [{
         '@type': 'ListItem',
         'position': 3,
-        'name': categoriaUrl,
+        'name': categoriaTraducida,
         'item': `${BRAND.web}/catalogo?categoria=${encodeURIComponent(categoriaUrl)}`
       }] : [])
     ]
@@ -295,8 +301,8 @@ export default function Catalog() {
         title={tituloPagina}
         description={
           categoriaUrl && !showFavorites
-            ? `${categoriaUrl}: piezas restauradas a mano en ${BRAND.nombre}, ${BRAND.tipoNegocio}.`
-            : `Descubre nuestra colección de muebles y piezas restauradas a mano en ${BRAND.nombre}.`
+            ? t('catalog.seoDescCategoria', { categoria: categoriaTraducida })
+            : t('catalog.seoDesc')
         }
         url={categoriaUrl ? `/catalogo?categoria=${encodeURIComponent(categoriaUrl)}` : '/catalogo'}
         // Cada categoría es su propia página (antes todas decían ser /catalogo). El orden (?orden=)
@@ -317,13 +323,13 @@ export default function Catalog() {
           {showFavorites ? t('catalog.eyebrowFavoritos') : (categoriaUrl ? t('catalog.eyebrowCategoria') : t('catalog.eyebrowCatalogo'))}
         </span>
         <h1 className="catalog-title">
-          {showFavorites ? t('catalog.tituloFavoritos') : (categoriaUrl || t('catalog.tituloCompleta'))}
+          {showFavorites ? t('catalog.tituloFavoritos') : (categoriaTraducida || t('catalog.tituloCompleta'))}
         </h1>
         <p>
           {showFavorites
             ? t('catalog.descFavoritos')
             : categoriaUrl
-              ? t('catalog.descCategoria', { categoria: categoriaUrl.toLowerCase() })
+              ? t('catalog.descCategoria', { categoria: categoriaTraducida.toLowerCase() })
               : t('catalog.descCompleta')}
         </p>
 
@@ -341,12 +347,12 @@ export default function Catalog() {
       {!showFavorites && <CategorySlider />}
 
       {haySeleccion && !loading && (
-        <section className="catalog-seleccion-banner" aria-label="Selección compartida">
+        <section className="catalog-seleccion-banner" aria-label={t('catalog.seleccionCompartida')}>
           <div className="catalog-seleccion-info">
-            <span className="catalog-seleccion-eyebrow">Selección compartida</span>
+            <span className="catalog-seleccion-eyebrow">{t('catalog.seleccionCompartida')}</span>
             <p className="catalog-seleccion-count">
-              Selección compartida · {mueblesFiltrados.length}{' '}
-              {mueblesFiltrados.length === 1 ? 'pieza' : 'piezas'}
+              {t('catalog.seleccionCompartida')} · {mueblesFiltrados.length}{' '}
+              {mueblesFiltrados.length === 1 ? t('catalog.pieza') : t('catalog.piezas')}
             </p>
           </div>
           <div className="catalog-seleccion-actions">
@@ -357,14 +363,14 @@ export default function Catalog() {
                   className="catalog-seleccion-btn"
                   onClick={() => abrirDossierImprimible(mueblesFiltrados)}
                 >
-                  Imprimir dossier
+                  {t('catalog.imprimirDossier')}
                 </button>
                 <button
                   type="button"
                   className="catalog-seleccion-btn catalog-seleccion-btn--primary"
                   onClick={() => setPresupuestoAbierto(true)}
                 >
-                  Solicitar presupuesto de rodaje
+                  {t('catalog.solicitarPresupuestoRodaje')}
                 </button>
               </>
             )}
@@ -373,7 +379,7 @@ export default function Catalog() {
               className="catalog-seleccion-btn catalog-seleccion-btn--link"
               onClick={() => actualizarParametro('seleccion', '')}
             >
-              Ver todo el catálogo
+              {t('catalog.verTodoCatalogo')}
             </button>
           </div>
         </section>
@@ -404,12 +410,12 @@ export default function Catalog() {
           >
             <option value="">{t('catalog.todasCategorias')}</option>
             {categorias.filter(cat => !cat.categoria_padre_id).map(general => (
-              <optgroup key={general.id} label={general.nombre}>
-                <option value={general.nombre}>{t('catalog.todoCategoria', { nombre: general.nombre })}</option>
+              <optgroup key={general.id} label={traducirCategoria(general.nombre, lang)}>
+                <option value={general.nombre}>{t('catalog.todoCategoria', { nombre: traducirCategoria(general.nombre, lang) })}</option>
                 {categorias
                   .filter(esp => esp.categoria_padre_id === general.id)
                   .map(esp => (
-                    <option key={esp.id} value={esp.nombre}>{esp.nombre}</option>
+                    <option key={esp.id} value={esp.nombre}>{traducirCategoria(esp.nombre, lang)}</option>
                   ))}
               </optgroup>
             ))}
@@ -418,14 +424,14 @@ export default function Catalog() {
 
         {!loading && materialesDisponibles.length > 0 && (
           <div className="filter-group">
-            <label htmlFor="material-select">Material</label>
+            <label htmlFor="material-select">{t('catalog.materialLabel')}</label>
             <select
               id="material-select"
               value={materialSeleccionado}
               onChange={(e) => actualizarParametro('material', e.target.value)}
               className="filter-select"
             >
-              <option value="">Todos</option>
+              <option value="">{t('catalog.materialTodos')}</option>
               {materialesDisponibles.map((mat) => (
                 <option key={mat} value={mat}>{mat}</option>
               ))}
@@ -435,14 +441,14 @@ export default function Catalog() {
 
         {!loading && epocasDisponibles.length > 0 && (
           <div className="filter-group">
-            <label htmlFor="epoca-select">Época</label>
+            <label htmlFor="epoca-select">{t('catalog.epocaLabel')}</label>
             <select
               id="epoca-select"
               value={epocaSeleccionada}
               onChange={(e) => actualizarParametro('epoca', e.target.value)}
               className="filter-select"
             >
-              <option value="">Todas</option>
+              <option value="">{t('catalog.epocaTodas')}</option>
               {epocasDisponibles.map((ep) => (
                 <option key={ep} value={ep}>{ep}</option>
               ))}

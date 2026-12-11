@@ -42,20 +42,21 @@ const resolverCategoriaIdPorNombre = async (nombreCategoria) => {
 // `referencia` (NAV-SIL-001) sale también al público desde A6: el catálogo la enseña bajo el nombre.
 const COLUMNAS_BASE_MUEBLE =
   'id, nombre, categoria, descripcion, precio_venta, precio_alquiler_dia, imagenes, estado, referencia';
-const COLUMNAS_PUBLICAS_MUEBLE = `${COLUMNAS_BASE_MUEBLE}, stock, material, epoca, medidas`;
+const COLUMNAS_SIN_TRADUCCIONES = `${COLUMNAS_BASE_MUEBLE}, stock, material, epoca, medidas`;
+const COLUMNAS_PUBLICAS_MUEBLE = `${COLUMNAS_SIN_TRADUCCIONES}, traducciones`;
 
 // Columnas de la lectura del panel (GET /api/admin/muebles, solo administradores).
 const COLUMNAS_ADMIN_MUEBLE = COLUMNAS_PUBLICAS_MUEBLE;
 
 // Ejecuta una consulta con las columnas completas y reintenta sin las columnas de migración
-// reciente (`stock, material, epoca, medidas`) si la base de datos devuelve 42703 (columna
-// aún inexistente en un entorno pendiente de migración).
+// reciente (`traducciones`, y si hace falta `stock, material, epoca, medidas`) si la base de datos
+// devuelve 42703 (columna aún inexistente en un entorno pendiente de migración).
 const ejecutarSelectConFallback = async (construir) => {
   const res = await construir(COLUMNAS_PUBLICAS_MUEBLE);
-  if (res.error?.code === '42703') {
-    return construir(COLUMNAS_BASE_MUEBLE);
-  }
-  return res;
+  if (res.error?.code !== '42703') return res;
+  const resSinTrad = await construir(COLUMNAS_SIN_TRADUCCIONES);
+  if (resSinTrad.error?.code !== '42703') return resSinTrad;
+  return construir(COLUMNAS_BASE_MUEBLE);
 };
 
 // 1. Obtener todos los muebles (Catálogo). Admite ?limit=N para pedir solo los N más
@@ -151,7 +152,8 @@ const crearMueble = async (req, res) => {
       stock,
       material,
       epoca,
-      medidas
+      medidas,
+      traducciones
     } = req.body;
     let imagenes = [];
 
@@ -191,7 +193,8 @@ const crearMueble = async (req, res) => {
       ...(stock !== undefined ? { stock } : {}),
       ...(material !== undefined ? { material } : {}),
       ...(epoca !== undefined ? { epoca } : {}),
-      ...(medidas !== undefined ? { medidas } : {})
+      ...(medidas !== undefined ? { medidas } : {}),
+      ...(traducciones !== undefined ? { traducciones } : {})
     });
 
     const muebleCreado = Array.isArray(data) ? data[0] : data;
@@ -225,7 +228,8 @@ const editarMueble = async (req, res) => {
       stock,
       material,
       epoca,
-      medidas
+      medidas,
+      traducciones
     } = req.body;
 
     const updateData = {};
@@ -248,6 +252,7 @@ const editarMueble = async (req, res) => {
     if (material !== undefined) updateData.material = material;
     if (epoca !== undefined) updateData.epoca = epoca;
     if (medidas !== undefined) updateData.medidas = medidas;
+    if (traducciones !== undefined) updateData.traducciones = traducciones;
 
     let imagenesFinales = [];
     if (req.body.imagenes_existentes !== undefined) {

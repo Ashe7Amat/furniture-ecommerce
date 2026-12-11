@@ -2,13 +2,20 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import InfoPageLayout from '../components/InfoPageLayout';
 import EnlaceComoLlegar from '../components/EnlaceComoLlegar';
+import { useIdioma } from '../context/LanguageContext';
 import { enviarContacto } from '../services/api';
 import { mensajeSobrePieza } from '../utils/preguntarPorPieza';
 import { BRAND } from '../theme/brand.config';
+import { traducir } from '../i18n/traducciones';
 import './Contact.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FRANJAS_HORARIAS = ['Mañana (10:00 - 14:00)', 'Tarde (16:00 - 19:00)'];
+// El valor (y el texto que recibe el equipo) va siempre en español; solo la etiqueta se traduce.
+const FRANJAS = [
+  { clave: 'contactPage.franjaManana', valor: traducir('es', 'contactPage.franjaManana') },
+  { clave: 'contactPage.franjaTarde', valor: traducir('es', 'contactPage.franjaTarde') }
+];
+const FRANJAS_HORARIAS = FRANJAS.map((f) => f.valor);
 
 const obtenerFechaHoy = () => {
   const hoy = new Date();
@@ -19,6 +26,7 @@ const obtenerFechaHoy = () => {
 };
 
 const Contact = () => {
+  const { t } = useIdioma();
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [errorMsg, setErrorMsg] = useState('');
   // C3: desde "Preguntar por esta pieza" se llega con ?pieza=…&ref=…, y el mensaje empieza escrito.
@@ -31,16 +39,16 @@ const Contact = () => {
 
   const validar = () => {
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
-      return 'Indica tu nombre.';
+      return t('contactPage.errNombre');
     }
     if (!EMAIL_REGEX.test(formData.email)) {
-      return 'Indica un correo electrónico válido.';
+      return t('contactPage.errEmail');
     }
     if (tipoConsulta === 'cita' && !fechaCita) {
-      return 'Indica una fecha preferida para la cita.';
+      return t('contactPage.errFecha');
     }
     if (formData.mensaje.trim().length < 10) {
-      return 'Cuéntanos un poco más — el mensaje debe tener al menos 10 caracteres.';
+      return t('contactPage.errMensaje');
     }
     return '';
   };
@@ -56,7 +64,7 @@ const Contact = () => {
 
     const mensajeFinal =
       tipoConsulta === 'cita'
-        ? `[Cita previa en almacén: ${fechaCita} · ${franjaCita}]\n${formData.mensaje}`
+        ? `${traducir('es', 'contactPage.citaPrefijo', { fecha: fechaCita, franja: franjaCita })}\n${formData.mensaje}`
         : formData.mensaje;
 
     setStatus('sending');
@@ -76,29 +84,29 @@ const Contact = () => {
   };
 
   return (
-    <InfoPageLayout eyebrow="Contacto" title="Conecta con Nosotros" tagline="Visítanos o escríbenos" wide>
+    <InfoPageLayout eyebrow={t('contactPage.eyebrow')} title={t('contactPage.title')} tagline={t('contactPage.tagline')} wide>
       <div className="contact-grid">
         <div className="contact-details">
           <div className="contact-detail-block">
-            <h2>El Almacén</h2>
+            <h2>{t('contactPage.almacen')}</h2>
             <p>
               {BRAND.contacto.direccion}<br />
               {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
             </p>
-            <p className="contact-detail-note">*Acceso por el callejón interior privado.</p>
+            <p className="contact-detail-note">{t('contactPage.accesoNota')}</p>
             <EnlaceComoLlegar className="contact-como-llegar" />
           </div>
 
           <div className="contact-detail-block">
-            <h2>Horario de Visitas</h2>
+            <h2>{t('contactPage.horario')}</h2>
             <p>
-              De lunes a viernes<br />
-              Bajo cita previa personalizada
+              {t('contactPage.lunesViernes')}<br />
+              {t('contactPage.citaPrevia')}
             </p>
           </div>
 
           <div className="contact-detail-block">
-            <h2>Correo Electrónico</h2>
+            <h2>{t('contactPage.email')}</h2>
             <a href={`mailto:${BRAND.contacto.email}`} className="contact-email-link">
               {BRAND.contacto.email}
             </a>
@@ -106,17 +114,17 @@ const Contact = () => {
         </div>
 
         <div className="contact-form-card">
-          <h2>Escríbenos tu idea</h2>
+          <h2>{t('contactPage.escribenos')}</h2>
 
           <form onSubmit={handleSubmit} className="contact-form">
-            <div className="contact-type-toggle" role="group" aria-label="Tipo de contacto">
+            <div className="contact-type-toggle" role="group" aria-label={t('contactPage.tipoAria')}>
               <button
                 type="button"
                 className={`contact-type-btn${tipoConsulta === 'consulta' ? ' is-active' : ''}`}
                 aria-pressed={tipoConsulta === 'consulta'}
                 onClick={() => setTipoConsulta('consulta')}
               >
-                Consulta general
+                {t('contactPage.tipoConsulta')}
               </button>
               <button
                 type="button"
@@ -124,7 +132,7 @@ const Contact = () => {
                 aria-pressed={tipoConsulta === 'cita'}
                 onClick={() => setTipoConsulta('cita')}
               >
-                Pedir cita en el almacén
+                {t('contactPage.tipoCita')}
               </button>
             </div>
 
@@ -141,7 +149,7 @@ const Contact = () => {
             />
 
             <div className="contact-field">
-              <label htmlFor="contacto-nombre">Nombre:</label>
+              <label htmlFor="contacto-nombre">{t('contactPage.nombreLabel')}</label>
               <input
                 id="contacto-nombre"
                 autoComplete="name"
@@ -153,7 +161,7 @@ const Contact = () => {
             </div>
 
             <div className="contact-field">
-              <label htmlFor="contacto-email">Email:</label>
+              <label htmlFor="contacto-email">{t('contactPage.emailLabel')}</label>
               <input
                 id="contacto-email"
                 autoComplete="email"
@@ -167,7 +175,7 @@ const Contact = () => {
             {tipoConsulta === 'cita' && (
               <div className="contact-appointment-fields">
                 <div className="contact-field">
-                  <label htmlFor="contacto-fecha">Fecha preferida:</label>
+                  <label htmlFor="contacto-fecha">{t('contactPage.fechaCita')}</label>
                   <input
                     id="contacto-fecha"
                     type="date"
@@ -179,14 +187,14 @@ const Contact = () => {
                 </div>
 
                 <div className="contact-field">
-                  <label htmlFor="contacto-franja">Franja horaria:</label>
+                  <label htmlFor="contacto-franja">{t('contactPage.franjaCita')}</label>
                   <select
                     id="contacto-franja"
                     value={franjaCita}
                     onChange={(e) => setFranjaCita(e.target.value)}
                   >
-                    {FRANJAS_HORARIAS.map((franja) => (
-                      <option key={franja} value={franja}>{franja}</option>
+                    {FRANJAS.map((franja) => (
+                      <option key={franja.valor} value={franja.valor}>{t(franja.clave)}</option>
                     ))}
                   </select>
                 </div>
@@ -194,7 +202,7 @@ const Contact = () => {
             )}
 
             <div className="contact-field">
-              <label htmlFor="contacto-mensaje">Mensaje:</label>
+              <label htmlFor="contacto-mensaje">{t('contactPage.mensajeLabel')}</label>
               <textarea
                 id="contacto-mensaje"
                 value={formData.mensaje}
@@ -207,13 +215,13 @@ const Contact = () => {
             {status === 'error' && <p className="contact-error-msg">{errorMsg}</p>}
 
             <button type="submit" className="contact-submit-btn" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Enviando…' : 'Enviar Mensaje'}
+              {status === 'sending' ? t('contactPage.enviando') : t('contactPage.enviar')}
             </button>
           </form>
 
           {status === 'sent' && (
             <div className="contact-success-msg">
-              ✓ ¡Mensaje enviado con éxito! Te responderemos en menos de 24 horas.
+              {t('contactPage.exito')}
             </div>
           )}
         </div>

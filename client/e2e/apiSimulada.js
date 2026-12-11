@@ -82,6 +82,18 @@ export const MUEBLES_V2 = [
 
 export const ADMIN = { id: 'u-admin', nombre: 'Admin Nave 5', email: 'admin@nave5.test', rol: 'admin', email_verificado: true };
 export const CLIENTE = { id: 'u-ana', nombre: 'Ana', email: 'ana@correo.test', rol: 'cliente', email_verificado: true };
+// Pedido de ejemplo de la cuenta de CLIENTE, para el justificante imprimible.
+export const PEDIDO_CLIENTE = {
+  id: 'abcd1234-0000-4000-8000-000000000001',
+  created_at: '2026-03-15T10:00:00.000Z',
+  estado: 'enviado',
+  total: 205,
+  direccion_envio: 'Calle Falsa 123, 08001 Barcelona',
+  items: [
+    { nombre: 'Silla Tolix Verde', cantidad: 1, precio: 180 },
+    { nombre: 'Lámpara Industrial Plateada', cantidad: 1, precio: 25, modalidad: 'alquiler' }
+  ]
+};
 export const CONTRASENA = 'contraseña-de-prueba';
 
 const json = (route, cuerpo, status = 200) =>
@@ -91,7 +103,7 @@ const statsVacias = { totalProductos: 0, disponibles: 0, vendidos: 0, alquilados
 
 // Prepara la API simulada en `page`. `usuarios` son las cuentas que aceptan la contraseña de
 // prueba. Devuelve { llamadas, sinSimular } para poder comprobar qué se ha pedido.
-export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = MUEBLES } = {}) => {
+export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = MUEBLES, pedidos = [] } = {}) => {
   const llamadas = [];
   const sinSimular = [];
 
@@ -177,7 +189,7 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = 
       if (!peticion.headers().authorization?.startsWith('Bearer access-')) {
         return json(route, { error: 'No autorizado.' }, 401);
       }
-      return json(route, []);
+      return json(route, pedidos);
     }
 
     // Panel de administración: solo con el token del administrador (como verificarAdmin).

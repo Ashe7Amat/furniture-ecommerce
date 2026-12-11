@@ -312,3 +312,32 @@
   border-color: var(--color-accent);
   color: var(--color-on-dark);
 }
+
+.compare-tooltip {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%) translateX(4px);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-cta);
+  color: var(--color-white);
+  border: 1px solid rgba(var(--color-white-rgb), 0.16);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.compare-btn:hover .compare-tooltip,
+.compare-btn:focus-visible .compare-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}

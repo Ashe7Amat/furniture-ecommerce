@@ -10,10 +10,28 @@ export const formatPrice = (value) => {
 // server/src/utils/precios.js).
 export const TEXTO_SIN_PRECIO = 'Consultar precio';
 
+const SIN_PRECIO_POR_IDIOMA = {
+  es: TEXTO_SIN_PRECIO,
+  ca: 'Consultar preu',
+  en: 'Price on request',
+  fr: 'Prix sur demande',
+};
+
+const DIA_POR_IDIOMA = {
+  es: 'día',
+  ca: 'dia',
+  en: 'day',
+  fr: 'jour',
+};
+
 export const tienePrecio = (mueble) => Boolean(mueble?.precio_venta || mueble?.precio_alquiler_dia);
 
-export const textoPrecio = (mueble) => {
+export const textoSinPrecio = (lang = 'es') => SIN_PRECIO_POR_IDIOMA[lang] || TEXTO_SIN_PRECIO;
+
+export const textoPrecio = (mueble, lang = 'es') => {
   if (mueble?.precio_venta) return `${formatPrice(mueble.precio_venta)} €`;
-  if (mueble?.precio_alquiler_dia) return `${formatPrice(mueble.precio_alquiler_dia)} €/día`;
-  return TEXTO_SIN_PRECIO;
+  if (mueble?.precio_alquiler_dia) {
+    return `${formatPrice(mueble.precio_alquiler_dia)} €/${DIA_POR_IDIOMA[lang] || DIA_POR_IDIOMA.es}`;
+  }
+  return textoSinPrecio(lang);
 };

@@ -1,16 +1,14 @@
 import { createContext, useState, useEffect, useContext } from 'react';
 import { AuthContext } from './AuthContext';
 import { ToastContext } from './ToastContext';
+import { useIdioma } from '../context/LanguageContext';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import { trackEvent } from '../utils/analytics';
 import { getMuebleById } from '../services/api';
 
 export const CartContext = createContext();
 
-const LIMITE_UNIDAD = 'Solo se puede añadir 1 unidad por artículo en un pedido online. Si necesitas más, contáctanos.';
 const stockDe = (item) => (Number(item?.stock) > 0 ? Math.floor(Number(item.stock)) : 1);
-const avisoStock = (stockMax) =>
-  stockMax <= 1 ? LIMITE_UNIDAD : `Solo hay ${stockMax} unidades disponibles de este artículo.`;
 
 // Fase C (C4): una línea de la cesta sin precio. Pasa con los precios ocultos (MOSTRAR_PRECIOS):
 // una cesta guardada de antes se queda sin precio al comprobarla (validateCart), y no se puede
@@ -27,6 +25,7 @@ const precioDe = (producto, modalidad) => (modalidad === 'compra' ? producto.pre
 export const CartProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
   const { showToast } = useContext(ToastContext);
+  const { t } = useIdioma();
   const storageKey = user ? `kaveCart_${user.email}` : 'kaveCart_guest';
 
   const [cartItems, setCartItems] = useState(() => {
@@ -57,13 +56,13 @@ export const CartProvider = ({ children }) => {
     // C4: sin precio para esa modalidad no se añade (no debería llegar aquí: sin precios, la web
     // enseña "Preguntar por esta pieza" en vez del botón de la cesta).
     if (!(Number(precioDe(product, modality)) > 0)) {
-      showToast('Esta pieza no tiene precio a la vista. Pregúntanos por ella en la página de contacto.', 'warning');
+      showToast(t('cart.noPrecioVista'), 'warning');
       return;
     }
     if (existente) {
       const nuevaCantidad = (existente.cantidad || 1) + cantidad;
       if (nuevaCantidad > stockMax) {
-        showToast(avisoStock(stockMax), 'warning');
+        showToast(stockMax <= 1 ? t('cart.soloUnaUnidad') : t('cart.soloHayStock', { count: stockMax }), 'warning');
         return;
       }
       setCartItems(prev => prev.map(item =>
@@ -72,16 +71,16 @@ export const CartProvider = ({ children }) => {
           : item
       ));
       trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
-      showToast('Cantidad actualizada en la cesta.', 'success');
+      showToast(t('cart.cantidadActualizada'), 'success');
       setIsCartOpen(true);
       return;
     }
     if (cartItems.length >= MAX_PIEZAS_CESTA) {
-      showToast(CESTA_LLENA, 'warning');
+      showToast(t('cart.cestaLlena', { max: MAX_PIEZAS_CESTA }), 'warning');
       return;
     }
     if (cantidad > stockMax) {
-      showToast(avisoStock(stockMax), 'warning');
+      showToast(stockMax <= 1 ? t('cart.soloUnaUnidad') : t('cart.soloHayStock', { count: stockMax }), 'warning');
       return;
     }
 
@@ -89,6 +88,7 @@ export const CartProvider = ({ children }) => {
       id: `${product.id}-${modality}`,
       productId: product.id,
       nombre: product.nombre,
+      traducciones: product.traducciones,
       imagen: product.imagenes && product.imagenes.length > 0 ? product.imagenes[0] : PLACEHOLDER_IMG,
       precio: precioDe(product, modality),
       modalidad: modality,
@@ -101,7 +101,7 @@ export const CartProvider = ({ children }) => {
         : [...prev, newItem]
     ));
     trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
-    showToast('Producto añadido a la cesta.', 'success');
+    showToast(t('cart.productoAnadido'), 'success');
     setIsCartOpen(true);
   };
 
@@ -115,7 +115,7 @@ export const CartProvider = ({ children }) => {
     if (!existing) return;
     const stockMax = stockDe(existing);
     if (delta > 0 && (existing.cantidad || 1) + delta > stockMax) {
-      showToast(avisoStock(stockMax), 'warning');
+      showToast(stockMax <= 1 ? t('cart.soloUnaUnidad') : t('cart.soloHayStock', { count: stockMax }), 'warning');
       return;
     }
 
@@ -188,7 +188,9 @@ export const CartProvider = ({ children }) => {
 
       if (piezasCaidas.length > 0) {
         showToast(
-          `Hemos quitado de tu cesta ${piezasCaidas.length === 1 ? 'una pieza que ya' : 'algunas piezas que ya'} no ${piezasCaidas.length === 1 ? 'está disponible' : 'están disponibles'} (${piezasCaidas.join(', ')}).`,
+          t(piezasCaidas.length === 1 ? 'cart.piezasCaidasUna' : 'cart.piezasCaidasVarias', {
+            piezas: piezasCaidas.join(', '),
+          }),
           'warning'
         );
         return false;

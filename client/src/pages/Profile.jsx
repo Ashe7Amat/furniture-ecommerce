@@ -2,6 +2,8 @@ import { useState, useContext, useEffect, useRef, lazy, Suspense } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCampoMueble } from '../i18n/traducciones';
 import { getMuebles, updateProfile, getMisPedidos, reenviarVerificacion } from '../services/api';
 import { formatPrice, textoPrecio } from '../utils/format';
 import { PLACEHOLDER_IMG } from '../utils/images';
@@ -21,9 +23,12 @@ import { useDocumentMeta } from '../utils/useDocumentMeta';
 // pestaña, que solo existe con el interruptor encendido.
 const MisReservas = lazy(() => import('../components/reservas/MisReservas'));
 
+const LOCALES_FECHA = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB', fr: 'fr-FR' };
+
 export default function Profile() {
+  const { lang, t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
-  useDocumentMeta({ title: 'Mi cuenta', noindex: true });
+  useDocumentMeta({ title: t('profile.seoTitle'), noindex: true });
   const { user, login } = useContext(AuthContext);
   const { showToast } = useContext(ToastContext);
   const { favorites } = useContext(FavoritesContext);
@@ -82,13 +87,18 @@ export default function Profile() {
     }
   }, [activeTab, emailVerificado]);
 
-  const ETIQUETA_ESTADO = { procesando: 'Procesando', enviado: 'Enviado', entregado: 'Entregado', cancelado: 'Cancelado' };
+  const ETIQUETA_ESTADO = {
+    procesando: t('profile.estadoProcesando'),
+    enviado: t('profile.estadoEnviado'),
+    entregado: t('profile.estadoEntregado'),
+    cancelado: t('profile.estadoCancelado'),
+  };
   const CLASE_ESTADO = { procesando: 'badge-warning', enviado: 'badge-info', entregado: 'badge-success', cancelado: 'badge-danger' };
 
   if (!user) {
     return (
       <div className="profile-container-empty">
-        <p>Debes iniciar sesión para ver tu perfil.</p>
+        <p>{t('profile.sinSesion')}</p>
       </div>
     );
   }
@@ -106,13 +116,13 @@ export default function Profile() {
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
-        showToast('Enlace de selección copiado al portapapeles', 'success');
+        showToast(t('profile.enlaceCopiado'), 'success');
         return;
       }
     } catch {
       // Sin permiso o portapapeles no disponible
     }
-    showToast('No se pudo copiar el enlace', 'warning');
+    showToast(t('profile.enlaceNoCopiado'), 'warning');
   };
 
   const handleCambioNota = (muebleId, texto) => {
@@ -123,11 +133,11 @@ export default function Profile() {
   const avisoSinVerificar = (
     <div className="aviso-verificacion" role="status">
       <p>
-        Confirma tu email, <strong>{user.email}</strong>, para ver tus pedidos{conReservas && ' y tus reservas'}.
-        Si no tienes el correo con el enlace, te mandamos uno nuevo.
+        {t('profile.avisoVerificarPre')} <strong>{user.email}</strong>, {t('profile.avisoVerificarPedidos')}{conReservas && ` ${t('profile.avisoVerificarReservas')}`}.
+        {' '}{t('profile.avisoVerificarPost')}
       </p>
-      <button type="button" className="aviso-verificacion-btn" onClick={() => pedirCorreo('Te hemos enviado el correo.')} disabled={reenviando}>
-        {reenviando ? 'Enviando...' : 'Enviar enlace'}
+      <button type="button" className="aviso-verificacion-btn" onClick={() => pedirCorreo(t('profile.correoEnviado'))} disabled={reenviando}>
+        {reenviando ? t('profile.enviandoEnlace') : t('profile.enviarEnlace')}
       </button>
     </div>
   );
@@ -139,12 +149,12 @@ export default function Profile() {
     const estaCambiandoPassword = nuevaPassword.length > 0;
 
     if ((estaCambiandoEmail || estaCambiandoPassword) && !passwordActual) {
-      showToast('Debes ingresar tu contraseña actual para autorizar cambios en tu correo o contraseña.', 'error');
+      showToast(t('profile.errPasswordActual'), 'error');
       return;
     }
 
     if (nuevaPassword && nuevaPassword !== confirmarNuevaPassword) {
-      showToast('Las nuevas contraseñas no coinciden.', 'error');
+      showToast(t('profile.errPasswordsNoCoinciden'), 'error');
       return;
     }
 
@@ -161,24 +171,16 @@ export default function Profile() {
       if (data.error) {
         showToast(data.error, 'error');
       } else {
-        // Importante: hay que pasar también el access token nuevo que devuelve el servidor
-        // (lleva dentro el nombre y el email). Sin él, las peticiones autenticadas
-        // posteriores (Mis Pedidos, futuras ediciones del perfil...) irían sin sesión.
-        // `data.refreshToken` solo viene si ha cambiado el email o la contraseña: esas
-        // sesiones se han cerrado todas (H21) y esta recibe una nueva. Si no viene
-        // (undefined), login() conserva el refresh token que había.
         login(data.user, data.token, data.refreshToken);
         setPasswordActual('');
         setNuevaPassword('');
         setConfirmarNuevaPassword('');
-        // H18: un email nuevo no se aplica hasta confirmarlo desde él. El campo vuelve al email de
-        // la cuenta, y el aviso de arriba dice a dónde se ha mandado el enlace.
         setEmail(data.user.email);
         if (data.user.email_pendiente && estaCambiandoEmail) showToast(data.message, 'success');
-        else showToast('¡Perfil actualizado con éxito!', 'success');
+        else showToast(t('profile.actualizadoToast'), 'success');
       }
     } catch (error) {
-      showToast('Error de conexión con el servidor', 'error');
+      showToast(t('profile.errorServidorToast'), 'error');
     } finally {
       setLoading(false);
     }
@@ -187,19 +189,18 @@ export default function Profile() {
   return (
     <div className="profile-page-wrapper">
       <div className="profile-header">
-        <h1>Mi Cuenta</h1>
-        <p className="welcome-text">Hola, <strong>{user.nombre}</strong>. Gestiona tus datos y revisa tus selecciones desde aquí.</p>
+        <h1>{t('profile.titulo')}</h1>
+        <p className="welcome-text">{t('profile.bienvenidaPre')} <strong>{user.nombre}</strong>. {t('profile.bienvenidaPost')}</p>
       </div>
 
       {!emailVerificado && avisoSinVerificar}
       {emailVerificado && user.email_pendiente && (
         <div className="aviso-verificacion" role="status">
           <p>
-            Te hemos enviado un enlace a <strong>{user.email_pendiente}</strong>. Hasta que lo confirmes,
-            tu cuenta sigue con {user.email}.
+            {t('profile.pendientePre')} <strong>{user.email_pendiente}</strong>. {t('profile.pendientePost', { email: user.email })}
           </p>
-          <button type="button" className="aviso-verificacion-btn" onClick={() => pedirCorreo('Te hemos enviado otro correo.')} disabled={reenviando}>
-            {reenviando ? 'Enviando...' : 'Enviar otro'}
+          <button type="button" className="aviso-verificacion-btn" onClick={() => pedirCorreo(t('profile.otroCorreoEnviado'))} disabled={reenviando}>
+            {reenviando ? t('profile.enviandoEnlace') : t('profile.enviarOtro')}
           </button>
         </div>
       )}
@@ -210,39 +211,37 @@ export default function Profile() {
             className={activeTab === 'datos' ? 'active' : ''} 
             onClick={() => setActiveTab('datos')}
           >
-            Mis Datos
+            {t('profile.tabDatos')}
           </button>
           <button 
             className={activeTab === 'favoritos' ? 'active' : ''} 
             onClick={() => setActiveTab('favoritos')}
           >
-            Mis Favoritos ({favorites.length})
+            {t('profile.tabFavoritos', { count: favorites.length })}
           </button>
           <button 
             className={activeTab === 'pedidos' ? 'active' : ''} 
             onClick={() => setActiveTab('pedidos')}
           >
-            Historial de Pedidos
+            {t('profile.tabPedidos')}
           </button>
           {conReservas && (
             <button
               className={activeTab === 'reservas' ? 'active' : ''}
               onClick={() => setActiveTab('reservas')}
             >
-              Mis Reservas
+              {t('profile.tabReservas')}
             </button>
           )}
         </aside>
 
-        {/* Un div, no un segundo <main>: el contenido de la página ya va dentro del <main id="contenido"> de
-            App (H47). */}
         <div className="profile-tab-content">
           {activeTab === 'datos' && (
             <div className="tab-pane-animate">
-              <h2>Información Personal</h2>
+              <h2>{t('profile.infoPersonal')}</h2>
               <form onSubmit={handleUpdatePerfil} className="profile-form-minimal">
                 <div className="form-group-clean">
-                  <label htmlFor="perfil-nombre">Nombre completo</label>
+                  <label htmlFor="perfil-nombre">{t('profile.nombreLabel')}</label>
                   <input 
                     id="perfil-nombre"
                     type="text" 
@@ -252,7 +251,7 @@ export default function Profile() {
                   />
                 </div>
                 <div className="form-group-clean">
-                  <label htmlFor="perfil-email">Correo electrónico</label>
+                  <label htmlFor="perfil-email">{t('profile.emailLabel')}</label>
                   <input 
                     id="perfil-email"
                     type="email" 
@@ -263,40 +262,40 @@ export default function Profile() {
                 </div>
                 
                 <div className="form-group-clean form-group-security">
-                  <label htmlFor="perfil-password-actual">Contraseña actual (Solo requerida si cambias correo o contraseña)</label>
+                  <label htmlFor="perfil-password-actual">{t('profile.passwordActualLabel')}</label>
                   <input 
                     id="perfil-password-actual"
                     type="password" 
                     value={passwordActual} 
                     onChange={(e) => setPasswordActual(e.target.value)} 
-                    placeholder="Introduce tu contraseña para autorizar"
+                    placeholder={t('profile.passwordActualPlaceholder')}
                   />
                 </div>
 
                 <div className="form-group-clean">
-                  <label htmlFor="perfil-password-nueva">Nueva contraseña (Dejar en blanco si no deseas cambiarla)</label>
+                  <label htmlFor="perfil-password-nueva">{t('profile.passwordNuevaLabel')}</label>
                   <input 
                     id="perfil-password-nueva"
                     type="password" 
                     value={nuevaPassword} 
                     onChange={(e) => setNuevaPassword(e.target.value)} 
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={t('profile.passwordNuevaPlaceholder')}
                   />
                 </div>
 
                 <div className="form-group-clean">
-                  <label htmlFor="perfil-password-confirmar">Confirmar nueva contraseña</label>
+                  <label htmlFor="perfil-password-confirmar">{t('profile.passwordConfirmarLabel')}</label>
                   <input 
                     id="perfil-password-confirmar"
                     type="password" 
                     value={confirmarNuevaPassword} 
                     onChange={(e) => setConfirmarNuevaPassword(e.target.value)} 
-                    placeholder="Repite la nueva contraseña"
+                    placeholder={t('profile.passwordConfirmarPlaceholder')}
                   />
                 </div>
 
                 <button type="submit" className="btn-black-solid" disabled={loading}>
-                  {loading ? 'Guardando...' : 'GUARDAR CAMBIOS'}
+                  {loading ? t('profile.guardando') : t('profile.guardarCambios')}
                 </button>
               </form>
             </div>
@@ -304,11 +303,11 @@ export default function Profile() {
 
           {activeTab === 'favoritos' && (
             <div className="tab-pane-animate">
-              <h2>Tus Piezas Favoritas</h2>
+              <h2>{t('profile.favoritosTitulo')}</h2>
               {favorites.length === 0 ? (
                 <div className="empty-tab empty-tab--favoritos">
-                  <p className="empty-tab-text">Aún no has guardado ningún mueble en tus favoritos.</p>
-                  <Link to="/catalogo" className="empty-tab-btn">Explorar catálogo</Link>
+                  <p className="empty-tab-text">{t('profile.favoritosVacio')}</p>
+                  <Link to="/catalogo" className="empty-tab-btn">{t('profile.explorarCatalogo')}</Link>
                 </div>
               ) : (
                 <>
@@ -319,7 +318,7 @@ export default function Profile() {
                           to={rutaConsultarSeleccion(favMuebles)}
                           className="favorites-action-btn favorites-action-btn--primary"
                         >
-                          Consultar por mi selección
+                          {t('profile.consultarSeleccion')}
                         </Link>
                         <button
                           type="button"
@@ -328,36 +327,37 @@ export default function Profile() {
                             abrirDossierImprimible(favMuebles, BRAND, {
                               ocultarPrecios,
                               nombreProyecto,
+                              lang,
                               notas: notasFav
                             })
                           }
                         >
-                          Imprimir / Guardar PDF
+                          {t('profile.imprimirPdf')}
                         </button>
                         <button
                           type="button"
                           className="favorites-action-btn"
                           onClick={handleCopiarEnlaceSeleccion}
                         >
-                          Copiar enlace de selección
+                          {t('profile.copiarEnlace')}
                         </button>
                         <button
                           type="button"
                           className="favorites-action-btn"
                           onClick={() => setPresupuestoAbierto(true)}
                         >
-                          Presupuesto de rodaje
+                          {t('profile.presupuestoRodaje')}
                         </button>
                       </div>
-                      <div className="dossier-options-bar" aria-label="Opciones de dossier">
-                        <span className="dossier-options-title">Opciones de dossier</span>
+                      <div className="dossier-options-bar" aria-label={t('profile.dossierOpciones')}>
+                        <span className="dossier-options-title">{t('profile.dossierOpciones')}</span>
                         <input
                           type="text"
                           className="dossier-project-input"
                           value={nombreProyecto}
                           onChange={(e) => setNombreProyecto(e.target.value)}
-                          placeholder="Nombre del proyecto / estudio"
-                          aria-label="Nombre del proyecto / estudio"
+                          placeholder={t('profile.dossierProyecto')}
+                          aria-label={t('profile.dossierProyecto')}
                           maxLength={80}
                         />
                         <label className="dossier-hide-prices">
@@ -366,32 +366,35 @@ export default function Profile() {
                             checked={ocultarPrecios}
                             onChange={(e) => setOcultarPrecios(e.target.checked)}
                           />
-                          <span>Ocultar precios</span>
+                          <span>{t('profile.dossierOcultarPrecios')}</span>
                         </label>
                       </div>
                     </>
                   )}
                   <div className="favorites-profile-grid">
-                    {favMuebles.map(mueble => (
-                      <div key={mueble.id} className="favorite-mini-item">
-                        <Link to={`/mueble/${mueble.id}`} className="favorite-mini-card">
-                          <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={mueble.nombre} loading="lazy" decoding="async" />
-                          <div className="fav-mini-info">
-                            <h3>{mueble.nombre}</h3>
-                            <p>{textoPrecio(mueble)}</p>
-                          </div>
-                        </Link>
-                        <input
-                          type="text"
-                          className="favorite-note-input"
-                          maxLength={MAX_LONGITUD_NOTA}
-                          value={notasFav[mueble.id] || ''}
-                          onChange={(e) => handleCambioNota(mueble.id, e.target.value)}
-                          placeholder="Nota de proyecto (ej. Salón escena 2)"
-                          aria-label={`Nota de proyecto para ${mueble.nombre}`}
-                        />
-                      </div>
-                    ))}
+                    {favMuebles.map(mueble => {
+                      const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
+                      return (
+                        <div key={mueble.id} className="favorite-mini-item">
+                          <Link to={`/mueble/${mueble.id}`} className="favorite-mini-card">
+                            <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={nombrePieza} loading="lazy" decoding="async" />
+                            <div className="fav-mini-info">
+                              <h3>{nombrePieza}</h3>
+                              <p>{textoPrecio(mueble, lang)}</p>
+                            </div>
+                          </Link>
+                          <input
+                            type="text"
+                            className="favorite-note-input"
+                            maxLength={MAX_LONGITUD_NOTA}
+                            value={notasFav[mueble.id] || ''}
+                            onChange={(e) => handleCambioNota(mueble.id, e.target.value)}
+                            placeholder={t('profile.notaProyectoPlaceholder')}
+                            aria-label={t('profile.notaProyectoPara', { nombre: nombrePieza })}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -400,41 +403,41 @@ export default function Profile() {
 
           {activeTab === 'pedidos' && (
             <div className="tab-pane-animate">
-              <h2>Historial de Compras</h2>
+              <h2>{t('profile.pedidosTitulo')}</h2>
               {!emailVerificado || pedidosSinVerificar ? (
-                <p className="empty-tab-text">Confirma tu email para ver tus pedidos.</p>
+                <p className="empty-tab-text">{t('profile.confirmaPedidos')}</p>
               ) : cargandoPedidos ? (
-                <p className="empty-tab-text">Cargando tus pedidos...</p>
+                <p className="empty-tab-text">{t('profile.cargandoPedidos')}</p>
               ) : pedidos.length === 0 ? (
                 <div className="empty-tab empty-tab--pedidos">
                   <p className="empty-tab-text">
-                    Todavía no has hecho ninguna compra. Cuando compres algo con este correo ({user.email}), aparecerá aquí.
+                    {t('profile.pedidosVacio', { email: user.email })}
                   </p>
-                  <Link to="/catalogo" className="empty-tab-btn">Explorar catálogo</Link>
+                  <Link to="/catalogo" className="empty-tab-btn">{t('profile.explorarCatalogo')}</Link>
                 </div>
               ) : (
                 <div className="orders-mock-list">
                   {pedidos.map(pedido => {
                     const items = Array.isArray(pedido.items) ? pedido.items : [];
                     const fecha = pedido.created_at
-                      ? new Date(pedido.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+                      ? new Date(pedido.created_at).toLocaleDateString(LOCALES_FECHA[lang] || 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
                       : '—';
                     const estado = pedido.estado || 'procesando';
 
                     return (
                       <div key={pedido.id} className="order-mock-item">
                         <div className="order-item-header">
-                          <span>Pedido <strong>#{pedido.id.slice(0, 8).toUpperCase()}</strong></span>
+                          <span>{t('profile.pedidoNum')} <strong>#{pedido.id.slice(0, 8).toUpperCase()}</strong></span>
                           <span className={`order-status ${CLASE_ESTADO[estado] || 'badge-warning'}`}>
                             {ETIQUETA_ESTADO[estado] || estado}
                           </span>
                         </div>
-                        <p className="order-date">Realizado el: {fecha}</p>
+                        <p className="order-date">{t('profile.realizadoEl', { fecha })}</p>
                         {items.length > 0 && (
                           <ul className="order-items-list">
                             {items.map((item, idx) => (
                               <li key={idx}>
-                                <span>{item.nombre}{item.modalidad === 'alquiler' ? ' (alquiler/día)' : ''}</span>
+                                <span>{item.nombre}{item.modalidad === 'alquiler' ? ` ${t('profile.alquilerDia')}` : ''}</span>
                                 <span>{item.cantidad || 1} x {formatPrice(item.precio)} €</span>
                               </li>
                             ))}
@@ -444,11 +447,11 @@ export default function Profile() {
                           <button
                             type="button"
                             className="order-receipt-btn"
-                            onClick={() => abrirJustificanteImprimible(pedido)}
+                            onClick={() => abrirJustificanteImprimible(pedido, BRAND, lang)}
                           >
-                            Imprimir justificante
+                            {t('profile.imprimirJustificante')}
                           </button>
-                          <p className="order-total">Total: {formatPrice(pedido.total)} €</p>
+                          <p className="order-total">{t('profile.total', { total: formatPrice(pedido.total) })}</p>
                         </div>
                       </div>
                     );
@@ -460,13 +463,13 @@ export default function Profile() {
 
           {conReservas && activeTab === 'reservas' && (
             <div className="tab-pane-animate">
-              <h2>Tus Reservas</h2>
+              <h2>{t('profile.reservasTitulo')}</h2>
               {emailVerificado ? (
-                <Suspense fallback={<p className="empty-tab-text">Cargando tus reservas...</p>}>
+                <Suspense fallback={<p className="empty-tab-text">{t('profile.cargandoReservas')}</p>}>
                   <MisReservas />
                 </Suspense>
               ) : (
-                <p className="empty-tab-text">Confirma tu email para ver tus reservas.</p>
+                <p className="empty-tab-text">{t('profile.confirmaReservas')}</p>
               )}
             </div>
           )}

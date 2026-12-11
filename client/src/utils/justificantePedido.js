@@ -1,12 +1,14 @@
 import { BRAND } from '../theme/brand.config';
 import { formatPrice } from './format';
 import { descargarArchivo } from './descargarArchivo';
+import { traducir, esIdiomaValido, IDIOMA_DEFECTO } from '../i18n/traducciones';
 
-const ETIQUETAS_ESTADO = {
-  procesando: 'Procesando',
-  enviado: 'Enviado',
-  entregado: 'Entregado',
-  cancelado: 'Cancelado'
+const LOCALES_FECHA = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB', fr: 'fr-FR' };
+const CLAVES_ESTADO = {
+  procesando: 'justificante.estadoProcesando',
+  enviado: 'justificante.estadoEnviado',
+  entregado: 'justificante.estadoEntregado',
+  cancelado: 'justificante.estadoCancelado'
 };
 
 const escaparHtml = (texto) =>
@@ -17,21 +19,23 @@ const escaparHtml = (texto) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const formatearFecha = (fecha) => {
+const formatearFecha = (fecha, lang) => {
   if (!fecha) return '—';
   const d = new Date(fecha);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  return d.toLocaleDateString(LOCALES_FECHA[lang], { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
+export const generarHtmlJustificante = (pedido = {}, brand = BRAND, idioma = IDIOMA_DEFECTO) => {
   const marca = brand || BRAND;
+  const lang = esIdiomaValido(idioma) ? idioma : IDIOMA_DEFECTO;
+  const t = (clave, vars) => traducir(lang, clave, vars);
   const datos = pedido && typeof pedido === 'object' ? pedido : {};
   const idPedido = datos.id != null ? String(datos.id).trim() : '';
   const refCorta = idPedido ? idPedido.slice(0, 8).toUpperCase() : 'SIN-REF';
-  const fechaTexto = formatearFecha(datos.created_at);
+  const fechaTexto = formatearFecha(datos.created_at, lang);
   const estadoRaw = String(datos.estado || 'procesando').trim().toLowerCase();
-  const estadoTexto = ETIQUETAS_ESTADO[estadoRaw] || datos.estado || 'Procesando';
+  const estadoTexto = CLAVES_ESTADO[estadoRaw] ? t(CLAVES_ESTADO[estadoRaw]) : datos.estado || t('justificante.estadoProcesando');
   const direccionEnvio = datos.direccion_envio || datos.cliente_info?.direccion || '';
   const items = Array.isArray(datos.items) ? datos.items : [];
 
@@ -39,10 +43,10 @@ export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
   let hayPrecios = false;
 
   const filasHtml = items.length === 0
-    ? '<tr><td colspan="4" class="vacio">No hay artículos detallados en este pedido.</td></tr>'
+    ? `<tr><td colspan="4" class="vacio">${escaparHtml(t('justificante.sinArticulos'))}</td></tr>`
     : items.map((item) => {
-        const nombre = escaparHtml(item?.nombre || 'Pieza');
-        const modalidad = item?.modalidad === 'alquiler' ? ' (alquiler/día)' : '';
+        const nombre = escaparHtml(item?.nombre || t('dossier.pieza'));
+        const modalidad = item?.modalidad === 'alquiler' ? ` ${t('justificante.alquilerDia')}` : '';
         const cantidadNum = Number(item?.cantidad);
         const cantidad = !Number.isNaN(cantidadNum) && cantidadNum > 0 ? cantidadNum : 1;
         const precioNum = Number(item?.precio);
@@ -73,10 +77,10 @@ export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
   const lineaDireccionEmpresa = [marca.contacto?.direccion, localidad].filter(Boolean).join(' · ');
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
-  <title>Justificante de pedido #${escaparHtml(refCorta)} · ${escaparHtml(marca.nombre)}</title>
+  <title>${escaparHtml(t('justificante.titulo'))} #${escaparHtml(refCorta)} · ${escaparHtml(marca.nombre)}</title>
   <style>
     body { font-family: Georgia, serif; color: #2b231d; margin: 32px; background: #fff; }
     header { border-bottom: 2px solid #2b231d; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -101,33 +105,33 @@ export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
   <header>
     <div>
       <h1>${escaparHtml(marca.nombre)}</h1>
-      ${marca.contacto?.cif ? `<p class="sub">NIF / CIF: ${escaparHtml(marca.contacto.cif)}</p>` : ''}
+      ${marca.contacto?.cif ? `<p class="sub">${escaparHtml(t('justificante.nif'))} ${escaparHtml(marca.contacto.cif)}</p>` : ''}
       ${lineaDireccionEmpresa ? `<p class="sub">${escaparHtml(lineaDireccionEmpresa)}</p>` : ''}
     </div>
     <div class="doc-meta">
-      <p class="doc-titulo">Justificante de pedido</p>
-      <p class="sub">Pedido <strong>#${escaparHtml(refCorta)}</strong></p>
-      ${idPedido ? `<p class="sub">ID: ${escaparHtml(idPedido)}</p>` : ''}
+      <p class="doc-titulo">${escaparHtml(t('justificante.titulo'))}</p>
+      <p class="sub">${escaparHtml(t('justificante.pedido'))} <strong>#${escaparHtml(refCorta)}</strong></p>
+      ${idPedido ? `<p class="sub">${escaparHtml(t('justificante.id'))} ${escaparHtml(idPedido)}</p>` : ''}
     </div>
   </header>
 
   <section class="datos">
     <div>
-      <p><strong>Fecha:</strong> ${escaparHtml(fechaTexto)}</p>
-      <p><strong>Estado:</strong> ${escaparHtml(estadoTexto)}</p>
+      <p><strong>${escaparHtml(t('justificante.fecha'))}</strong> ${escaparHtml(fechaTexto)}</p>
+      <p><strong>${escaparHtml(t('justificante.estado'))}</strong> ${escaparHtml(estadoTexto)}</p>
     </div>
     <div>
-      <p><strong>Dirección de envío:</strong> ${escaparHtml(direccionEnvio || 'No especificada')}</p>
+      <p><strong>${escaparHtml(t('justificante.direccionEnvio'))}</strong> ${escaparHtml(direccionEnvio || t('justificante.noEspecificada'))}</p>
     </div>
   </section>
 
   <table>
     <thead>
       <tr>
-        <th>Artículo</th>
-        <th class="num">Cantidad</th>
-        <th class="num">Precio</th>
-        <th class="num">Importe</th>
+        <th>${escaparHtml(t('justificante.articulo'))}</th>
+        <th class="num">${escaparHtml(t('justificante.cantidad'))}</th>
+        <th class="num">${escaparHtml(t('justificante.precio'))}</th>
+        <th class="num">${escaparHtml(t('justificante.importe'))}</th>
       </tr>
     </thead>
     <tbody>${filasHtml}</tbody>
@@ -135,11 +139,11 @@ export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
 
   <section class="resumen">
     <div class="resumen-fila">
-      <span>Subtotal</span>
+      <span>${escaparHtml(t('justificante.subtotal'))}</span>
       <span>${escaparHtml(`${formatPrice(subtotalNum)} €`)}</span>
     </div>
     <div class="resumen-fila resumen-total">
-      <span>Total</span>
+      <span>${escaparHtml(t('justificante.total'))}</span>
       <span>${escaparHtml(`${formatPrice(totalNum)} €`)}</span>
     </div>
   </section>
@@ -147,9 +151,9 @@ export const generarHtmlJustificante = (pedido = {}, brand = BRAND) => {
 </html>`;
 };
 
-export const abrirJustificanteImprimible = (pedido = {}, brand = BRAND) => {
+export const abrirJustificanteImprimible = (pedido = {}, brand = BRAND, idioma = IDIOMA_DEFECTO) => {
   const marca = brand || BRAND;
-  const html = generarHtmlJustificante(pedido, marca);
+  const html = generarHtmlJustificante(pedido, marca, idioma);
   const idPedido = pedido?.id != null ? String(pedido.id).trim() : '';
   const refArchivo = (idPedido ? idPedido.slice(0, 8).toLowerCase() : 'pedido').replace(/[^a-z0-9_-]/g, '');
   const ventana = typeof window !== 'undefined' ? window.open('', '_blank') : null;

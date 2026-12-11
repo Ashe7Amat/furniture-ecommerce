@@ -1,4 +1,5 @@
 import { parsearDimensiones } from '../utils/parsearDimensiones';
+import { useIdioma } from '../context/LanguageContext';
 import '../styles/EscalaVisual.css';
 
 const ALTURA_HUMANA_CM = 175;
@@ -6,7 +7,9 @@ const SUELO_Y = 144;
 const ALTO_MAX_PX = 112;
 const ANCHO_MAX_PIEZA_PX = 160;
 
-export default function EscalaVisual({ medidas, descripcion, nombre = 'la pieza', dimensiones = null }) {
+export default function EscalaVisual({ medidas, descripcion, nombre, dimensiones = null }) {
+  const { t } = useIdioma();
+  const nombreMostrado = nombre || t('scale.piezaFallback');
   const dims = dimensiones || parsearDimensiones(medidas, descripcion);
   if (!dims) return null;
 
@@ -37,21 +40,21 @@ export default function EscalaVisual({ medidas, descripcion, nombre = 'la pieza'
   const piezaY = SUELO_Y - piezaAltoPx;
 
   const partesEtiqueta = [];
-  if (dims.ancho != null) partesEtiqueta.push(`${dims.ancho} cm ancho`);
-  if (dims.fondo != null) partesEtiqueta.push(`${dims.fondo} cm fondo`);
-  if (dims.alto != null) partesEtiqueta.push(`${dims.alto} cm alto`);
+  if (dims.ancho != null) partesEtiqueta.push(t('scale.ancho', { valor: dims.ancho }));
+  if (dims.fondo != null) partesEtiqueta.push(t('scale.fondo', { valor: dims.fondo }));
+  if (dims.alto != null) partesEtiqueta.push(t('scale.alto', { valor: dims.alto }));
   const resumenMedidas = partesEtiqueta.join(' · ');
 
   return (
     <figure className="escala-visual">
       <figcaption className="escala-visual-titulo">
-        Escala aproximada frente a una persona ({ALTURA_HUMANA_CM} cm)
+        {t('scale.titulo', { altura: ALTURA_HUMANA_CM })}
       </figcaption>
       <svg
         className="escala-visual-svg"
         viewBox="0 0 320 176"
         role="img"
-        aria-label={`Escala visual de ${nombre}: ${resumenMedidas} frente a una figura humana de ${ALTURA_HUMANA_CM} cm`}
+        aria-label={t('scale.aria', { nombre: nombreMostrado, resumen: resumenMedidas, altura: ALTURA_HUMANA_CM })}
       >
         {/* Línea de suelo */}
         <line

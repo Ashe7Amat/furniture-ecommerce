@@ -2,7 +2,7 @@
 // comparador de piezas, ficha enriquecida (visor ampliado, escala visual, vistos recientemente,
 // stock múltiple en cesta, aviso de disponibilidad) y selección compartida + presupuesto de rodaje.
 import { test, expect } from '@playwright/test';
-import { simularApi, vigilarConsola, cerrarCookies, MUEBLES, MUEBLES_V2 } from './apiSimulada';
+import { simularApi, vigilarConsola, cerrarCookies, MUEBLES, MUEBLES_V2, CLIENTE, CONTRASENA, PEDIDO_CLIENTE } from './apiSimulada';
 
 test('newsletter del pie: valida un correo incorrecto y completa la suscripción con éxito', async ({ page }) => {
   const errores = vigilarConsola(page);
@@ -29,39 +29,93 @@ test('newsletter del pie: valida un correo incorrecto y completa la suscripción
   expect(errores).toEqual([]);
 });
 
-test('selector de idioma en cabecera: alterna ES -> EN -> CA -> ES actualizando la interfaz', async ({ page }) => {
+const abrirIdioma = async (page, codigo) => {
+  await page.locator('.lang-dropdown-btn').click();
+  const menu = page.getByRole('listbox');
+  await expect(menu).toBeVisible();
+  await menu.getByRole('option').filter({ hasText: new RegExp(`^${codigo}`) }).click();
+  await expect(menu).toBeHidden();
+};
+
+// Sin recortes: ni la página ni la cabecera se desbordan en horizontal y el selector queda dentro.
+const comprobarCabeceraSinRecorte = async (page) => {
+  const medidas = await page.evaluate(() => {
+    const cabecera = document.querySelector('header');
+    const boton = document.querySelector('.lang-dropdown-btn');
+    const caja = boton ? boton.getBoundingClientRect() : null;
+    return {
+      anchoVentana: window.innerWidth,
+      scrollPagina: document.documentElement.scrollWidth,
+      scrollCabecera: cabecera ? cabecera.scrollWidth : 0,
+      anchoCabecera: cabecera ? cabecera.clientWidth : 0,
+      selectorDerecha: caja ? caja.right : 0,
+      selectorIzquierda: caja ? caja.left : 0
+    };
+  });
+  expect(medidas.scrollPagina).toBeLessThanOrEqual(medidas.anchoVentana);
+  expect(medidas.scrollCabecera).toBeLessThanOrEqual(medidas.anchoCabecera);
+  expect(medidas.selectorIzquierda).toBeGreaterThanOrEqual(0);
+  expect(medidas.selectorDerecha).toBeLessThanOrEqual(medidas.anchoVentana);
+};
+
+test('selector de idioma desplegable: recorre ES -> CA -> EN -> FR, traduce tarjetas y no recorta la cabecera a 900px ni a 1440px', async ({ page }) => {
   const errores = vigilarConsola(page);
   const { sinSimular } = await simularApi(page);
 
   await page.goto('/');
   await cerrarCookies(page);
 
-  const selector = page.getByRole('group', { name: /Selector de idioma|Language selector|Selector d’idioma/ });
-  const btnEs = selector.locator('button', { hasText: /^ES$/ });
-  const btnEn = selector.locator('button', { hasText: /^EN$/ });
-  const btnCa = selector.locator('button', { hasText: /^CA$/ });
-
+  const boton = page.locator('.lang-dropdown-btn');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(btnEs).toHaveAttribute('aria-pressed', 'true');
+  await expect(boton).toContainText('ES');
   await expect(page.getByRole('link', { name: 'Ver catálogo', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Únete a nuestra newsletter' })).toBeVisible();
 
-  await btnEn.click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(btnEn).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('link', { name: 'Browse catalog', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Join our newsletter' })).toBeVisible();
+  // El desplegable ofrece los 4 idiomas, con el actual marcado.
+  await boton.click();
+  const opciones = page.getByRole('listbox').getByRole('option');
+  await expect(opciones).toHaveCount(4);
+  await expect(opciones.filter({ hasText: /^ES/ })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toBeHidden();
 
-  await btnCa.click();
+  await abrirIdioma(page, 'CA');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
-  await expect(btnCa).toHaveAttribute('aria-pressed', 'true');
+  await expect(boton).toContainText('CA');
   await expect(page.getByRole('link', { name: 'Veure catàleg', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Uneix-te a la nostra newsletter' })).toBeVisible();
 
-  await btnEs.click();
+  await abrirIdioma(page, 'EN');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(boton).toContainText('EN');
+  await expect(page.getByRole('link', { name: 'Browse catalog', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Join our newsletter' })).toBeVisible();
+
+  await abrirIdioma(page, 'FR');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(boton).toContainText('FR');
+  await expect(page.getByRole('link', { name: 'Voir le catalogue', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Rejoignez notre newsletter' })).toBeVisible();
+
+  // La cabecera no se recorta en las dos anchuras de referencia (con el idioma más largo activo).
+  for (const ancho of [900, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await comprobarCabeceraSinRecorte(page);
+  }
+
+  // Las tarjetas del catálogo (insignia y vista rápida) también se traducen al francés.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/catalogo');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  const primera = page.locator('.products-grid .product-card').first();
+  await expect(primera.locator('.product-badge--available')).toHaveText('Disponible');
+  await expect(primera.locator('.quick-view-btn')).toHaveText('Aperçu rapide');
+
+  await abrirIdioma(page, 'EN');
+  await expect(primera.locator('.quick-view-btn')).toHaveText('Quick view');
+  await abrirIdioma(page, 'ES');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(btnEs).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('link', { name: 'Ver catálogo', exact: true })).toBeVisible();
+  await expect(primera.locator('.quick-view-btn')).toHaveText('Vista rápida');
 
   expect(sinSimular).toEqual([]);
   expect(errores).toEqual([]);
@@ -254,6 +308,204 @@ test('selección compartida (/catalogo?seleccion=...) y envío de PresupuestoRod
   await modal.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await expect(modal).toBeHidden();
   expect(llamadas).not.toHaveLength(0);
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('landing /alquiler-rodajes: se llega desde el pie, enseña pasos y condiciones y se traduce a FR', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page);
+
+  await page.goto('/');
+  await cerrarCookies(page);
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Alquiler para rodajes', exact: true }).click();
+  await expect(page).toHaveURL(/\/alquiler-rodajes$/);
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Alquiler para rodajes y eventos' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Cómo alquilar en tres pasos' })).toBeVisible();
+  await expect(page.locator('.rodajes-step-card')).toHaveCount(3);
+  await expect(page.getByRole('heading', { level: 3, name: 'Fianza reembolsable' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Explorar catálogo en alquiler' })).toHaveAttribute('href', '/catalogo?modalidad=alquiler');
+  await expect(page.getByRole('link', { name: 'Solicitar presupuesto' }).first()).toHaveAttribute('href', '/contacto?asunto=alquiler');
+
+  await abrirIdioma(page, 'FR');
+  await expect(page.getByRole('heading', { level: 1, name: 'Location pour tournages et événements' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Comment louer en trois étapes' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Caution remboursable' })).toBeVisible();
+
+  await abrirIdioma(page, 'EN');
+  await expect(page.getByRole('heading', { level: 1, name: 'Rental for film shoots and events' })).toBeVisible();
+
+  // El hero de la portada también lleva a la landing.
+  await abrirIdioma(page, 'ES');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Alquilar para rodajes', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/alquiler-rodajes$/);
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('ficha: paso mínimo recomendado (puerta / ascensor) y tabla de zonas de envío, traducidos', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  // m3 mide 180 x 90 x 76 cm: su eje más estrecho (76) + 5 cm de maniobra = 81 cm.
+  await page.goto('/mueble/m3');
+  await cerrarCookies(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mesa de Roble Restaurada' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Detalles del artículo' }).click();
+  const filaPaso = page.locator('.pd-tech-row').filter({ hasText: 'Paso mínimo recomendado:' });
+  await expect(filaPaso).toContainText('81 cm (puerta / ascensor)');
+
+  await page.getByRole('button', { name: 'Envíos y devoluciones' }).click();
+  const zonas = page.getByRole('region', { name: 'Zonas y modalidades de entrega' }).or(page.locator('.pd-shipping-zones'));
+  await expect(zonas).toBeVisible();
+  await expect(zonas.locator('.pd-shipping-row')).toHaveCount(4);
+  await expect(zonas.locator('.pd-shipping-rate--free')).toHaveText('Gratis');
+  await expect(zonas).toContainText('Área Metropolitana y Cataluña');
+  await expect(zonas).toContainText('Presupuesto según pieza');
+
+  // Mismo bloque en francés.
+  await abrirIdioma(page, 'FR');
+  await expect(page.locator('.pd-tech-row').filter({ hasText: 'Passage minimum recommandé :' })).toContainText('81 cm (porte / ascenseur)');
+  await expect(page.locator('.pd-shipping-rate--free')).toHaveText('Gratuit');
+  await expect(page.locator('.pd-shipping-zones')).toContainText('Aire métropolitaine et Catalogne');
+
+  // Una pieza que cabe por cualquier puerta (m1: 45 cm) no enseña la fila de paso mínimo.
+  await abrirIdioma(page, 'ES');
+  await page.goto('/mueble/m1');
+  await expect(page.getByRole('heading', { level: 1, name: 'Silla Tolix Verde' })).toBeVisible();
+  await page.getByRole('button', { name: 'Detalles del artículo' }).click();
+  await expect(page.locator('.pd-tech-row').filter({ hasText: 'Paso mínimo recomendado:' })).toHaveCount(0);
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('contacto: la cita en el almacén exige fecha y antepone la cita al mensaje (siempre en español); se traduce a EN', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page);
+
+  let payloadContacto = null;
+  await page.route('http://localhost:5000/api/contacto', async (route) => {
+    payloadContacto = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
+  });
+
+  await page.goto('/contacto');
+  await cerrarCookies(page);
+
+  const consulta = page.getByRole('button', { name: 'Consulta general' });
+  const cita = page.getByRole('button', { name: 'Pedir cita en el almacén' });
+  await expect(consulta).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Fecha preferida:')).toHaveCount(0);
+
+  await cita.click();
+  await expect(cita).toHaveAttribute('aria-pressed', 'true');
+  const fecha = page.getByLabel('Fecha preferida:');
+  await expect(fecha).toBeVisible();
+  await expect(fecha).toHaveAttribute('min', /^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByLabel('Franja horaria:').locator('option')).toHaveText(['Mañana (10:00 - 14:00)', 'Tarde (16:00 - 19:00)']);
+
+  // Sin fecha, no sale.
+  await page.getByLabel('Nombre:').fill('Clara Directora');
+  await page.getByLabel('Email:').fill('clara@rodaje.test');
+  await page.getByLabel('Mensaje:').fill('Queremos ver sillas para una escena');
+  await page.getByRole('button', { name: 'Enviar Mensaje' }).click();
+  await expect(page.locator('.contact-error-msg')).toHaveText('Indica una fecha preferida para la cita.');
+  expect(payloadContacto).toBeNull();
+
+  const futuro = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await fecha.fill(futuro);
+  await page.getByLabel('Franja horaria:').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Enviar Mensaje' }).click();
+  await expect(page.locator('.contact-success-msg')).toContainText('Mensaje enviado con éxito');
+  expect(payloadContacto.mensaje).toBe(`[Cita previa en almacén: ${futuro} · Tarde (16:00 - 19:00)]\nQueremos ver sillas para una escena`);
+
+  // En inglés, el mismo selector se etiqueta en inglés (el texto que recibe el equipo sigue siendo español).
+  await abrirIdioma(page, 'EN');
+  await expect(page.getByRole('button', { name: 'General enquiry' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Book a warehouse visit' }).click();
+  await expect(page.getByLabel('Preferred date:')).toBeVisible();
+  await expect(page.getByLabel('Time slot:').locator('option')).toHaveText(['Morning (10:00 - 14:00)', 'Afternoon (16:00 - 19:00)']);
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('cuenta: notas de proyecto en favoritos, dossier de estudio (sin precios) y justificante de pedido imprimibles', async ({ page, context }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2, pedidos: [PEDIDO_CLIENTE] });
+
+  // window.open abre la vista imprimible; print() no debe bloquear el navegador de pruebas.
+  await context.addInitScript(() => {
+    window.print = () => {};
+  });
+  await page.addInitScript((email) => {
+    if (!localStorage.getItem(`kaveFavorites_${email}`)) {
+      localStorage.setItem(`kaveFavorites_${email}`, JSON.stringify(['m1', 'm3']));
+    }
+  }, CLIENTE.email);
+
+  await page.goto('/login');
+  await cerrarCookies(page);
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(CLIENTE.email);
+  await page.getByPlaceholder('Contraseña', { exact: true }).fill(CONTRASENA);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  // Navegación dentro de la app para conservar el token de acceso en memoria.
+  await page.getByRole('link', { name: 'Favoritos', exact: true }).click();
+  await expect(page).toHaveURL(/\/cuenta\?tab=favoritos$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Tus Piezas Favoritas' })).toBeVisible();
+
+  // Nota por pieza (se guarda en el navegador y sobrevive a la recarga del componente).
+  const nota = page.getByRole('textbox', { name: 'Nota de proyecto para Silla Tolix Verde' });
+  await expect(nota).toHaveAttribute('placeholder', 'Nota de proyecto (ej. Salón escena 2)');
+  await nota.fill('Salón escena 2 <b>x</b>');
+  await expect(nota).toHaveValue('Salón escena 2 <b>x</b>');
+
+  // Opciones de dossier de estudio.
+  const opciones = page.getByLabel('Opciones de dossier');
+  await expect(opciones).toBeVisible();
+  await opciones.getByRole('textbox', { name: 'Nombre del proyecto / estudio' }).fill('Luz Films');
+  await opciones.getByLabel('Ocultar precios').check();
+
+  const [dossier] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Imprimir / Guardar PDF' }).click()
+  ]);
+  await dossier.waitForLoadState('domcontentloaded');
+  await expect(dossier.locator('body')).toContainText('Proyecto: Luz Films');
+  await expect(dossier.locator('body')).toContainText('Silla Tolix Verde');
+  await expect(dossier.locator('body')).toContainText('Nota: Salón escena 2 <b>x</b>'); // escapado: texto, no HTML
+  await expect(dossier.locator('.precio')).toHaveCount(0);
+  await expect(dossier.locator('.nota b')).toHaveCount(0);
+  await dossier.close();
+
+  // Justificante del pedido en inglés: etiquetas traducidas, importes y dirección.
+  await abrirIdioma(page, 'EN');
+  await page.getByRole('button', { name: 'Order History' }).click();
+  const botonJustificante = page.getByRole('button', { name: 'Print receipt' });
+  await expect(botonJustificante).toBeVisible();
+  const [justificante] = await Promise.all([
+    context.waitForEvent('page'),
+    botonJustificante.click()
+  ]);
+  await justificante.waitForLoadState('domcontentloaded');
+  const cuerpo = justificante.locator('body');
+  await expect(cuerpo).toContainText('Order receipt');
+  await expect(cuerpo).toContainText('#ABCD1234');
+  await expect(cuerpo).toContainText('Shipped');
+  await expect(cuerpo).toContainText('Calle Falsa 123, 08001 Barcelona');
+  await expect(cuerpo).toContainText('Silla Tolix Verde');
+  await expect(cuerpo).toContainText('(rental/day)');
+  await expect(cuerpo).toContainText('205');
+  await justificante.close();
+
   expect(sinSimular).toEqual([]);
   expect(errores).toEqual([]);
 });

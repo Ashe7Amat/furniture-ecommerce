@@ -6,13 +6,14 @@
 // sesión de la cesta; sin el email confirmado, se explica y se ofrece otro correo con el enlace.
 import { lazy, Suspense, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
+import { useIdioma } from '../../context/LanguageContext';
 import { getPresupuestoReserva } from '../../services/api';
 import { HORAS_TRAYECTO, eurosDeCentimos, textoDias } from '../../utils/reservas';
 import CalendarioReserva from './CalendarioReserva';
 import DesgloseReserva from './DesgloseReserva';
 import ReservaModal from './ReservaModal';
 import PedirEnlaceVerificacion from './PedirEnlaceVerificacion';
-import { CONFIRMA_EMAIL_PARA_RESERVAR, CODIGO_OTRA_RESERVA } from './textosReserva';
+import { confirmaEmailParaReservar, CODIGO_OTRA_RESERVA } from './textosReserva';
 import '../../styles/Reservas.css';
 
 const AuthModal = lazy(() => import('../AuthModal'));
@@ -20,11 +21,11 @@ const AuthModal = lazy(() => import('../AuthModal'));
 const SIN_FECHAS = { inicio: null, fin: null };
 
 // Hora y forma de un trayecto (la entrega o la recogida).
-const Trayecto = ({ id, titulo, hora, onHora, modo, onModo }) => (
+const Trayecto = ({ id, titulo, hora, onHora, modo, onModo, t }) => (
   <fieldset className="reserva-trayecto">
     <legend>{titulo}</legend>
     <div className="reserva-trayecto-campo">
-      <label htmlFor={`${id}-hora`}>Hora de {titulo.toLowerCase()}</label>
+      <label htmlFor={`${id}-hora`}>{t('reservas.horaDe', { titulo: titulo.toLowerCase() })}</label>
       <div className="reserva-select-wrapper">
         <select id={`${id}-hora`} value={hora} onChange={(e) => onHora(e.target.value)}>
           {HORAS_TRAYECTO.map((h) => (
@@ -42,8 +43,8 @@ const Trayecto = ({ id, titulo, hora, onHora, modo, onModo }) => (
     </div>
     <div className="reserva-trayecto-modos">
       {[
-        ['domicilio', 'A domicilio'],
-        ['tienda', 'En la tienda']
+        ['domicilio', t('reservas.aDomicilio')],
+        ['tienda', t('reservas.enLaTienda')]
       ].map(([valor, texto]) => (
         <label key={valor} className={`reserva-trayecto-modo ${modo === valor ? 'activo' : ''}`}>
           <input type="radio" name={`${id}-modo`} value={valor} checked={modo === valor} onChange={() => onModo(valor)} />
@@ -67,17 +68,35 @@ const Trayecto = ({ id, titulo, hora, onHora, modo, onModo }) => (
   </fieldset>
 );
 
-const textoReglas = ({ duracion_min_dias: min, duracion_max_dias: max, tramos_descuento: tramos }) => {
+const textoReglas = ({ duracion_min_dias: min, duracion_max_dias: max, tramos_descuento: tramos }, lang) => {
+  const dMin = textoDias(Math.max(1, min), lang);
+  const dMax = textoDias(max, lang);
+  if (lang === 'ca') {
+    const desc = tramos.filter((t) => t.porcentaje > 0).map((t) => `${t.porcentaje} % des de ${textoDias(t.desde_dias, lang)}`);
+    const dur = `Mínim ${dMin}, màxim ${dMax}.`;
+    return desc.length ? `${dur} Descompte: ${desc.join(', ')}.` : dur;
+  }
+  if (lang === 'en') {
+    const desc = tramos.filter((t) => t.porcentaje > 0).map((t) => `${t.porcentaje}% from ${textoDias(t.desde_dias, lang)}`);
+    const dur = `Minimum ${dMin}, maximum ${dMax}.`;
+    return desc.length ? `${dur} Discount: ${desc.join(', ')}.` : dur;
+  }
+  if (lang === 'fr') {
+    const desc = tramos.filter((t) => t.porcentaje > 0).map((t) => `${t.porcentaje} % dès ${textoDias(t.desde_dias, lang)}`);
+    const dur = `Minimum ${dMin}, maximum ${dMax}.`;
+    return desc.length ? `${dur} Remise : ${desc.join(', ')}.` : dur;
+  }
   const descuentos = tramos
     .filter((t) => t.porcentaje > 0)
     .map((t) => `${t.porcentaje} % desde ${textoDias(t.desde_dias)}`);
-  const duracion = `Mínimo ${textoDias(Math.max(1, min))}, máximo ${textoDias(max)}.`;
+  const duracion = `Mínimo ${dMin}, máximo ${dMax}.`;
   return descuentos.length ? `${duracion} Descuento: ${descuentos.join(', ')}.` : duracion;
 };
 
 const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = false }) => {
   const id = useId();
   const auth = useContext(AuthContext);
+  const { lang, t } = useIdioma();
   const user = auth?.user ?? null;
   const verificado = user?.email_verificado === true;
 
@@ -170,17 +189,17 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
 
   const idNota = `${id}-nota`;
   let nota = null;
-  if (!user) nota = 'Para reservar necesitas una cuenta. Puedes crearla en un momento.';
-  else if (!verificado) nota = CONFIRMA_EMAIL_PARA_RESERVAR;
-  else if (!seleccion) nota = 'Elige en el calendario los días de entrega y de recogida.';
+  if (!user) nota = t('reservas.notaSinUsuario');
+  else if (!verificado) nota = confirmaEmailParaReservar(lang);
+  else if (!seleccion) nota = t('reservas.notaSinFechas');
 
   if (!disponibilidad) {
     return (
       <section className="reserva-panel" aria-labelledby={`${id}-titulo`}>
         <h2 id={`${id}-titulo`} className="reserva-panel-titulo">
-          Alquilar por fechas
+          {t('reservas.tituloPanel')}
         </h2>
-        <p className="reserva-panel-ayuda">Consultando disponibilidad…</p>
+        <p className="reserva-panel-ayuda">{t('reservas.consultando')}</p>
       </section>
     );
   }
@@ -188,15 +207,15 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
   return (
     <section className="reserva-panel" aria-labelledby={`${id}-titulo`}>
       <h2 id={`${id}-titulo`} className="reserva-panel-titulo">
-        Alquilar por fechas
+        {t('reservas.tituloPanel')}
       </h2>
       {/* Una pieza que solo se alquila ya enseña su precio por día arriba, en la ficha: no se repite con otro formato. */}
       {!precioEnCabecera && (
         <p className="reserva-panel-precio">
-          <strong>{eurosDeCentimos(disponibilidad.precio_dia_centimos)}</strong> al día
+          <strong>{eurosDeCentimos(disponibilidad.precio_dia_centimos)}</strong> {t('reservas.alDia')}
         </p>
       )}
-      <p className="reserva-panel-reglas">{textoReglas(disponibilidad.reglas)}</p>
+      <p className="reserva-panel-reglas">{textoReglas(disponibilidad.reglas, lang)}</p>
 
       <CalendarioReserva
         disponibilidad={disponibilidad}
@@ -213,25 +232,27 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
       <div className="reserva-trayectos">
         <Trayecto
           id={`${id}-entrega`}
-          titulo="Entrega"
+          titulo={t('reservas.entrega')}
           hora={horaEntrega}
           onHora={setHoraEntrega}
           modo={entrega}
           onModo={setEntrega}
+          t={t}
         />
         <Trayecto
           id={`${id}-recogida`}
-          titulo="Recogida"
+          titulo={t('reservas.recogida')}
           hora={horaRecogida}
           onHora={setHoraRecogida}
           modo={recogida}
           onModo={setRecogida}
+          t={t}
         />
       </div>
-      <p className="reserva-panel-ayuda">Cada día de alquiler son 24 horas desde la hora de entrega.</p>
+      <p className="reserva-panel-ayuda">{t('reservas.regla24h')}</p>
 
       <div className="reserva-panel-precio-total" aria-live="polite">
-        {seleccion && !actual && <p className="reserva-cargando">Calculando el precio...</p>}
+        {seleccion && !actual && <p className="reserva-cargando">{t('reservas.calculandoPrecio')}</p>}
         {actual?.error && (
           <p className="reserva-cliente-error" role="alert">
             {actual.error}
@@ -247,7 +268,7 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
         disabled={Boolean(user) && !(verificado && listo)}
         aria-describedby={nota ? idNota : undefined}
       >
-        {user ? 'Reservar' : 'Inicia sesión para reservar'}
+        {user ? t('reservas.reservar') : t('reservas.iniciaParaReservar')}
       </button>
       {nota && (
         <p id={idNota} className="reserva-nota">
@@ -271,8 +292,8 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
       {sesionUsada && (
         <Suspense fallback={null}>
           <AuthModal
-            descripcion="Entra en tu cuenta para reservar esta pieza."
-            textoEntrar="Entrar y seguir con la reserva"
+            descripcion={t('reservas.authDesc')}
+            textoEntrar={t('reservas.authBtn')}
             isOpen={sesionAbierta}
             onClose={() => setSesionAbierta(false)}
             onSuccess={() => setTrasEntrar(true)}

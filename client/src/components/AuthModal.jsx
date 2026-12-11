@@ -1,22 +1,22 @@
 import { useState, useContext, useRef, useId } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
+import { useIdioma } from '../context/LanguageContext';
 import { loginUser, registerUser } from '../services/api';
 import useDialogoModal from '../utils/useDialogoModal';
 import { EyeIcon, EyeOffIcon } from './EyeIcons';
 import '../styles/AuthModal.css';
 import { BRAND } from '../theme/brand.config';
 
-// `descripcion` y `textoEntrar` son los textos del acceso, para quien no viene de la cesta (la reserva por
-// fechas): sin ellos, los de siempre.
-const DESCRIPCION_ACCESO = 'Accede a tu perfil para finalizar la compra de tus piezas.';
-const TEXTO_ENTRAR = 'Entrar y continuar pedido';
-
-const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCESO, textoEntrar = TEXTO_ENTRAR }) => {
+const AuthModal = ({ isOpen, onClose, onSuccess, descripcion, textoEntrar }) => {
   const { login } = useContext(AuthContext);
   const { showToast } = useContext(ToastContext);
+  const { t } = useIdioma();
   // H53: cada etiqueta va unida a su campo. useId, porque el modal puede convivir con otros formularios.
   const idCampos = useId();
+
+  const descripcionMostrada = descripcion ?? t('auth.descripcionDefecto');
+  const textoEntrarMostrado = textoEntrar ?? t('auth.textoEntrarDefecto');
 
   const [isRegister, setIsRegister] = useState(false);
   const [nombre, setNombre] = useState('');
@@ -36,7 +36,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
     setError('');
     
     if (!email || !password) {
-      return setError('Por favor, completa todos los campos.');
+      return setError(t('auth.errorCampos'));
     }
 
     setLoading(true);
@@ -44,31 +44,31 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
       if (isRegister) {
         if (!nombre) {
           setLoading(false);
-          return setError('El nombre es obligatorio para registrarse.');
+          return setError(t('auth.errorNombre'));
         }
         const res = await registerUser({ nombre, email, password });
         if (res.success) {
           login(res.user, res.token, res.refreshToken);
-          showToast(`¡Bienvenido a la comunidad, ${res.user.nombre}!`, 'success');
+          showToast(t('auth.bienvenidoToast', { nombre: res.user.nombre }), 'success');
           onSuccess();
           handleClose();
         } else {
-          setError(res.error || 'Error al crear la cuenta.');
+          setError(res.error || t('auth.errorCrearCuenta'));
         }
       } else {
         const res = await loginUser(email, password);
         if (res.success) {
           login(res.user, res.token, res.refreshToken);
-          showToast(`¡Hola de nuevo, ${res.user.nombre}!`, 'success');
+          showToast(t('auth.holaDeNuevoToast', { nombre: res.user.nombre }), 'success');
           onSuccess();
           handleClose();
         } else {
-          setError(res.error || 'Credenciales de acceso incorrectas.');
+          setError(res.error || t('auth.errorCredenciales'));
         }
       }
     } catch (err) {
       console.error(err);
-      setError('Error en la comunicación con el servidor.');
+      setError(t('auth.errorServidor'));
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
         tabIndex={-1}
         ref={dialogoRef}
       >
-        <button className="auth-close-btn" onClick={handleClose} aria-label="Cerrar">✕</button>
+        <button className="auth-close-btn" onClick={handleClose} aria-label={t('auth.cerrar')}>✕</button>
         
         <div className="auth-content">
           <div className="auth-logo-brand">
@@ -115,21 +115,21 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
             <p className="auth-tagline">{BRAND.eslogan}</p>
           </div>
 
-          <h3 id="auth-titulo">{isRegister ? 'Crear Cuenta' : 'Iniciar Sesión'}</h3>
+          <h3 id="auth-titulo">{isRegister ? t('auth.crearCuenta') : t('auth.iniciarSesion')}</h3>
           <p className="auth-sub-desc">
             {isRegister 
-              ? 'Únete a nuestra comunidad de diseño slow y piezas con historia.' 
-              : descripcion}
+              ? t('auth.subRegistro') 
+              : descripcionMostrada}
           </p>
 
           <form onSubmit={handleSubmit} className="auth-form">
             {isRegister && (
               <div className="auth-input-group">
-                <label htmlFor={`${idCampos}-nombre`}>Nombre Completo</label>
+                <label htmlFor={`${idCampos}-nombre`}>{t('auth.nombreCompleto')}</label>
                 <input
                   id={`${idCampos}-nombre`}
                   type="text" 
-                  placeholder="Ej. Ana Martínez" 
+                  placeholder={t('auth.nombrePlaceholder')} 
                   value={nombre} 
                   onChange={(e) => setNombre(e.target.value)} 
                   required
@@ -138,11 +138,11 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
             )}
 
             <div className="auth-input-group">
-              <label htmlFor={`${idCampos}-email`}>Correo Electrónico</label>
+              <label htmlFor={`${idCampos}-email`}>{t('auth.correoElectronico')}</label>
               <input
                 id={`${idCampos}-email`}
                 type="email" 
-                placeholder="tu@correo.com" 
+                placeholder={t('auth.correoPlaceholder')} 
                 value={email} 
                 onChange={(e) => setEmail(e.target.value)} 
                 required
@@ -150,7 +150,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
             </div>
 
             <div className="auth-input-group">
-              <label htmlFor={`${idCampos}-password`}>Contraseña</label>
+              <label htmlFor={`${idCampos}-password`}>{t('auth.contrasena')}</label>
               <div className="auth-password-wrapper">
                 <input
                   id={`${idCampos}-password`}
@@ -164,7 +164,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
                   type="button"
                   className="auth-toggle-password-btn"
                   onClick={() => setMostrarPassword((prev) => !prev)}
-                  aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  aria-label={mostrarPassword ? t('auth.ocultarContrasena') : t('auth.mostrarContrasena')}
                   tabIndex={0}
                 >
                   {mostrarPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -180,18 +180,18 @@ const AuthModal = ({ isOpen, onClose, onSuccess, descripcion = DESCRIPCION_ACCES
               disabled={loading}
             >
               {loading 
-                ? 'Conectando...' 
+                ? t('auth.conectando') 
                 : isRegister 
-                  ? 'Crear mi cuenta' 
-                  : textoEntrar}
+                  ? t('auth.crearMiCuenta') 
+                  : textoEntrarMostrado}
             </button>
           </form>
 
           <div className="auth-toggle-link">
             <button type="button" onClick={toggleMode} className="auth-toggle-btn">
               {isRegister 
-                ? '¿Ya tienes una cuenta? Inicia sesión aquí' 
-                : '¿Aún no eres miembro? Regístrate aquí'}
+                ? t('auth.yaTienesCuenta') 
+                : t('auth.noEresMiembro')}
             </button>
           </div>
         </div>

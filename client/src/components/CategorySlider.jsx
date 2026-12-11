@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getCategorias } from '../services/api';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import { conOrdenDeLaUrl } from '../utils/ordenEnUrl';
+import { useIdioma } from '../context/LanguageContext';
+import { traducirCategoria } from '../i18n/traducciones';
 import '../styles/CategorySlider.css';
 
 const CategorySlider = () => {
@@ -10,6 +12,7 @@ const CategorySlider = () => {
   const [searchParams] = useSearchParams();
   const currentCategory = searchParams.get('categoria'); // ← clave correcta
   const [categories, setCategories] = useState([]);
+  const { lang } = useIdioma();
 
   useEffect(() => {
     // Solo mostramos las categorías generales aquí (arriba del todo del catálogo);
@@ -48,7 +51,7 @@ const CategorySlider = () => {
               <span className="category-img-container">
                 <img src={cat.imagen_url || PLACEHOLDER_IMG} alt="" loading="lazy" decoding="async" />
               </span>
-              <span className="category-name">{cat.nombre}</span>
+              <span className="category-name">{traducirCategoria(cat.nombre, lang)}</span>
             </button>
           );
         })}

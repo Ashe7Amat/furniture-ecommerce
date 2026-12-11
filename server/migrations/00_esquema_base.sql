@@ -78,7 +78,8 @@ CREATE TABLE public.muebles (
   stock integer NOT NULL DEFAULT 1 CHECK (stock >= 0),
   material text,
   epoca text,
-  medidas text
+  medidas text,
+  traducciones jsonb DEFAULT '{}'::jsonb
 );
 
 -- ─── Cuentas ───────────────────────────────────────────────────────────────────────────────────────

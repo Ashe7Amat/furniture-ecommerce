@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useIdioma } from '../context/LanguageContext';
 import '../styles/ImageLightbox.css';
 
 const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto, onCerrar }) => {
+  const { t } = useIdioma();
   const lista = Array.isArray(imagenes) && imagenes.length > 0 ? imagenes : [];
   const [indice, setIndice] = useState(indiceInicial);
   const [zoom, setZoom] = useState(false);
@@ -73,7 +75,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
       className="lightbox-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={`Galería ampliada de ${nombre || 'pieza'}`}
+      aria-label={t('lightbox.aria', { nombre: nombre || t('lightbox.piezaFallback') })}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
       }}
@@ -91,7 +93,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
             type="button"
             className="lightbox-btn"
             onClick={() => setZoom((z) => !z)}
-            aria-label={zoom ? 'Reducir zoom' : 'Ampliar zoom'}
+            aria-label={zoom ? t('lightbox.reducirZoom') : t('lightbox.ampliarZoom')}
             aria-pressed={zoom}
           >
             {zoom ? '1×' : '2×'}
@@ -101,7 +103,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
             type="button"
             className="lightbox-btn lightbox-close"
             onClick={onCerrar}
-            aria-label="Cerrar visor"
+            aria-label={t('lightbox.cerrar')}
           >
             ✕
           </button>
@@ -121,7 +123,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
             type="button"
             className="lightbox-nav lightbox-prev"
             onClick={irAnterior}
-            aria-label="Imagen anterior"
+            aria-label={t('lightbox.anterior')}
           >
             ‹
           </button>
@@ -130,7 +132,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
         <div className={`lightbox-img-wrap${zoom ? ' is-zoomed' : ''}`}>
           <img
             src={actual}
-            alt={`${nombre || 'Mueble'} (${indice + 1} de ${lista.length})`}
+            alt={`${nombre || t('lightbox.muebleFallback')} (${indice + 1} de ${lista.length})`}
             className={`lightbox-img${zoom ? ' is-zoomed' : ''}`}
             onClick={() => setZoom((z) => !z)}
           />
@@ -141,7 +143,7 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
             type="button"
             className="lightbox-nav lightbox-next"
             onClick={irSiguiente}
-            aria-label="Siguiente imagen"
+            aria-label={t('lightbox.siguiente')}
           >
             ›
           </button>

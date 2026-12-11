@@ -2,6 +2,9 @@ import { BRAND } from '../theme/brand.config';
 import { textoPrecio } from './format';
 import { extraerMedidas } from './medidas';
 import { descargarArchivo } from './descargarArchivo';
+import { traducir, esIdiomaValido, IDIOMA_DEFECTO } from '../i18n/traducciones';
+
+const LOCALES_FECHA = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB', fr: 'fr-FR' };
 
 const escaparHtml = (texto) =>
   String(texto ?? '')
@@ -18,10 +21,12 @@ const urlSegura = (url) => {
 
 export const generarHtmlDossier = (muebles = [], brand = BRAND, opciones = {}) => {
   const marca = brand || BRAND;
-  const { ocultarPrecios = false, nombreProyecto = '', notas = {} } = opciones || {};
+  const { ocultarPrecios = false, nombreProyecto = '', notas = {}, lang: langOpcion } = opciones || {};
+  const lang = esIdiomaValido(langOpcion) ? langOpcion : IDIOMA_DEFECTO;
+  const t = (clave, vars) => traducir(lang, clave, vars);
   const proyectoLimpio = typeof nombreProyecto === 'string' ? nombreProyecto.trim() : '';
   const mapaNotas = notas && typeof notas === 'object' ? notas : {};
-  const fecha = new Date().toLocaleDateString('es-ES', {
+  const fecha = new Date().toLocaleDateString(LOCALES_FECHA[lang], {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -30,22 +35,22 @@ export const generarHtmlDossier = (muebles = [], brand = BRAND, opciones = {}) =
   const tarjetas = (Array.isArray(muebles) ? muebles : []).map((m) => {
     const img = urlSegura(m?.imagenes?.[0]);
     const medidas = m?.medidas?.trim() || extraerMedidas(m?.descripcion);
-    const ref = m?.referencia ? `<p class="ref">Ref. ${escaparHtml(m.referencia)}</p>` : '';
+    const ref = m?.referencia ? `<p class="ref">${escaparHtml(t('dossier.ref'))} ${escaparHtml(m.referencia)}</p>` : '';
     const cat = m?.categoria ? `<p class="cat">${escaparHtml(m.categoria)}</p>` : '';
-    const precioHtml = ocultarPrecios ? '' : `<p class="precio">${escaparHtml(textoPrecio(m || {}))}</p>`;
-    const mat = m?.material?.trim() ? `<p class="meta"><strong>Material:</strong> ${escaparHtml(m.material)}</p>` : '';
+    const precioHtml = ocultarPrecios ? '' : `<p class="precio">${escaparHtml(textoPrecio(m || {}, lang))}</p>`;
+    const mat = m?.material?.trim() ? `<p class="meta"><strong>${escaparHtml(t('dossier.material'))}</strong> ${escaparHtml(m.material)}</p>` : '';
     const notaRaw = m?.id != null ? mapaNotas[m.id] : '';
     const notaLimpia = typeof notaRaw === 'string' ? notaRaw.trim() : '';
-    const notaHtml = notaLimpia ? `<p class="nota"><strong>Nota:</strong> ${escaparHtml(notaLimpia)}</p>` : '';
+    const notaHtml = notaLimpia ? `<p class="nota"><strong>${escaparHtml(t('dossier.nota'))}</strong> ${escaparHtml(notaLimpia)}</p>` : '';
     return `
       <article class="pieza">
-        ${img ? `<img src="${img}" alt="${escaparHtml(m?.nombre)}" />` : '<div class="sin-foto">Sin foto</div>'}
+        ${img ? `<img src="${img}" alt="${escaparHtml(m?.nombre)}" />` : `<div class="sin-foto">${escaparHtml(t('dossier.sinFoto'))}</div>`}
         <div class="info">
           ${cat}
-          <h2>${escaparHtml(m?.nombre || 'Pieza')}</h2>
+          <h2>${escaparHtml(m?.nombre || t('dossier.pieza'))}</h2>
           ${ref}
           ${precioHtml}
-          <p class="meta"><strong>Medidas:</strong> ${escaparHtml(medidas)}</p>
+          <p class="meta"><strong>${escaparHtml(t('dossier.medidas'))}</strong> ${escaparHtml(medidas)}</p>
           ${mat}
           ${notaHtml}
         </div>
@@ -54,10 +59,10 @@ export const generarHtmlDossier = (muebles = [], brand = BRAND, opciones = {}) =
   }).join('');
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
-  <title>${proyectoLimpio ? `${escaparHtml(proyectoLimpio)} · ` : ''}Selección de piezas · ${escaparHtml(marca.nombre)}</title>
+  <title>${proyectoLimpio ? `${escaparHtml(proyectoLimpio)} · ` : ''}${escaparHtml(t('dossier.titulo'))} · ${escaparHtml(marca.nombre)}</title>
   <style>
     body { font-family: Georgia, serif; color: #2b231d; margin: 32px; background: #fff; }
     header { border-bottom: 2px solid #2b231d; padding-bottom: 16px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -80,10 +85,10 @@ export const generarHtmlDossier = (muebles = [], brand = BRAND, opciones = {}) =
   <header>
     <div>
       <h1>${escaparHtml(marca.nombre)}</h1>
-      ${proyectoLimpio ? `<p class="proyecto">Proyecto: ${escaparHtml(proyectoLimpio)}</p>` : ''}
+      ${proyectoLimpio ? `<p class="proyecto">${escaparHtml(t('dossier.proyecto'))} ${escaparHtml(proyectoLimpio)}</p>` : ''}
       <p class="sub">${escaparHtml(marca.eslogan || '')} · ${escaparHtml(marca.contacto?.direccion || '')}</p>
     </div>
-    <p class="sub">Selección generada el ${escaparHtml(fecha)}</p>
+    <p class="sub">${escaparHtml(t('dossier.generada', { fecha }))}</p>
   </header>
   <main class="grid">${tarjetas}</main>
 </body>
