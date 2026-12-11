@@ -39,11 +39,12 @@ afterEach(() => {
 });
 
 describe('Inventario — menú de acciones de la fila', () => {
-  it('cada fila tiene solo «Editar» y el botón del menú, y la cabecera «Acciones» va a la derecha', async () => {
+  it('cada fila tiene «Copiar ficha», «Editar» y el botón del menú, y la cabecera «Acciones» va a la derecha', async () => {
     await abrirInventario();
 
     const acciones = fila('Silla Thonet').getByRole('button', { name: 'Editar' }).closest('.inv-actions');
     expect(within(acciones).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Copiar ficha de Silla Thonet',
       'Editar',
       'Más acciones de Silla Thonet'
     ]);

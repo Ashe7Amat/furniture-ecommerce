@@ -7,6 +7,7 @@ import { useIdioma } from '../context/LanguageContext';
 import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { PLACEHOLDER_IMG, miniatura, obtenerVariantesWebp } from '../utils/images';
+import { rutaMueble } from '../utils/slugMueble';
 import QuickViewModal from './QuickViewModal';
 import '../styles/ProductCard.css';
 import ReferenciaProducto from './ReferenciaProducto';
@@ -61,7 +62,7 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
 
   return (
     <>
-      <Link to={`/mueble/${mueble.id}`} className={`product-card ${esVendido ? 'is-sold' : ''}`}>
+      <Link to={rutaMueble(mueble)} className={`product-card ${esVendido ? 'is-sold' : ''}`}>
         <div className="product-image-container">
           {usarPictureWebp && variantesWebp ? (
             <picture className="product-picture">

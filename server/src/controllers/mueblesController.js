@@ -11,11 +11,11 @@ const {
   CODIGO_CLAVE_AJENA
 } = require('../utils/calendarioReservas');
 const { fechaLegible, sumarDias } = require('../utils/fechasMadrid');
-const { escaparIlike } = require('../utils/ilike');
 const { insertarMuebleConReferencia } = require('../utils/altaMueble');
 const { preciosVisibles, paraElPublico, MENSAJE_COMPRA_CERRADA } = require('../utils/precios');
 const { registrarActividad } = require('../utils/audit');
 const { notificarAlertasDisponibilidad } = require('./alertasController');
+const { extraerUuid } = require('../utils/slugMueble');
 
 // Migración A (ver docs/tarea3-diseno.md): doble escritura de categoria_id junto a categoria
 // (texto) durante la transición. Si no se resuelve ningún id (nombre sin categoría real, typo,
@@ -112,7 +112,8 @@ const obtenerMueblesAdmin = async (req, res) => {
 // 2. Obtener un solo mueble por su ID (Detalle)
 const obtenerMueblePorId = async (req, res) => {
   try {
-    const { id } = req.params;
+    const rawId = req.params.id;
+    const id = extraerUuid(rawId) || rawId;
     const { data, error } = await ejecutarSelectConFallback((columnas) => {
       let query = supabase.from('muebles').select(columnas);
       if (id === 'm1') {
@@ -438,20 +439,39 @@ const duplicarMueble = async (req, res) => {
   }
 };
 
-// 6. Buscar muebles por coincidencia de texto. El término se escapa: lo que escribe el usuario se
-//    busca tal cual, y sus "_", "%" o "*" no hacen de comodín (ver utils/ilike.js).
+const normalizarTextoBusqueda = (valor) =>
+  String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const coincideMuebleConTermino = (mueble, terminoNormalizado) => {
+  if (!mueble || !terminoNormalizado) return false;
+  const campos = [mueble.nombre, mueble.referencia, mueble.categoria, mueble.descripcion];
+  if (mueble.traducciones && typeof mueble.traducciones === 'object') {
+    for (const trad of Object.values(mueble.traducciones)) {
+      if (trad && typeof trad === 'object') {
+        campos.push(trad.nombre, trad.descripcion, trad.material, trad.epoca);
+      }
+    }
+  }
+  return campos.some((c) => c && normalizarTextoBusqueda(c).includes(terminoNormalizado));
+};
+
+// 6. Buscar muebles por coincidencia de texto (sin tildes, sin distinguir mayúsculas, e
+//    incluyendo traducciones, referencia, categoría y descripción). Los caracteres "_", "%" y "*"
+//    se buscan de forma literal, nunca como comodines.
 const buscarMuebles = async (req, res) => {
   try {
-    const { q } = req.query;
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (!q) return res.status(200).json([]);
+    const termino = normalizarTextoBusqueda(q);
     const { data, error } = await ejecutarSelectConFallback((columnas) =>
-      supabase
-        .from('muebles')
-        .select(columnas)
-        .ilike('nombre', `%${escaparIlike(q)}%`)
+      supabase.from('muebles').select(columnas)
     );
     if (error) throw error;
-    res.status(200).json(paraElPublico(data));
+    const filtrados = (data || []).filter((mueble) => coincideMuebleConTermino(mueble, termino));
+    res.status(200).json(paraElPublico(filtrados));
   } catch (error) {
     console.error('Error al buscar muebles:', error.message);
     res.status(500).json({ error: 'Error en el motor de búsqueda.' });

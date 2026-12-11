@@ -8,14 +8,26 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
   const lista = Array.isArray(imagenes) && imagenes.length > 0 ? imagenes : [];
   const [indice, setIndice] = useState(indiceInicial);
   const [zoom, setZoom] = useState(false);
-  const touchStartX = useRef(null);
+  const [dragY, setDragY] = useState(0);
+  const touchStartRef = useRef(null);
   const closeBtnRef = useRef(null);
+  const activeThumbRef = useRef(null);
 
   useEffect(() => {
     if (!abierto) return;
     setIndice(Math.max(0, Math.min(indiceInicial, Math.max(0, lista.length - 1))));
     setZoom(false);
+    setDragY(0);
   }, [abierto, indiceInicial, lista.length]);
+
+  useEffect(() => {
+    if (!abierto || lista.length <= 1) return;
+    activeThumbRef.current?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'center',
+      behavior: 'smooth',
+    });
+  }, [abierto, indice, lista.length]);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -56,19 +68,68 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
   };
 
   const handleTouchStart = (e) => {
-    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+    const touch = e.touches?.[0];
+    if (!touch) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = {
+      x: touch.clientX ?? null,
+      y: touch.clientY ?? null,
+    };
+  };
+
+  const handleTouchMove = (e) => {
+    if (zoom || !touchStartRef.current) return;
+    const touch = e.touches?.[0];
+    if (!touch || touchStartRef.current.y == null || touch.clientY == null) return;
+    const deltaY = touch.clientY - touchStartRef.current.y;
+    const deltaX =
+      touchStartRef.current.x != null && touch.clientX != null
+        ? touch.clientX - touchStartRef.current.x
+        : 0;
+    if (deltaY > 0 && deltaY > Math.abs(deltaX)) {
+      setDragY(Math.min(deltaY, 180));
+    } else if (dragY !== 0) {
+      setDragY(0);
+    }
   };
 
   const handleTouchEnd = (e) => {
-    if (touchStartX.current == null || lista.length <= 1) return;
-    const finX = e.changedTouches?.[0]?.clientX;
-    if (finX == null) return;
-    const delta = finX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(delta) < 40) return;
-    if (delta < 0) irSiguiente();
-    else irAnterior();
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    setDragY(0);
+    if (!start) return;
+    const touch = e.changedTouches?.[0];
+    if (!touch) return;
+
+    const deltaX = start.x != null && touch.clientX != null ? touch.clientX - start.x : 0;
+    const deltaY = start.y != null && touch.clientY != null ? touch.clientY - start.y : 0;
+
+    if (!zoom && deltaY >= 80 && deltaY > Math.abs(deltaX) * 1.2) {
+      onCerrar();
+      return;
+    }
+
+    if (lista.length > 1 && Math.abs(deltaX) >= 40 && Math.abs(deltaX) >= Math.abs(deltaY)) {
+      if (deltaX < 0) irSiguiente();
+      else irAnterior();
+    }
   };
+
+  const handleTouchCancel = () => {
+    touchStartRef.current = null;
+    setDragY(0);
+  };
+
+  const estiloArrastre =
+    dragY > 0
+      ? {
+          transform: `translateY(${dragY}px)`,
+          opacity: Math.max(0.35, 1 - dragY / 280),
+          transition: 'none',
+        }
+      : undefined;
 
   return createPortal(
     <div
@@ -113,7 +174,9 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
       <div
         className="lightbox-stage"
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         onClick={(e) => {
           if (e.target === e.currentTarget) onCerrar();
         }}
@@ -129,7 +192,10 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
           </button>
         )}
 
-        <div className={`lightbox-img-wrap${zoom ? ' is-zoomed' : ''}`}>
+        <div
+          className={`lightbox-img-wrap${zoom ? ' is-zoomed' : ''}${dragY > 0 ? ' is-dragging' : ''}`}
+          style={estiloArrastre}
+        >
           <img
             src={actual}
             alt={`${nombre || t('lightbox.muebleFallback')} (${indice + 1} de ${lista.length})`}
@@ -149,6 +215,30 @@ const ImageLightbox = ({ imagenes = [], indiceInicial = 0, nombre = '', abierto,
           </button>
         )}
       </div>
+
+      {lista.length > 1 && (
+        <div className="lightbox-thumbs" role="region" aria-label={t('lightbox.miniaturasAria')}>
+          {lista.map((img, i) => {
+            const activa = i === indice;
+            return (
+              <button
+                key={`${img}-${i}`}
+                ref={activa ? activeThumbRef : null}
+                type="button"
+                className={`lightbox-thumb${activa ? ' is-active' : ''}`}
+                aria-label={t('product.verImagenN', { n: i + 1 })}
+                aria-current={activa ? 'true' : undefined}
+                onClick={() => {
+                  setZoom(false);
+                  setIndice(i);
+                }}
+              >
+                <img src={img} alt="" loading="lazy" decoding="async" />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>,
     document.body
   );

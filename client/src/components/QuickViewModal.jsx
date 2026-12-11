@@ -8,6 +8,7 @@ import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG } from '../utils/images';
+import { rutaMueble } from '../utils/slugMueble';
 import '../styles/QuickViewModal.css';
 import ReferenciaProducto from './ReferenciaProducto';
 
@@ -82,7 +83,7 @@ const QuickViewModal = ({ mueble, onClose }) => {
             </button>
           </div>
 
-          <Link to={`/mueble/${mueble.id}`} className="qv-link-full" onClick={onClose}>{t('product.verFichaCompleta')}</Link>
+          <Link to={rutaMueble(mueble)} className="qv-link-full" onClick={onClose}>{t('product.verFichaCompleta')}</Link>
         </div>
       </div>
     </div>,

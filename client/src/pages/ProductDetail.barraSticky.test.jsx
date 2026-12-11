@@ -181,4 +181,40 @@ describe('ProductDetail — disponibilidad con las reservas encendidas', () => {
     await act(async () => {});
     expect(screen.getByRole('button', { name: 'Añadir a mi cesta' })).toBeEnabled();
   });
+
+  it('cuando la pieza se puede comprar y alquilar, la barra sticky incluye botón "Alquilar" que baja a #pd-reservas', async () => {
+    vi.stubGlobal('IntersectionObserver', ObservadorFalso);
+    getDisponibilidad.mockResolvedValue({
+      data: {
+        mueble_id: MUEBLE.id,
+        hoy: '2026-11-02',
+        alquilable: true,
+        comprable: true,
+        precio_dia_centimos: 4000,
+        reglas: { duracion_min_dias: 1, duracion_max_dias: 30, tramos_descuento: [] },
+        primer_inicio_posible: '2026-11-04',
+        ultimo_inicio_posible: '2026-12-02',
+        ocupado: []
+      },
+      error: null,
+      status: 200
+    });
+
+    const { user } = await montar();
+    await waitFor(() => expect(getDisponibilidad).toHaveBeenCalled());
+    await act(async () => {});
+
+    cruzar(false, -1);
+    const sticky = barra();
+    expect(sticky).toBeInTheDocument();
+
+    const btnAlquilar = within(sticky).getByRole('button', { name: 'Alquilar' });
+    const destino = document.getElementById('pd-reservas');
+    expect(destino).toBeInTheDocument();
+    const scrollSpy = vi.fn();
+    destino.scrollIntoView = scrollSpy;
+
+    await user.click(btnAlquilar);
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
 });

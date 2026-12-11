@@ -24,6 +24,31 @@ describe('sitemap.xml', () => {
   });
 });
 
+describe('bots sociales Open Graph (vercel.json)', () => {
+  const indiceSpa = vercel.rewrites.findIndex((r) => r.source === '/(.*)');
+
+  it('redirecciona /mueble/:slugOrId y /producto/:slugOrId para bots sociales antes del fallback SPA', () => {
+    const rutas = ['/mueble/:slugOrId', '/producto/:slugOrId'];
+
+    for (const ruta of rutas) {
+      const indice = vercel.rewrites.findIndex((r) => r.source === ruta);
+      expect(indice).toBeGreaterThan(-1);
+      expect(indice).toBeLessThan(indiceSpa);
+
+      const regla = vercel.rewrites[indice];
+      expect(regla.destination).toBe('https://nave5-api.vercel.app/og/mueble/:slugOrId');
+      expect(Array.isArray(regla.has)).toBe(true);
+      const uaCondicion = regla.has.find((h) => h.type === 'header' && h.key === 'user-agent');
+      expect(uaCondicion).toBeDefined();
+      expect(uaCondicion.value).toContain('whatsapp');
+      expect(uaCondicion.value).toContain('facebookexternalhit');
+      expect(uaCondicion.value).toContain('twitterbot');
+      expect(uaCondicion.value).toContain('telegrambot');
+      expect(uaCondicion.value).not.toMatch(/googlebot|bingbot/i);
+    }
+  });
+});
+
 describe('index.html', () => {
   const html = leer('../index.html');
 

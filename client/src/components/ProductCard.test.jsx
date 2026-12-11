@@ -43,6 +43,20 @@ describe('ProductCard', () => {
     expect(screen.getByText('Baúl de viaje')).toBeInTheDocument();
     expect(screen.getByText('Restaurado a mano')).toBeInTheDocument();
     expect(screen.getByText('110 €')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/mueble/baul-de-viaje-1');
+  });
+
+  it('enlaza a la ficha con slug y UUID cuando el id es un UUID', () => {
+    renderProductCard({
+      id: '3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f',
+      nombre: 'Silla Thonet',
+      estado: 'disponible',
+    });
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/mueble/silla-thonet-3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f'
+    );
   });
 
   it('usa la imagen del placeholder propio si el mueble no tiene fotos', () => {

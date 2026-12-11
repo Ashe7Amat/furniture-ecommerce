@@ -8,6 +8,7 @@ import useDialogoModal from '../utils/useDialogoModal';
 import { formatPrice, textoPrecio } from '../utils/format';
 import { PLACEHOLDER_IMG, miniatura } from '../utils/images';
 import { extraerMedidas } from '../utils/medidas';
+import { rutaMueble } from '../utils/slugMueble';
 import '../styles/Comparador.css';
 
 const textoPrecioComparador = (mueble, lang, t) => {
@@ -172,7 +173,7 @@ export default function ComparadorModal() {
                 {items.map((m) => (
                   <td key={m.id}>
                     <Link
-                      to={`/mueble/${m.id}`}
+                      to={rutaMueble(m)}
                       className="comparador-link-ficha"
                       onClick={() => closeCompare?.()}
                     >

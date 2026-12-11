@@ -881,8 +881,10 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(ws).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\//));
     expect(ws).toHaveAttribute('target', '_blank');
 
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await user.click(screen.getByRole('button', { name: 'Compartir' }));
     expect(await screen.findByText('Enlace copiado')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(`${BRAND.web}/mueble/aparador-de-roble-${MUEBLE.id}`);
 
     expect(await screen.findByRole('heading', { level: 2, name: 'También te puede interesar' })).toBeInTheDocument();
     expect(screen.getByText('Mesa auxiliar Nogal')).toBeInTheDocument();
@@ -927,15 +929,16 @@ describe('ProductDetail, SEO: datos estructurados y canonical', () => {
     return script ? JSON.parse(script.textContent)['@graph']?.find((d) => d['@type'] === TIPOS[id]) ?? null : null;
   };
 
-  it('pone el Product y las migas de la pieza, y el canonical a /mueble/:id', async () => {
+  it('pone el Product y las migas de la pieza, y el canonical con slug', async () => {
     await montar();
     await waitFor(() => expect(jsonLd('producto')).not.toBeNull());
 
+    const urlCanonica = `${BRAND.web}/mueble/aparador-de-roble-${MUEBLE.id}`;
     expect(jsonLd('producto')).toMatchObject({
       '@type': 'Product',
       name: 'Aparador de roble',
       sku: 'NAV-MES-004',
-      url: `${BRAND.web}/mueble/${MUEBLE.id}`,
+      url: urlCanonica,
     });
     expect(jsonLd('migas').itemListElement.map((m) => m.name)).toEqual([
       'Inicio',
@@ -945,7 +948,34 @@ describe('ProductDetail, SEO: datos estructurados y canonical', () => {
     ]);
     expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      `${BRAND.web}/mueble/${MUEBLE.id}`
+      urlCanonica
+    );
+  });
+
+  it.each([
+    ['slug con UUID', `/mueble/aparador-de-roble-${MUEBLE.id}`, MUEBLE.id],
+    ['ruta antigua /producto/:id con UUID plano', `/producto/${MUEBLE.id}`, MUEBLE.id],
+    ['slug con id corto no-UUID', '/mueble/aparador-de-roble-m1', 'm1']
+  ])('resuelve la pieza desde %s y emite el canonical con slug', async (_caso, ruta, idEsperado) => {
+    const pieza = { ...MUEBLE, id: idEsperado };
+    getMuebleById.mockResolvedValue(pieza);
+    render(
+      <MemoryRouter initialEntries={[ruta]}>
+        <CartContext.Provider value={{ addToCart: vi.fn(), cestaLlena: false }}>
+          <FavoritesContext.Provider value={{ favorites: [], toggleFavorite: vi.fn() }}>
+            <Routes>
+              <Route path="/mueble/:id" element={<ProductDetail />} />
+              <Route path="/producto/:id" element={<ProductDetail />} />
+            </Routes>
+          </FavoritesContext.Provider>
+        </CartContext.Provider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { level: 1, name: pieza.nombre });
+    expect(getMuebleById).toHaveBeenCalledWith(idEsperado);
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `${BRAND.web}/mueble/aparador-de-roble-${idEsperado}`
     );
   });
 
@@ -1071,5 +1101,77 @@ describe('ProductDetail — paso mínimo recomendado y zonas de envío en acorde
     expect(within(panelEnvios).getByText('Resto de Península')).toBeInTheDocument();
     expect(within(panelEnvios).getByText(/piezas voluminosas o especialmente delicadas/i)).toBeInTheDocument();
     expect(within(panelEnvios).getByText(/14 días para devoluciones/)).toBeInTheDocument();
+  });
+});
+
+describe('ProductDetail — acceso rápido a reservas y layout ancho', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_RESERVAS_ACTIVAS', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('en pieza de compra + alquiler muestra la píldora de salto, hace scroll y coloca el calendario a ancho completo fuera de .pd-grid', async () => {
+    getDisponibilidad.mockResolvedValue(disponibilidad({ precio_dia_centimos: 2300 }));
+    const { user } = await montar();
+
+    const salto = await screen.findByRole('link', { name: /Alquiler: 23,00\s*€ \/ día/ });
+    expect(salto).toHaveAttribute('href', '#pd-reservas');
+
+    const seccionReserva = await screen.findByRole('region', { name: 'Alquilar por fechas' });
+    expect(seccionReserva).toHaveClass('reserva-panel--ancho');
+
+    const contenedorAncho = document.getElementById('pd-reservas');
+    expect(contenedorAncho).toHaveClass('pd-reserva-fullwidth');
+    expect(contenedorAncho.contains(seccionReserva)).toBe(true);
+    expect(document.querySelector('.pd-grid').contains(contenedorAncho)).toBe(false);
+
+    const scrollSpy = vi.fn();
+    contenedorAncho.scrollIntoView = scrollSpy;
+
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+    await user.click(salto);
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+    await user.click(salto);
+    expect(scrollSpy).toHaveBeenLastCalledWith({ behavior: 'auto', block: 'start' });
+  });
+
+  it('en pieza solo alquiler omite la píldora de salto y mantiene el panel compacto dentro de .pd-info', async () => {
+    getDisponibilidad.mockResolvedValue(disponibilidad({ precio_dia_centimos: 4000 }));
+    await montar({ ...MUEBLE, precio_venta: null });
+
+    const seccionReserva = await screen.findByRole('region', { name: 'Alquilar por fechas' });
+    expect(seccionReserva).not.toHaveClass('reserva-panel--ancho');
+    expect(document.querySelector('.pd-rental-jump')).not.toBeInTheDocument();
+    expect(document.querySelector('.pd-info').contains(seccionReserva)).toBe(true);
+    expect(document.getElementById('pd-reservas')).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductDetail — visor de galería y contador', () => {
+  it('con varias fotos muestra contador y flechas siguiente/anterior en bucle', async () => {
+    const { user } = await montar();
+
+    expect(document.querySelector('.pd-photo-counter')).toHaveTextContent('1 / 2');
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente imagen' }));
+    expect(document.querySelector('.pd-photo-counter')).toHaveTextContent('2 / 2');
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/2.jpg');
+
+    await user.click(screen.getByRole('button', { name: 'Imagen anterior' }));
+    expect(document.querySelector('.pd-photo-counter')).toHaveTextContent('1 / 2');
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+  });
+
+  it('con una sola foto omite el contador y las flechas de navegación', async () => {
+    await montar({ ...MUEBLE, imagenes: ['https://img.test/unica.jpg'] });
+    expect(document.querySelector('.pd-photo-counter')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Siguiente imagen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Imagen anterior' })).not.toBeInTheDocument();
   });
 });

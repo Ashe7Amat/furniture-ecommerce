@@ -19,7 +19,7 @@ describe('productoJsonLd', () => {
     expect(productoJsonLd(MUEBLE)).toEqual({
       '@type': 'Product',
       name: 'Banco de trabajo de madera y mármol',
-      url: `${BRAND.web}/mueble/m1`,
+      url: `${BRAND.web}/mueble/banco-de-trabajo-de-madera-y-marmol-m1`,
       itemCondition: 'https://schema.org/UsedCondition',
       description: 'Banco de trabajo restaurado.',
       image: MUEBLE.imagenes,
@@ -44,7 +44,7 @@ describe('productoJsonLd', () => {
   ])('con precio de venta publicado y estado %s, oferta en euros con %s', (estado, disponibilidad) => {
     expect(productoJsonLd({ ...MUEBLE, precio_venta: 950, estado }).offers).toEqual({
       '@type': 'Offer',
-      url: `${BRAND.web}/mueble/m1`,
+      url: `${BRAND.web}/mueble/banco-de-trabajo-de-madera-y-marmol-m1`,
       price: '950.00',
       priceCurrency: 'EUR',
       availability: disponibilidad,
@@ -107,7 +107,7 @@ describe('migasJsonLd', () => {
         '@type': 'ListItem',
         position: 4,
         name: 'Banco de trabajo de madera y mármol',
-        item: `${BRAND.web}/mueble/m1`,
+        item: `${BRAND.web}/mueble/banco-de-trabajo-de-madera-y-marmol-m1`,
       },
     ]);
   });
@@ -122,7 +122,10 @@ describe('migasJsonLd', () => {
 });
 
 describe('urlDeFicha', () => {
-  it('codifica el id', () => {
+  it('codifica el id plano y genera URL con slug cuando recibe objeto mueble', () => {
     expect(urlDeFicha('a b')).toBe(`${BRAND.web}/mueble/a%20b`);
+    expect(
+      urlDeFicha({ id: '3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f', nombre: 'Silla Thonet' })
+    ).toBe(`${BRAND.web}/mueble/silla-thonet-3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f`);
   });
 });

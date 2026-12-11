@@ -282,7 +282,8 @@
   min-width: 220px;
 }
 
-.filter-group--price {
+.filter-group--price,
+.filter-group--width {
   max-width: 140px;
   min-width: 120px;
 }

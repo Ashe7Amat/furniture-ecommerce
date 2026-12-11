@@ -440,5 +440,33 @@ describe('Catalog — filtros Material / Época, chips activos y vistos reciente
     const recientes = screen.getByRole('region', { name: 'Vistos recientemente' });
     expect(within(recientes).getByText('Banco')).toBeInTheDocument();
   });
+
+  it('filtra por ancho máximo en cm, sincroniza ?anchoMax= y muestra/quita el chip', async () => {
+    const user = userEvent.setup();
+    await montar([
+      { ...pieza('a', 'Mesa compacta'), medidas: '90 x 50 x 75 cm' },
+      { ...pieza('b', 'Aparador largo'), medidas: '180 x 45 x 85 cm' },
+      { ...pieza('c', 'Pieza sin medidas'), medidas: '' }
+    ]);
+
+    const inputAncho = screen.getByLabelText('Ancho máx. (cm)');
+    await user.type(inputAncho, '100');
+
+    expect(parametroUrl('anchoMax')).toBe('100');
+    expect(nombres()).toEqual(['Mesa compacta']);
+
+    const chips = screen.getByRole('region', { name: 'Filtros activos' });
+    const chipAncho = within(chips).getByRole('button', { name: 'Quitar filtro Ancho máx.: 100 cm' });
+    expect(chipAncho).toBeInTheDocument();
+
+    await user.click(chipAncho);
+    expect(parametroUrl('anchoMax')).toBeNull();
+    expect(nombres()).toEqual(['Mesa compacta', 'Aparador largo', 'Pieza sin medidas']);
+  });
+
+  it('oculta el campo Ancho máx. cuando ninguna pieza tiene ancho parseable', async () => {
+    await montar([pieza('a', 'Lámpara'), pieza('b', 'Espejo')]);
+    expect(screen.queryByLabelText('Ancho máx. (cm)')).not.toBeInTheDocument();
+  });
 });
 

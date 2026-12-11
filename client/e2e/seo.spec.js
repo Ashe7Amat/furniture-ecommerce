@@ -24,7 +24,7 @@ test('la ficha pone su título, descripción y og:image; otra ficha, los suyos; 
   const producto = JSON.parse(await page.locator('head #structured-data-jsonld').textContent())['@graph'][0];
   expect(producto).toMatchObject({ '@type': 'Product', name: silla.nombre });
   expect(await page.locator('head link[rel="canonical"]').getAttribute('href')).toBe(
-    `https://www.nave5barcelona.com/mueble/${silla.id}`
+    `https://www.nave5barcelona.com/mueble/silla-tolix-verde-${silla.id}`
   );
   expect(await meta(page, 'meta[property="og:title"]')).toBe(`${silla.nombre} | Nave 5 Barcelona`);
   expect(await meta(page, 'meta[property="og:image"]')).toBe(silla.imagenes[0]);

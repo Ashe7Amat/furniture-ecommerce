@@ -26,6 +26,7 @@
 const { Resend } = require('resend');
 const { BRAND } = require('../config/brand.config');
 const { crearTokenBajaNewsletter } = require('./newsletterToken');
+const { rutaMueble } = require('./slugMueble');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -1113,7 +1114,7 @@ const construirAvisoDisponibilidad = ({ mueble }) => {
   const urlBase = /^https?:\/\//.test((process.env.CLIENT_URL || '').trim())
     ? process.env.CLIENT_URL.trim().replace(/\/+$/, '')
     : WEB_PUBLICA;
-  const urlPieza = `${urlBase}/mueble/${encodeURIComponent(mueble?.id || '')}`;
+  const urlPieza = `${urlBase}${rutaMueble(mueble)}`;
   const titulo = '¡La pieza vuelve a estar disponible!';
   const datos = [
     ['Pieza', nombrePieza],

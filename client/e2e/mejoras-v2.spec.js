@@ -2,7 +2,7 @@
 // comparador de piezas, ficha enriquecida (visor ampliado, escala visual, vistos recientemente,
 // stock múltiple en cesta, aviso de disponibilidad) y selección compartida + presupuesto de rodaje.
 import { test, expect } from '@playwright/test';
-import { simularApi, vigilarConsola, cerrarCookies, MUEBLES, MUEBLES_V2, CLIENTE, CONTRASENA, PEDIDO_CLIENTE } from './apiSimulada';
+import { simularApi, vigilarConsola, cerrarCookies, ADMIN, MUEBLES, MUEBLES_V2, CLIENTE, CONTRASENA, PEDIDO_CLIENTE } from './apiSimulada';
 
 test('newsletter del pie: valida un correo incorrecto y completa la suscripción con éxito', async ({ page }) => {
   const errores = vigilarConsola(page);
@@ -507,6 +507,129 @@ test('cuenta: notas de proyecto en favoritos, dossier de estudio (sin precios) y
   await expect(cuerpo).toContainText('(rental/day)');
   await expect(cuerpo).toContainText('205');
   await justificante.close();
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('detección automática del idioma del navegador en primera visita y respeto de elección manual', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  const page = await context.newPage();
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page);
+
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('.lang-dropdown-btn')).toContainText('FR');
+  await expect(page.getByRole('link', { name: 'Voir le catalogue', exact: true })).toBeVisible();
+
+  // No debe persistir en localStorage hasta que el usuario elija manualmente
+  const guardadoInicial = await page.evaluate(() => Object.entries(localStorage).some(([k]) => k.endsWith('-lang')));
+  expect(guardadoInicial).toBe(false);
+
+  // Al cambiar manualmente a ES, persiste al recargar aunque el navegador esté en fr-FR
+  await abrirIdioma(page, 'ES');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('link', { name: 'Ver catálogo', exact: true })).toBeVisible();
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+  await context.close();
+});
+
+test('lightbox móvil: tira de miniaturas interactiva y cierre por swipe-down', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    locale: 'es-ES'
+  });
+  const page = await context.newPage();
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  await page.goto('/mueble/m1');
+  await cerrarCookies(page);
+
+  await page.getByRole('button', { name: 'Ampliar imagen' }).click();
+  const visor = page.getByRole('dialog', { name: 'Galería ampliada de Silla Tolix Verde' });
+  await expect(visor).toBeVisible();
+
+  const miniaturas = visor.getByRole('region', { name: 'Miniaturas de la galería' });
+  await expect(miniaturas).toBeVisible();
+  await miniaturas.getByRole('button', { name: 'Ver imagen 2' }).click();
+  await expect(visor.locator('.lightbox-counter')).toHaveText('2 / 2');
+  await expect(miniaturas.getByRole('button', { name: 'Ver imagen 2' })).toHaveAttribute('aria-current', 'true');
+
+  // Swipe-down en el visor para cerrarlo
+  await visor.locator('.lightbox-stage').evaluate((el) => {
+    const start = new TouchEvent('touchstart', {
+      bubbles: true,
+      touches: [new Touch({ identifier: 1, target: el, clientX: 195, clientY: 220 })]
+    });
+    const move = new TouchEvent('touchmove', {
+      bubbles: true,
+      touches: [new Touch({ identifier: 1, target: el, clientX: 195, clientY: 340 })]
+    });
+    const end = new TouchEvent('touchend', {
+      bubbles: true,
+      changedTouches: [new Touch({ identifier: 1, target: el, clientX: 195, clientY: 340 })]
+    });
+    el.dispatchEvent(start);
+    el.dispatchEvent(move);
+    el.dispatchEvent(end);
+  });
+
+  await expect(visor).toBeHidden();
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+  await context.close();
+});
+
+test('admin inventario: botón "Copiar ficha" copia texto formateado con URL slug', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  await page.addInitScript(() => {
+    window.__copiado = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (txt) => {
+          window.__copiado = txt;
+        }
+      },
+      configurable: true
+    });
+  });
+
+  await page.goto('/login');
+  await cerrarCookies(page);
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(ADMIN.email);
+  await page.getByPlaceholder('Contraseña', { exact: true }).fill(CONTRASENA);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.getByRole('button', { name: 'Cuenta' }).click();
+  await page.getByRole('link', { name: /Panel/ }).first().click();
+  await expect(page).toHaveURL('/admin');
+
+  const barra = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Resumen' }) });
+  await barra.getByRole('button', { name: 'Gestionar Inventario' }).click();
+
+  const btnCopiar = page.getByRole('button', { name: 'Copiar ficha de Silla Tolix Verde' });
+  await expect(btnCopiar).toBeVisible();
+  await btnCopiar.click();
+
+  await expect(btnCopiar).toContainText('Copiado');
+  await expect(page.getByText('Ficha copiada al portapapeles')).toBeVisible();
+
+  const textoCopiado = await page.evaluate(() => window.__copiado);
+  expect(textoCopiado).toContain('Silla Tolix Verde (Ref. NAV-SIL-001)');
+  expect(textoCopiado).toContain('Medidas: 45 x 45 x 85 cm');
+  expect(textoCopiado).toContain('Precio: 180 €');
+  expect(textoCopiado).toContain('Alquiler: 25 €/día');
+  expect(textoCopiado).toContain('/mueble/silla-tolix-verde-m1');
 
   expect(sinSimular).toEqual([]);
   expect(errores).toEqual([]);

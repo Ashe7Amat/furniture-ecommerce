@@ -123,7 +123,7 @@ describe('BarraComparador y ComparadorModal', () => {
 
     // Enlaces a ficha
     const enlaces = within(modal).getAllByRole('link', { name: 'Ver ficha →' });
-    expect(enlaces[0]).toHaveAttribute('href', '/mueble/p1');
+    expect(enlaces[0]).toHaveAttribute('href', '/mueble/aparador-nordico-p1');
 
     // Quitar una pieza dentro del modal
     await user.click(within(modal).getByRole('button', { name: 'Quitar Aparador nórdico del comparador' }));

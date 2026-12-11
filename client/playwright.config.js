@@ -3,7 +3,7 @@
 // (e2e/apiSimulada.js), así que no hace falta servidor, base de datos ni conexión.
 import { defineConfig, devices } from '@playwright/test';
 
-const PUERTO = 5173;
+const PUERTO = Number(process.env.PLAYWRIGHT_PORT) || 5173;
 
 export default defineConfig({
   testDir: './e2e',
@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PUERTO}`,
+    locale: 'es-ES',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure'
   },

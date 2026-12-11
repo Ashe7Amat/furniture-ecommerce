@@ -13,6 +13,7 @@ import MenuAcciones from '../MenuAcciones';
 import { ejecutarLote, textoLoteAMedias } from '../lotes';
 import { textoResultadoAlquiler } from '../precios';
 import { FILTROS_RAPIDOS_INVENTARIO } from '../saludCatalogo';
+import { formatearFichaParaCopiar, copiarTextoPortapapeles } from '../fichaCopiar';
 
 const OPCIONES_ESTADO = [
   { valor: 'disponible', etiqueta: 'Disponible' },
@@ -168,6 +169,27 @@ const InventarioTab = ({
   const [asignandoAlquiler, setAsignandoAlquiler] = useState(false);
   // Las piezas de las etiquetas abiertas (se fijan al abrir, aunque luego cambie la selección).
   const [etiquetas, setEtiquetas] = useState(null);
+  const [copiadoId, setCopiadoId] = useState(null);
+  const copiadoTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (copiadoTimerRef.current) clearTimeout(copiadoTimerRef.current);
+  }, []);
+
+  const handleCopiarFicha = async (m) => {
+    const texto = formatearFichaParaCopiar(m);
+    const ok = await copiarTextoPortapapeles(texto);
+    if (!ok) {
+      showToast('No se pudo copiar la ficha', 'error');
+      return;
+    }
+    if (copiadoTimerRef.current) clearTimeout(copiadoTimerRef.current);
+    setCopiadoId(m.id);
+    copiadoTimerRef.current = setTimeout(() => {
+      setCopiadoId((actual) => (actual === m.id ? null : actual));
+    }, 2000);
+    showToast('Ficha copiada al portapapeles', 'success');
+  };
 
   // El catálogo entero (no solo lo filtrado), con los precios reales, en un CSV para Excel.
   const handleExportar = async () => {
@@ -591,6 +613,16 @@ const InventarioTab = ({
                   </span>
 
                   <div className="inv-actions">
+                    <button
+                      type="button"
+                      onClick={() => handleCopiarFicha(m)}
+                      className={`inv-edit-btn inv-copy-btn${copiadoId === m.id ? ' is-copied' : ''}`}
+                      aria-label={`Copiar ficha de ${m.nombre}`}
+                      title="Copiar ficha para Instagram o WhatsApp"
+                    >
+                      <Icon name={copiadoId === m.id ? 'check' : 'copy'} />
+                      <span>{copiadoId === m.id ? 'Copiado' : 'Copiar ficha'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => abrirEditorMueble(m)}

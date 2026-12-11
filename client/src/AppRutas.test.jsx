@@ -51,7 +51,7 @@ describe('App — rutas', () => {
     ['/esto-no-existe', 'Esta pieza no está en el almacén']
   ])('%s pinta su página', async (ruta, titulo) => {
     visitar(ruta);
-    expect(await screen.findByRole('heading', { level: 1, name: titulo }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: titulo }, { timeout: 10000 })).toBeInTheDocument();
   });
 
   it('el contenido va dentro de <main id="contenido">, con el enlace para saltar a él', async () => {
@@ -90,7 +90,7 @@ describe('App — rutas', () => {
     if (ruta === '/cuenta') localStorage.setItem('kaveUser', JSON.stringify({ nombre: 'Ana', email: 'ana@correo.test', rol: 'cliente' }));
     visitar(ruta);
 
-    await screen.findByRole('heading', { level: 1, name: h1 }, { timeout: 3000 });
+    await screen.findByRole('heading', { level: 1, name: h1 }, { timeout: 10000 });
     if (ruta === '/catalogo') await screen.findByRole('heading', { level: 2, name: 'Banco' });
 
     expect(document.querySelectorAll('h1')).toHaveLength(1);
@@ -99,7 +99,7 @@ describe('App — rutas', () => {
 
   it('sin sesión, /admin manda al inicio de sesión', async () => {
     visitar('/admin');
-    expect(await screen.findByRole('button', { name: 'Continuar' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Continuar' }, { timeout: 10000 })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
   });
 });

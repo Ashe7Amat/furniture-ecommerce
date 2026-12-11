@@ -1004,7 +1004,7 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-secondary);
+  color: var(--color-primary);
 }
 .mega-menu-lang-pills {
   display: flex;

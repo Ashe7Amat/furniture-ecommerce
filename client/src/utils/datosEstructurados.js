@@ -1,11 +1,12 @@
 import { BRAND } from '../theme/brand.config';
+import { rutaMueble } from './slugMueble';
 // Datos estructurados (schema.org en JSON-LD) para que Google entienda qué es cada página: la
 // ficha de una pieza como un Product, con sus migas de pan. ProductDetail los junta en un @graph y
 // se los pasa a useDocumentMeta (jsonLd), que los pone con JavaScript (H34: no hay render en el
 // servidor); Google los lee al renderizar la página.
 export const WEB_PUBLICA = BRAND.web;
 
-export const urlDeFicha = (id) => `${WEB_PUBLICA}/mueble/${encodeURIComponent(id)}`;
+export const urlDeFicha = (muebleOrId) => `${WEB_PUBLICA}${rutaMueble(muebleOrId)}`;
 export const urlDeCategoria = (categoria) =>
   `${WEB_PUBLICA}/catalogo?categoria=${encodeURIComponent(categoria)}`;
 
@@ -32,7 +33,7 @@ const ofertaDe = (mueble, url) => {
 };
 
 export const productoJsonLd = (mueble) => {
-  const url = urlDeFicha(mueble.id);
+  const url = urlDeFicha(mueble);
   const descripcion = (mueble.descripcion || '').replace(/\s+/g, ' ').trim();
   const material = typeof mueble.material === 'string' ? mueble.material.trim() : '';
   const epoca = typeof mueble.epoca === 'string' ? mueble.epoca.trim() : '';
@@ -63,7 +64,7 @@ export const migasJsonLd = (mueble) => {
     { name: 'Catálogo', item: `${WEB_PUBLICA}/catalogo` },
   ];
   if (mueble.categoria) migas.push({ name: mueble.categoria, item: urlDeCategoria(mueble.categoria) });
-  migas.push({ name: mueble.nombre, item: urlDeFicha(mueble.id) });
+  migas.push({ name: mueble.nombre, item: urlDeFicha(mueble) });
   return {
     '@type': 'BreadcrumbList',
     itemListElement: migas.map((miga, i) => ({ '@type': 'ListItem', position: i + 1, ...miga })),

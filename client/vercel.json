@@ -5,6 +5,28 @@
       "destination": "https://nave5-api.vercel.app/sitemap.xml"
     },
     {
+      "source": "/mueble/:slugOrId",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|embedly|skypeuripreview|vkshare|outbrain|quora link preview|rogerbot|showyoubot|redditbot|applebot).*"
+        }
+      ],
+      "destination": "https://nave5-api.vercel.app/og/mueble/:slugOrId"
+    },
+    {
+      "source": "/producto/:slugOrId",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|embedly|skypeuripreview|vkshare|outbrain|quora link preview|rogerbot|showyoubot|redditbot|applebot).*"
+        }
+      ],
+      "destination": "https://nave5-api.vercel.app/og/mueble/:slugOrId"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

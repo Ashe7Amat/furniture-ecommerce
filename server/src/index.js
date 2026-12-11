@@ -17,6 +17,7 @@ const ajustesRoutes = require('./routes/ajustesRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const cronRoutes = require('./routes/cronRoutes');
 const sitemapRoutes = require('./routes/sitemapRoutes');
+const ogRoutes = require('./routes/ogRoutes');
 const { ErrorValidacion } = require('./utils/errores');
 
 const app = express();
@@ -117,9 +118,9 @@ app.use('/api/reservas', reservasRoutes);
 app.use('/api/ajustes', ajustesRoutes);
 app.use('/api/cron', cronRoutes);
 
-// Ruta base de comprobación y sitemap (client/vercel.json lo sirve también como
-// https://www.nave5barcelona.com/sitemap.xml, que es el que anuncia robots.txt)
+// Ruta base de comprobación, sitemap y Open Graph dinámico para bots sociales
 app.use('/sitemap.xml', sitemapRoutes);
+app.use('/og', ogRoutes);
 app.get('/', (req, res) => {
   res.send('API del Catálogo de Muebles funcionando');
 });

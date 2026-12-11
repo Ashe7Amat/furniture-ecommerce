@@ -2,7 +2,8 @@ import { useEffect, useState, useContext, lazy, Suspense, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { descripcionParaMeta } from '../utils/descripcionMeta';
-import { productoJsonLd, migasJsonLd } from '../utils/datosEstructurados';
+import { productoJsonLd, migasJsonLd, urlDeFicha } from '../utils/datosEstructurados';
+import { extraerIdDeSlug, rutaMueble } from '../utils/slugMueble';
 import {
   getMuebleById,
   getMuebles,
@@ -28,7 +29,7 @@ import ImageLightbox from '../components/ImageLightbox';
 import EscalaVisual from '../components/EscalaVisual';
 import VistosRecientemente from '../components/VistosRecientemente';
 import { registrarVistoRecientemente } from '../utils/vistosRecientemente';
-import { reservasActivas, sumarDias, fechaSinDia } from '../utils/reservas';
+import { reservasActivas, sumarDias, fechaSinDia, eurosDeCentimos } from '../utils/reservas';
 import { extraerMedidas } from '../utils/medidas';
 import { calcularPasoMinimo } from '../utils/pasoMinimo';
 
@@ -46,7 +47,8 @@ const textoReservasHasta = (comprableDesde, lang, t) =>
     : t('product.reservasActivas');
 
 const ProductDetail = () => {
-  const { id } = useParams();
+  const { id: paramId } = useParams();
+  const id = extraerIdDeSlug(paramId);
   const navigate = useNavigate();
   const { addToCart, cestaLlena } = useContext(CartContext);
   const { favorites, toggleFavorite } = useContext(FavoritesContext);
@@ -214,8 +216,8 @@ const ProductDetail = () => {
     title: nombrePieza,
     description: mueble ? descripcionParaMeta({ ...mueble, nombre: nombrePieza, descripcion: descripcionPieza }) : undefined,
     image: mueble?.imagenes?.[0],
-    url: mueble ? `/mueble/${mueble.id}` : undefined,
-    canonical: mueble ? `/mueble/${mueble.id}` : undefined,
+    url: mueble ? rutaMueble(mueble) : undefined,
+    canonical: mueble ? rutaMueble(mueble) : undefined,
     jsonLd: jsonLdFicha
   });
 
@@ -294,7 +296,8 @@ const ProductDetail = () => {
   const handleCompartir = async () => {
     const resultado = await compartirPieza({
       titulo: nombrePieza,
-      texto: descripcionPieza || nombrePieza
+      texto: descripcionPieza || nombrePieza,
+      url: urlDeFicha(mueble)
     });
     if (resultado === 'copiado') {
       setCompartidoMsg(t('product.enlaceCopiado'));
@@ -325,6 +328,17 @@ const ProductDetail = () => {
   const vendidaEnCalendario = datosDisp?.motivo_no_comprable === 'vendida';
   const sinCompra = conReservas && !mueble.precio_venta && mueble.estado !== 'vendido' && mueble.estado !== 'alquilado';
 
+  const irAReservas = (e) => {
+    const destino = document.getElementById('pd-reservas');
+    if (destino && typeof destino.scrollIntoView === 'function') {
+      e?.preventDefault?.();
+      const reducido =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      destino.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
   const medidasExtraidas = mueble.medidas?.trim() || extraerMedidas(mueble.descripcion);
   const pasoMinimo = calcularPasoMinimo(mueble.medidas, mueble.descripcion);
   const materialTexto = traducirCampoMueble(mueble, 'material', lang)?.trim() || '';
@@ -340,6 +354,18 @@ const ProductDetail = () => {
         : stockDisponible > 1
           ? t('product.disponibleUnidades', { count: stockDisponible })
           : t('product.disponible');
+
+  const listaImagenes =
+    Array.isArray(mueble.imagenes) && mueble.imagenes.length > 0
+      ? mueble.imagenes
+      : [mainImage || PLACEHOLDER_IMG];
+  const indiceFotoActual = Math.max(0, listaImagenes.indexOf(mainImage));
+  const tieneMultiplesFotos = listaImagenes.length > 1;
+  const irFotoAnterior = () =>
+    setMainImage(listaImagenes[(indiceFotoActual - 1 + listaImagenes.length) % listaImagenes.length]);
+  const irFotoSiguiente = () =>
+    setMainImage(listaImagenes[(indiceFotoActual + 1) % listaImagenes.length]);
+  const tieneBannerEstado = mueble.estado === 'vendido' || mueble.estado === 'alquilado';
 
   return (
     <div className={`pd-container ${esAdmin ? 'con-barra-admin' : ''} ${stickyVisible ? 'con-barra-sticky' : ''}`}>
@@ -365,7 +391,7 @@ const ProductDetail = () => {
       <div className="pd-grid">
         {/* COLUMNA IZQUIERDA (60%): GALERÍA DE FOTOS */}
         <div className="pd-gallery">
-          <div className="pd-main-image-wrapper">
+          <div className={`pd-main-image-wrapper${tieneBannerEstado ? ' pd-main-image-wrapper--con-banner' : ''}`}>
             {/* <picture> solo se renderiza cuando las variantes .webp existen en el bucket.
                 Mientras no se haya ejecutado npm run images:optimize, usar <img> plano evita CLS por 400s. */}
             {(() => {
@@ -415,6 +441,33 @@ const ProductDetail = () => {
                 />
               );
             })()}
+            {tieneMultiplesFotos && (
+              <>
+                <span className="pd-photo-counter" aria-hidden="true">
+                  {indiceFotoActual + 1} / {listaImagenes.length}
+                </span>
+                <button
+                  type="button"
+                  className="pd-gallery-nav pd-gallery-nav--prev"
+                  onClick={irFotoAnterior}
+                  aria-label={t('lightbox.anterior')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="pd-gallery-nav pd-gallery-nav--next"
+                  onClick={irFotoSiguiente}
+                  aria-label={t('lightbox.siguiente')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </>
+            )}
             {mueble.estado === 'vendido' && <div className="pd-status-banner sold">{t('product.vendido')}</div>}
             {mueble.estado === 'alquilado' && <div className="pd-status-banner rented">{t('product.alquilado')}</div>}
             <button
@@ -520,8 +573,20 @@ const ProductDetail = () => {
           {/* Referencia pequeña debajo del título */}
           <ReferenciaProducto referencia={mueble.referencia} className="pd-ref ref-producto--etiqueta" />
 
-          {/* Precio si está activo o texto configurado */}
-          <p className="pd-price font-display">{textoPrecio(mueble, lang)}</p>
+          {/* Precio si está activo o texto configurado + acceso rápido al alquiler si también es alquilable */}
+          <div className="pd-price-row">
+            <p className="pd-price font-display">{textoPrecio(mueble, lang)}</p>
+            {conCalendario && !sinCompra && datosDispNormalizados?.precio_dia_centimos != null && (
+              <a href="#pd-reservas" className="pd-rental-jump" onClick={irAReservas}>
+                <span>
+                  {t('product.alquilerDesde', {
+                    precio: eurosDeCentimos(datosDispNormalizados.precio_dia_centimos)
+                  })}
+                </span>
+                <span aria-hidden="true">↓</span>
+              </a>
+            )}
+          </div>
 
           {/* CTA Principal */}
           <div className="pd-actions-form" ref={ctaRef}>
@@ -607,38 +672,6 @@ const ProductDetail = () => {
               )
             ) : (
               <>
-                {/* H53: "Cantidad" y "Modalidad" titulan un grupo de botones, no un campo: role="group" con
-                    aria-labelledby, en vez de un <label> sin campo al que apuntar. */}
-                <div className="pd-quantity-wrapper" role="group" aria-labelledby="pd-cantidad-titulo">
-                  <span className="pd-label" id="pd-cantidad-titulo">{t('product.cantidad')}</span>
-                  <div className="pd-quantity-row">
-                    <div className="pd-quantity-selector">
-                      <button
-                        type="button"
-                        className="pd-qty-btn"
-                        aria-label={t('product.reducirCantidad')}
-                        disabled={cantidad <= 1 || stockDisponible <= 1}
-                        onClick={() => setCantidad((c) => Math.max(1, c - 1))}
-                      >
-                        −
-                      </button>
-                      <span className="pd-qty-val">{cantidad}</span>
-                      <button
-                        type="button"
-                        className="pd-qty-btn"
-                        aria-label={t('product.aumentarCantidad')}
-                        disabled={cantidad >= maxCantidad}
-                        onClick={() => setCantidad((c) => Math.min(maxCantidad, c + 1))}
-                      >
-                        +
-                      </button>
-                    </div>
-                    {stockDisponible > 1 && (
-                      <span className="pd-stock-hint">{t('product.disponiblesStock', { count: stockDisponible })}</span>
-                    )}
-                  </div>
-                </div>
-
                 {!conReservas && (
                   <div className="pd-options-wrapper" role="group" aria-labelledby="pd-modalidad-titulo">
                     <span className="pd-label" id="pd-modalidad-titulo">{t('product.modalidad')}</span>
@@ -665,14 +698,48 @@ const ProductDetail = () => {
                   </div>
                 )}
 
-                <button 
-                  className="pd-cta-btn pd-cta-comprar" 
-                  disabled={mueble.estado === 'vendido' || mueble.estado === 'alquilado' || cestaLlena || noComprable}
-                  onClick={handleAddToCart}
-                  aria-describedby={bloqueadaPorReservas ? 'pd-aviso-reservas' : undefined}
-                >
-                  {cestaLlena ? t('product.cestaLlena') : t('product.anadirCesta')}
-                </button>
+                {/* H53: "Cantidad" y "Modalidad" titulan un grupo de botones, no un campo: role="group" con
+                    aria-labelledby, en vez de un <label> sin campo al que apuntar. */}
+                <div className="pd-buy-primary-row">
+                  <div className="pd-quantity-wrapper" role="group" aria-labelledby="pd-cantidad-titulo">
+                    <span className="pd-label" id="pd-cantidad-titulo">{t('product.cantidad')}</span>
+                    <div className="pd-quantity-row">
+                      <div className="pd-quantity-selector">
+                        <button
+                          type="button"
+                          className="pd-qty-btn"
+                          aria-label={t('product.reducirCantidad')}
+                          disabled={cantidad <= 1 || stockDisponible <= 1}
+                          onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+                        >
+                          −
+                        </button>
+                        <span className="pd-qty-val">{cantidad}</span>
+                        <button
+                          type="button"
+                          className="pd-qty-btn"
+                          aria-label={t('product.aumentarCantidad')}
+                          disabled={cantidad >= maxCantidad}
+                          onClick={() => setCantidad((c) => Math.min(maxCantidad, c + 1))}
+                        >
+                          +
+                        </button>
+                      </div>
+                      {stockDisponible > 1 && (
+                        <span className="pd-stock-hint">{t('product.disponiblesStock', { count: stockDisponible })}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button 
+                    className="pd-cta-btn pd-cta-comprar" 
+                    disabled={mueble.estado === 'vendido' || mueble.estado === 'alquilado' || cestaLlena || noComprable}
+                    onClick={handleAddToCart}
+                    aria-describedby={bloqueadaPorReservas ? 'pd-aviso-reservas' : undefined}
+                  >
+                    {cestaLlena ? t('product.cestaLlena') : t('product.anadirCesta')}
+                  </button>
+                </div>
 
                 <button
                   type="button"
@@ -706,7 +773,7 @@ const ProductDetail = () => {
               {compartidoMsg || t('product.compartir')}
             </button>
             <a
-              href={urlWhatsappPieza(mueble)}
+              href={urlWhatsappPieza(mueble, { lang })}
               target="_blank"
               rel="noopener noreferrer"
               className="pd-share-btn pd-whatsapp-btn"
@@ -745,22 +812,23 @@ const ProductDetail = () => {
             </div>
           </div>
 
-          {/* Descripción con tipografía refinada e interlineado */}
-          <div className="pd-description">
-            <p>{descripcionPieza}</p>
-          </div>
-
-          {conCalendario && (
+          {/* En piezas solo alquiler, el calendario va aquí arriba junto a la galería */}
+          {conCalendario && sinCompra && (
             <Suspense fallback={null}>
               <PanelReserva
                 key={mueble.id}
                 mueble={mueble}
                 disponibilidad={datosDispNormalizados}
                 onRecargar={() => setRecargas((n) => n + 1)}
-                precioEnCabecera={!mueble.precio_venta}
+                precioEnCabecera
               />
             </Suspense>
           )}
+
+          {/* Descripción con tipografía refinada e interlineado */}
+          <div className="pd-description">
+            <p>{descripcionPieza}</p>
+          </div>
 
           {/* ACORDEÓN DE DETALLES TÉCNICOS Y ENVÍOS */}
           <div className="pd-accordion-container">
@@ -846,6 +914,22 @@ const ProductDetail = () => {
         </div>
       </div>
 
+      {/* ALQUILER POR FECHAS A ANCHO COMPLETO (cuando la pieza también se vende) */}
+      {conCalendario && !sinCompra && (
+        <div id="pd-reservas" className="pd-reserva-fullwidth">
+          <Suspense fallback={null}>
+            <PanelReserva
+              key={mueble.id}
+              mueble={mueble}
+              disponibilidad={datosDispNormalizados}
+              onRecargar={() => setRecargas((n) => n + 1)}
+              precioEnCabecera={false}
+              anchoCompleto
+            />
+          </Suspense>
+        </div>
+      )}
+
       {/* PIEZAS RELACIONADAS */}
       {relacionados.length > 0 && (
         <section className="pd-related-section" aria-labelledby="pd-related-title">
@@ -897,6 +981,11 @@ const ProductDetail = () => {
                   >
                     {cestaLlena ? t('product.cestaLlena') : t('product.anadirCesta')}
                   </button>
+                  {conCalendario && (
+                    <button type="button" className="pd-sticky-btn" onClick={irAReservas}>
+                      {t('product.alquilarSticky')}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="pd-sticky-btn"

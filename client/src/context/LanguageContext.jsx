@@ -3,13 +3,28 @@ import { CLAVE_IDIOMA, IDIOMA_DEFECTO, esIdiomaValido, traducir } from '../i18n/
 
 export const LanguageContext = createContext(null);
 
+export const detectarIdiomaNavegador = () => {
+  if (typeof navigator === 'undefined') return IDIOMA_DEFECTO;
+  const candidatos = [
+    ...(Array.isArray(navigator.languages) ? navigator.languages : []),
+    navigator.language,
+  ];
+  for (const etiqueta of candidatos) {
+    if (typeof etiqueta !== 'string') continue;
+    const codigo = etiqueta.trim().toLowerCase().split(/[-_]/)[0];
+    if (esIdiomaValido(codigo)) return codigo;
+  }
+  return IDIOMA_DEFECTO;
+};
+
 const leerIdiomaInicial = () => {
   try {
     const guardado = localStorage.getItem(CLAVE_IDIOMA);
-    return esIdiomaValido(guardado) ? guardado : IDIOMA_DEFECTO;
+    if (esIdiomaValido(guardado)) return guardado;
   } catch {
-    return IDIOMA_DEFECTO;
+    // Modo privado o almacenamiento bloqueado
   }
+  return detectarIdiomaNavegador();
 };
 
 export const LanguageProvider = ({ children }) => {

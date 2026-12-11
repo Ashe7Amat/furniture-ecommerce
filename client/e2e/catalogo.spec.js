@@ -99,7 +99,7 @@ test('pulsar una pieza abre su ficha, con su referencia y sin precio', async ({ 
 
   await tarjetas(page).filter({ hasText: 'Mesa de Roble Restaurada' }).click();
 
-  await expect(page).toHaveURL(/\/mueble\/m3$/);
+  await expect(page).toHaveURL(/\/mueble\/mesa-de-roble-restaurada-m3$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Mesa de Roble Restaurada' })).toBeVisible();
   await expect(page.getByText('NAV-MES-001')).toBeVisible();
   await expect(page.getByText('Consultar precio').first()).toBeVisible();

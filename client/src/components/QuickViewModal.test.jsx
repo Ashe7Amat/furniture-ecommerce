@@ -176,7 +176,7 @@ describe('QuickViewModal — cierre y accesibilidad', () => {
     const { onClose } = renderModal();
 
     const enlace = screen.getByText('Ver ficha completa →');
-    expect(enlace).toHaveAttribute('href', '/mueble/m1');
+    expect(enlace).toHaveAttribute('href', '/mueble/silla-de-roble-m1');
 
     await user.click(enlace);
     expect(onClose).toHaveBeenCalledTimes(1);

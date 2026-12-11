@@ -414,7 +414,7 @@ describe('Profile — favoritos', () => {
     abrir({ ruta: '/cuenta?tab=favoritos', favorites: ['m1', 'm2', 'm3'] });
 
     const silla = (await screen.findByRole('heading', { name: 'Silla Tolix' })).closest('a');
-    expect(silla).toHaveAttribute('href', '/mueble/m1');
+    expect(silla).toHaveAttribute('href', '/mueble/silla-tolix-m1');
     expect(within(silla).getByText('120 €')).toBeInTheDocument();
     expect(within(screen.getByRole('heading', { name: 'Mesa de roble' }).closest('a')).getByText('8 €/día')).toBeInTheDocument();
     // CAMBIADO A PROPÓSITO (fase C, 2 oct 2026): el texto unificado es "Consultar precio" (antes, "Consultar").
@@ -588,7 +588,7 @@ describe('Profile — mis reservas', () => {
 
     expect(screen.getByRole('button', { name: 'Mis Reservas' })).toHaveClass('active');
     expect(screen.getByRole('heading', { level: 2, name: 'Tus Reservas' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Aparador de roble' })).toHaveAttribute('href', '/mueble/m1');
+    expect(await screen.findByRole('link', { name: 'Aparador de roble' })).toHaveAttribute('href', '/mueble/aparador-de-roble-m1');
     expect(screen.getByText('Reserva A1B2C3D4')).toBeInTheDocument();
     expect(getMisReservas).toHaveBeenCalledTimes(1);
   });

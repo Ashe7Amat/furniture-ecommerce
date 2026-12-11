@@ -59,8 +59,16 @@ describe('GET /api/muebles — obtenerMuebles', () => {
 });
 
 describe('GET /api/muebles/:id — obtenerMueblePorId', () => {
+  const UUID_SILLA = '3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f';
+
   beforeEach(() => {
-    fake = crearFakeSupabase({ muebles: [{ id: 'm1', nombre: 'Silla' }] });
+    fake = crearFakeSupabase({
+      muebles: [
+        { id: 'm1', nombre: 'Silla' },
+        { id: UUID_SILLA, nombre: 'Silla Thonet' },
+        { id: 'm-trad', nombre: 'Cómoda con guion' }
+      ]
+    });
     mock.method(supabase, 'from', fake.from);
   });
 
@@ -68,6 +76,22 @@ describe('GET /api/muebles/:id — obtenerMueblePorId', () => {
     const res = await request(app).get('/api/muebles/m1');
     assert.equal(res.status, 200);
     assert.equal(res.body.nombre, 'Silla');
+  });
+
+  test('acepta UUID plano, slug con UUID y mantiene intactos los IDs no-UUID con guion', async () => {
+    const resUuid = await request(app).get(`/api/muebles/${UUID_SILLA}`);
+    assert.equal(resUuid.status, 200);
+    assert.equal(resUuid.body.id, UUID_SILLA);
+    assert.equal(resUuid.body.nombre, 'Silla Thonet');
+
+    const resSlug = await request(app).get(`/api/muebles/silla-thonet-${UUID_SILLA}`);
+    assert.equal(resSlug.status, 200);
+    assert.equal(resSlug.body.id, UUID_SILLA);
+    assert.equal(resSlug.body.nombre, 'Silla Thonet');
+
+    const resGuion = await request(app).get('/api/muebles/m-trad');
+    assert.equal(resGuion.status, 200);
+    assert.equal(resGuion.body.id, 'm-trad');
   });
 
   test('un id que no existe da 404 con mensaje claro', async () => {
@@ -81,9 +105,33 @@ describe('GET /api/muebles/buscar — buscarMuebles', () => {
   beforeEach(() => {
     fake = crearFakeSupabase({
       muebles: [
-        { id: 'm1', nombre: 'Silla de madera' },
-        { id: 'm2', nombre: 'Mesa de centro' },
-        { id: 'm3', nombre: 'SILLÓN vintage' }
+        {
+          id: 'm1',
+          nombre: 'Silla de madera',
+          referencia: 'NAV-SIL-001',
+          traducciones: {
+            ca: { nombre: 'Cadira de fusta' },
+            en: { nombre: 'Wooden armchair', material: 'Oak' },
+            fr: { nombre: 'Chaise en bois', epoca: 'Années 60' }
+          }
+        },
+        {
+          id: 'm2',
+          nombre: 'Mesa de centro',
+          referencia: 'NAV-MES-002',
+          traducciones: {
+            fr: { nombre: 'Table basse', descripcion: 'Meuble vintage' }
+          }
+        },
+        {
+          id: 'm3',
+          nombre: 'SILLÓN vintage',
+          referencia: 'NAV-SIL-003',
+          traducciones: {
+            ca: { nombre: 'Butaca vintage' },
+            fr: { nombre: 'Fauteuil vintage' }
+          }
+        }
       ]
     });
     mock.method(supabase, 'from', fake.from);
@@ -113,6 +161,33 @@ describe('GET /api/muebles/buscar — buscarMuebles', () => {
       const res = await request(app).get(`/api/muebles/buscar?q=${encodeURIComponent(termino)}`);
       assert.equal(res.status, 200);
       assert.deepEqual(res.body, [], `"${termino}" no debería coincidir con nada`);
+    }
+  });
+
+  test('encuentra sin tildes, en traducciones (ca/en/fr) y por referencia; solo espacios devuelve []', async () => {
+    const espacios = await request(app).get('/api/muebles/buscar?q=%20%20');
+    assert.equal(espacios.status, 200);
+    assert.deepEqual(espacios.body, []);
+
+    const sinTilde = await request(app).get('/api/muebles/buscar?q=sillon');
+    assert.equal(sinTilde.status, 200);
+    assert.deepEqual(
+      sinTilde.body.map((m) => m.id),
+      ['m3']
+    );
+
+    for (const [termino, esperado] of [
+      ['armchair', 'm1'],
+      ['fauteuil', 'm3'],
+      ['cadira', 'm1'],
+      ['NAV-MES-002', 'm2']
+    ]) {
+      const res = await request(app).get(`/api/muebles/buscar?q=${encodeURIComponent(termino)}`);
+      assert.equal(res.status, 200);
+      assert.deepEqual(
+        res.body.map((m) => m.id),
+        [esperado]
+      );
     }
   });
 });

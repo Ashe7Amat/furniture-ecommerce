@@ -17,6 +17,7 @@ export default function FiltrosActivosChips({
   epoca = '',
   modalidad = '',
   precioMax = '',
+  anchoMax = '',
   soloDisponibles = false,
   orden = 'recomendados',
   onQuitar,
@@ -53,6 +54,10 @@ export default function FiltrosActivosChips({
 
   if (precioMax !== '' && Number(precioMax) > 0) {
     chips.push({ clave: 'precioMax', etiqueta: t('chips.precioMax'), valor: `${precioMax} €` });
+  }
+
+  if (anchoMax !== '' && Number(anchoMax) > 0) {
+    chips.push({ clave: 'anchoMax', etiqueta: t('chips.anchoMax'), valor: `${anchoMax} cm` });
   }
 
   if (soloDisponibles) {

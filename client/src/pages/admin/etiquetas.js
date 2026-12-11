@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { BRAND } from '../../theme/brand.config';
+import { rutaMueble } from '../../utils/slugMueble';
 
 // Etiquetas con QR para las piezas del inventario (21 oct 2026). El QR se genera en el navegador con
 // qrcode-generator (sin dependencias, unos 5 KB comprimido) y se pinta como SVG, que se imprime nítido
@@ -9,7 +10,7 @@ import { BRAND } from '../../theme/brand.config';
 // etiqueta se imprima desde una preview o desde local.
 export const WEB_PUBLICA = BRAND.web;
 
-export const urlFicha = (mueble) => `${WEB_PUBLICA}/mueble/${encodeURIComponent(mueble.id)}`;
+export const urlFicha = (mueble) => `${WEB_PUBLICA}${rutaMueble(mueble)}`;
 
 // Etiquetas por hoja A4: 2 columnas y 3 filas.
 export const ETIQUETAS_POR_HOJA = 6;

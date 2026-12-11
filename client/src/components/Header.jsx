@@ -15,6 +15,7 @@ import { getCategorias, getMuebles } from '../services/api';
 import { formatPrice } from '../utils/format';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import { conOrdenDeLaUrl } from '../utils/ordenEnUrl';
+import { rutaMueble } from '../utils/slugMueble';
 import Logo from './Logo';
 import '../styles/HeaderFooter.css';
 import { BRAND } from '../theme/brand.config';
@@ -418,7 +419,7 @@ const Header = () => {
                   <div className="search-live-results">
                     {searchResults.slice(0, 6).map(producto => (
                       <Link
-                        to={`/producto/${producto.id}`}
+                        to={rutaMueble(producto)}
                         key={producto.id}
                         className="search-live-item"
                         onClick={closeSearch}

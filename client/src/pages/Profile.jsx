@@ -14,6 +14,7 @@ import { abrirDossierImprimible } from '../utils/dossierSeleccion';
 import { abrirJustificanteImprimible } from '../utils/justificantePedido';
 import { MAX_LONGITUD_NOTA, obtenerNotasFavoritos, guardarNotaFavorito } from '../utils/notasFavoritos';
 import { construirUrlSeleccion } from '../utils/seleccionUrl';
+import { rutaMueble } from '../utils/slugMueble';
 import { BRAND } from '../theme/brand.config';
 import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import './Profile.css';
@@ -376,7 +377,7 @@ export default function Profile() {
                       const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
                       return (
                         <div key={mueble.id} className="favorite-mini-item">
-                          <Link to={`/mueble/${mueble.id}`} className="favorite-mini-card">
+                          <Link to={rutaMueble(mueble)} className="favorite-mini-card">
                             <img src={mueble.imagenes?.[0] || PLACEHOLDER_IMG} alt={nombrePieza} loading="lazy" decoding="async" />
                             <div className="fav-mini-info">
                               <h3>{nombrePieza}</h3>

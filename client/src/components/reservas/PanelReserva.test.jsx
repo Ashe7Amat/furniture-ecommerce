@@ -449,4 +449,28 @@ describe('PanelReserva — errores al crear la reserva', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(reservar()).toHaveTextContent('Inicia sesión para reservar');
   });
+
+  it('con anchoCompleto aplica .reserva-panel--ancho y estructura cabecera y cuerpo', () => {
+    render(
+      <MemoryRouter>
+        <ToastContext.Provider value={{ showToast: vi.fn() }}>
+          <ConSesion inicial={ANA}>
+            <PanelReserva
+              mueble={MUEBLE}
+              disponibilidad={DISP}
+              onRecargar={vi.fn()}
+              anchoCompleto
+            />
+          </ConSesion>
+        </ToastContext.Provider>
+      </MemoryRouter>
+    );
+
+    const seccion = screen.getByRole('region', { name: 'Alquilar por fechas' });
+    expect(seccion).toHaveClass('reserva-panel--ancho');
+    expect(seccion.querySelector('.reserva-panel-cabecera')).toBeInTheDocument();
+    expect(seccion.querySelector('.reserva-panel-cuerpo')).toBeInTheDocument();
+    expect(seccion.querySelector('.reserva-panel-col-calendario')).toBeInTheDocument();
+    expect(seccion.querySelector('.reserva-panel-col-opciones')).toBeInTheDocument();
+  });
 });

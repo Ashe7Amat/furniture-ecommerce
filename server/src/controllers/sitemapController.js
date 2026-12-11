@@ -1,5 +1,6 @@
 const supabase = require('../data/supabase');
 const { BRAND } = require('../config/brand.config');
+const { rutaMueble } = require('../utils/slugMueble');
 
 // Sitemap de la web pública (GET /sitemap.xml; la web lo sirve en su dominio con un rewrite en
 // client/vercel.json). Las páginas fijas, una página por categoría con piezas y una por ficha,
@@ -42,7 +43,7 @@ const generarSitemap = (muebles) => {
       ruta: `/catalogo?categoria=${encodeURIComponent(categoria)}`,
       prioridad: '0.7'
     })),
-    ...muebles.map((m) => ({ ruta: `/mueble/${encodeURIComponent(m.id)}`, prioridad: '0.8' }))
+    ...muebles.map((m) => ({ ruta: rutaMueble(m), prioridad: '0.8' }))
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -62,7 +63,7 @@ const obtenerSitemap = async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('muebles')
-      .select('id, categoria')
+      .select('id, nombre, categoria')
       .order('created_at', { ascending: false });
     if (error) throw error;
     muebles = data || [];

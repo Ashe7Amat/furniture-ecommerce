@@ -52,7 +52,7 @@ test('en el móvil, la tarjeta baja la miniatura (menos de 60 KB) y la ficha, la
 
   // La ficha: la foto grande.
   await foto.click();
-  await expect(page).toHaveURL(`/mueble/${conFoto.id}`);
+  await expect(page).toHaveURL(`/mueble/silla-tolix-verde-${conFoto.id}`);
   const principal = page.locator('.pd-main-image');
   await expect(principal).toHaveAttribute('src', `${BASE}-full.webp`);
   await expect.poll(() => principal.evaluate((img) => img.complete && img.naturalWidth)).toBe(1600);

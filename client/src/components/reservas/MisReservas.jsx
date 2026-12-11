@@ -8,6 +8,7 @@ import { useIdioma } from '../../context/LanguageContext';
 import { getMisReservas, retomarPagoReserva, solicitarCancelacionReserva } from '../../services/api';
 import { eurosDeCentimos, fechaLarga, horaDeMadrid, textoDias } from '../../utils/reservas';
 import { PLACEHOLDER_IMG } from '../../utils/images';
+import { rutaMueble } from '../../utils/slugMueble';
 import { estadoReserva, modoTrayecto, textoReembolso, textoNoConfirmada } from './textosReserva';
 import '../../styles/Reservas.css';
 
@@ -81,7 +82,7 @@ const TarjetaReserva = ({ reserva, onActualizar, onPlazoTerminado }) => {
         <img src={pieza.imagen || PLACEHOLDER_IMG} alt="" className="reserva-item-foto" loading="lazy" decoding="async" />
         <div className="reserva-item-titulo">
           <h3 id={`${id}-titulo`}>
-            <Link to={`/mueble/${pieza.id}`}>{pieza.nombre}</Link>
+            <Link to={rutaMueble(pieza)}>{pieza.nombre}</Link>
           </h3>
           <p className="reserva-item-ref">{t('reservas.misReservaNum', { ref: reserva.referencia })}</p>
         </div>

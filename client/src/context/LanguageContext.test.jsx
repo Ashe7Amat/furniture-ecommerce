@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { LanguageProvider, useIdioma } from './LanguageContext';
+import { LanguageProvider, useIdioma, detectarIdiomaNavegador } from './LanguageContext';
 import { CLAVE_IDIOMA } from '../i18n/traducciones';
+
+const fijarIdiomaNavegador = (language, languages) => {
+  Object.defineProperty(navigator, 'language', { value: language, configurable: true });
+  Object.defineProperty(navigator, 'languages', { value: languages, configurable: true });
+};
 
 const Probe = () => {
   const { lang, setLang, t } = useIdioma();
@@ -21,6 +26,10 @@ const Probe = () => {
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.lang = 'es';
+});
+
+afterEach(() => {
+  fijarIdiomaNavegador('es-ES', ['es-ES', 'es']);
 });
 
 describe('LanguageContext / useIdioma', () => {
@@ -103,5 +112,70 @@ describe('LanguageContext / useIdioma', () => {
     expect(screen.getByTestId('lang')).toHaveTextContent('en');
     spy.mockRestore();
     spySet.mockRestore();
+  });
+
+  it('detecta automáticamente el idioma del navegador en primera visita sin escribir en localStorage', () => {
+    fijarIdiomaNavegador('ca-ES', ['ca-ES', 'es']);
+    const { unmount: u1 } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('ca');
+    expect(document.documentElement.lang).toBe('ca');
+    expect(localStorage.getItem(CLAVE_IDIOMA)).toBeNull();
+    u1();
+
+    fijarIdiomaNavegador('en-US', ['en-US', 'en']);
+    const { unmount: u2 } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('en');
+    expect(localStorage.getItem(CLAVE_IDIOMA)).toBeNull();
+    u2();
+
+    fijarIdiomaNavegador('fr-FR', ['fr-FR']);
+    const { unmount: u3 } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('fr');
+    expect(localStorage.getItem(CLAVE_IDIOMA)).toBeNull();
+    u3();
+
+    // Prioridad en navigator.languages (salta idiomas no soportados y elige el primero válido)
+    fijarIdiomaNavegador('de-DE', ['de-DE', 'ca-ES-valencia', 'en-GB']);
+    const { unmount: u4 } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('ca');
+    u4();
+
+    // Si navigator.languages no es un array, usa navigator.language
+    fijarIdiomaNavegador('fr_CA', undefined);
+    const { unmount: u5 } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('fr');
+    u5();
+
+    // Idioma no soportado cae a español por defecto
+    fijarIdiomaNavegador('de-DE', ['de-DE', 'it-IT']);
+    render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('es');
+  });
+
+  it('respeta la elección manual en localStorage por encima del idioma del navegador', async () => {
+    const user = userEvent.setup();
+    fijarIdiomaNavegador('en-US', ['en-US', 'en']);
+    localStorage.setItem(CLAVE_IDIOMA, 'fr');
+
+    const { unmount } = render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('fr');
+    unmount();
+
+    // Sin preferencia previa detecta EN, pero al elegir CA manualmente se guarda en localStorage
+    localStorage.clear();
+    render(<LanguageProvider><Probe /></LanguageProvider>);
+    expect(screen.getByTestId('lang')).toHaveTextContent('en');
+    await user.click(screen.getByRole('button', { name: 'CA' }));
+    expect(screen.getByTestId('lang')).toHaveTextContent('ca');
+    expect(localStorage.getItem(CLAVE_IDIOMA)).toBe('ca');
+  });
+
+  it('detectarIdiomaNavegador maneja navigator ausente o entradas no string', () => {
+    fijarIdiomaNavegador(null, [123, null, 'es-419']);
+    expect(detectarIdiomaNavegador()).toBe('es');
+
+    vi.stubGlobal('navigator', undefined);
+    expect(detectarIdiomaNavegador()).toBe('es');
+    vi.unstubAllGlobals();
   });
 });

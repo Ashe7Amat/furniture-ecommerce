@@ -16,6 +16,7 @@ import { traducirCategoria, traducirCampoMueble } from '../i18n/traducciones';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
 import { parsearSeleccionUrl } from '../utils/seleccionUrl';
+import { parsearDimensiones } from '../utils/parsearDimensiones';
 import { abrirDossierImprimible } from '../utils/dossierSeleccion';
 import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import '../styles/Catalog.css';
@@ -62,6 +63,7 @@ export default function Catalog() {
   const modalidadUrl = searchParams.get('modalidad');
   const modalidadFiltro = modalidadUrl === 'compra' || modalidadUrl === 'alquiler' ? modalidadUrl : '';
   const precioMaxUrl = searchParams.get('precioMax') || '';
+  const anchoMaxUrl = searchParams.get('anchoMax') || '';
   // El orden va en la URL (?orden=referencia_asc), como la categoría: sobrevive a recargar la
   // página y el enlace se puede compartir tal cual. Un valor que no conocemos (un enlace viejo o
   // mal copiado) se trata como "recomendados" en vez de dejar el selector en blanco.
@@ -108,6 +110,10 @@ export default function Catalog() {
   // entero que se ha cargado, no con lo filtrado, para que esas opciones no aparezcan y desaparezcan
   // al cambiar de categoría. Mientras carga se dejan.
   const hayPrecios = useMemo(() => todosLosMuebles.some(tienePrecio), [todosLosMuebles]);
+  const hayMedidas = useMemo(
+    () => todosLosMuebles.some((m) => (parsearDimensiones(m?.medidas, m?.descripcion)?.ancho ?? null) !== null),
+    [todosLosMuebles]
+  );
   const hayVenta = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_venta) > 0), [todosLosMuebles]);
   const hayAlquiler = useMemo(() => todosLosMuebles.some((m) => Number(m.precio_alquiler_dia) > 0), [todosLosMuebles]);
   const materialesDisponibles = useMemo(() => extraerOpciones(todosLosMuebles, 'material'), [todosLosMuebles]);
@@ -127,7 +133,7 @@ export default function Catalog() {
 
   useEffect(() => {
     setVisibles(POR_PAGINA);
-  }, [categoriaUrl, showFavorites, qUrl, materialUrl, epocaUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, orden, seleccionParam]);
+  }, [categoriaUrl, showFavorites, qUrl, materialUrl, epocaUrl, soloDisponibles, modalidadFiltro, precioMaxUrl, anchoMaxUrl, orden, seleccionParam]);
 
   // 2. Filtrar y ordenar — NUNCA muta todosLosMuebles. Con useMemo en vez de un
   // useEffect+setState aparte: se recalcula solo cuando algo relevante cambia, sin
@@ -213,6 +219,15 @@ export default function Catalog() {
       });
     }
 
+    // Filtro: Ancho máximo en cm (cuando hay piezas con medidas parseables)
+    const maxAncho = Number(anchoMaxUrl);
+    if (anchoMaxUrl !== '' && Number.isFinite(maxAncho) && maxAncho > 0) {
+      resultado = resultado.filter((m) => {
+        const ancho = parsearDimensiones(m?.medidas, m?.descripcion)?.ancho ?? null;
+        return ancho !== null && ancho <= maxAncho;
+      });
+    }
+
     // Ordenación. `orden` ya viene corregido: si es de precio, es que hay precios que ordenar (ver
     // ordenPorPrecio). Por referencia, la misma comparación que la pestaña Inventario del panel:
     // orden natural (NAV-SIL-002 antes que NAV-SIL-010) y las piezas sin referencia al final, en
@@ -230,7 +245,7 @@ export default function Catalog() {
     }
 
     return resultado;
-  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, materialUrl, epocaUrl, modalidadFiltro, precioMaxUrl, hayPrecios, haySeleccion, seleccionIds, lang]);
+  }, [todosLosMuebles, categorias, categoriaUrl, showFavorites, favorites, orden, soloDisponibles, qUrl, materialUrl, epocaUrl, modalidadFiltro, precioMaxUrl, anchoMaxUrl, hayPrecios, haySeleccion, seleccionIds, lang]);
 
   const mueblesVisibles = useMemo(
     () => mueblesFiltrados.slice(0, visibles),
@@ -487,6 +502,21 @@ export default function Catalog() {
           </div>
         )}
 
+        {!loading && hayMedidas && (
+          <div className="filter-group filter-group--width">
+            <label htmlFor="ancho-max-input">{t('catalog.anchoMaxLabel')}</label>
+            <input
+              id="ancho-max-input"
+              type="number"
+              min="1"
+              placeholder={t('catalog.anchoMaxPlaceholder')}
+              className="filter-input"
+              value={anchoMaxUrl}
+              onChange={(e) => actualizarParametro('anchoMax', e.target.value)}
+            />
+          </div>
+        )}
+
         <div className="filter-group filter-checkbox-group">
           <label className="checkbox-container">
             <input
@@ -535,6 +565,7 @@ export default function Catalog() {
         epoca={epocaSeleccionada}
         modalidad={modalidadFiltro}
         precioMax={precioMaxUrl}
+        anchoMax={anchoMaxUrl}
         soloDisponibles={soloDisponibles}
         orden={orden}
         onQuitar={(clave) => actualizarParametro(clave, '')}

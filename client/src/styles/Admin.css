@@ -795,11 +795,11 @@
 .inventory-head-row,
 .inventory-list-item {
   display: grid;
-  grid-template-columns: 28px 56px 110px 1.8fr 1fr 1.4fr 1fr 82px 1.1fr 120px;
+  grid-template-columns: 28px 56px 110px 1.8fr 1fr 1.4fr 1fr 82px 1.1fr 228px;
   align-items: center;
   gap: 14px;
   padding: 14px 20px;
-  min-width: 960px;
+  min-width: 1060px;
 }
 
 .inventory-head-row {
@@ -1152,12 +1152,20 @@
   cursor: pointer;
   transition: all 0.18s ease;
   font-family: inherit;
+  white-space: nowrap;
 }
 
-.inv-edit-icon {
+.inv-edit-icon,
+.inv-copy-btn svg {
   width: 13px;
   height: 13px;
   flex-shrink: 0;
+}
+
+.inv-copy-btn.is-copied {
+  border-color: var(--color-success);
+  color: var(--color-success);
+  background: var(--color-success-bg);
 }
 
 .inv-edit-btn:hover {
@@ -2031,7 +2039,7 @@
 
 @media (max-width: 900px) {
   .inventory-head-row, .inventory-list-item {
-    grid-template-columns: 24px 44px 2fr 1fr 120px;
+    grid-template-columns: 24px 44px 2fr 1fr 228px;
   }
   .inv-category, .inv-price, .inv-ref { display: none; }
 }
@@ -2156,7 +2164,7 @@
   .inventory-list-item > .inv-actions { grid-column: 2 / -1; }
   .inv-name { white-space: normal; overflow-wrap: anywhere; }
   .inv-status-select { width: 100%; }
-  .inv-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .inv-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 }
 
 /* Mensajes: las piezas que nombra un mensaje por su referencia (21 oct 2026). */

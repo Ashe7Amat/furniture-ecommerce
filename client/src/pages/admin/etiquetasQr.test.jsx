@@ -50,9 +50,9 @@ afterEach(() => {
 });
 
 describe('Etiquetas — ayudantes', () => {
-  it('urlFicha: la ficha pública de la web, con el id', () => {
+  it('urlFicha: la ficha pública de la web, con slug e id', () => {
     expect(WEB_PUBLICA).toBe(BRAND.web);
-    expect(urlFicha(SILLA)).toBe(`${BRAND.web}/mueble/3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f`);
+    expect(urlFicha(SILLA)).toBe(`${BRAND.web}/mueble/silla-thonet-3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f`);
     expect(urlFicha({ id: 'a b/c' })).toBe(`${BRAND.web}/mueble/a%20b%2Fc`);
   });
 
@@ -114,7 +114,7 @@ describe('Etiquetas — una pieza', () => {
     await pedirEtiqueta(user, 'Silla Thonet');
 
     const qr = within(etiquetas()[0]).getByRole('img', { name: 'Código QR de la ficha de Silla Thonet' });
-    expect(qr).toHaveAttribute('data-qr', `${BRAND.web}/mueble/3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f`);
+    expect(qr).toHaveAttribute('data-qr', `${BRAND.web}/mueble/silla-thonet-3f2a9c1e-7b41-4d2a-9e0f-1a2b3c4d5e6f`);
     expect(qr).toHaveAttribute('width', '100');
     expect(qr).toHaveAttribute('height', '100');
     // Lo que se pinta es el QR de esa URL, con 4 módulos de margen blanco alrededor.
@@ -182,7 +182,7 @@ describe('Etiquetas — en lote', () => {
       'Etiqueta de Lámpara de pie',
       'Etiqueta de Baúl sin referencia'
     ]);
-    expect(within(etiquetas()[1]).getByRole('img')).toHaveAttribute('data-qr', `${BRAND.web}/mueble/m3`);
+    expect(within(etiquetas()[1]).getByRole('img')).toHaveAttribute('data-qr', `${BRAND.web}/mueble/lampara-de-pie-m3`);
     expect(screen.getAllByRole('region', { name: /^Hoja / })).toHaveLength(1);
   });
 

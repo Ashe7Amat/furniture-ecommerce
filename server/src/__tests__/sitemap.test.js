@@ -75,17 +75,17 @@ describe('GET /sitemap.xml', () => {
       `${WEB}/terminos`,
       `${WEB}/catalogo?categoria=Mesas%20y%20mobiliario`,
       `${WEB}/catalogo?categoria=Sillas%20y%20asientos`,
-      `${WEB}/mueble/m4`,
-      `${WEB}/mueble/m3`,
-      `${WEB}/mueble/m2`,
-      `${WEB}/mueble/m1`
+      `${WEB}/mueble/sin-categoria-m4`,
+      `${WEB}/mueble/otra-silla-m3`,
+      `${WEB}/mueble/mesa-m2`,
+      `${WEB}/mueble/silla-m1`
     ]);
   });
 
-  test('solo pide id y categoría: los precios no pueden salir en el sitemap', async () => {
+  test('solo pide id, nombre y categoría: los precios no pueden salir en el sitemap', async () => {
     const res = await request(app).get('/sitemap.xml');
 
-    assert.deepEqual(columnasPedidas, ['id, categoria']);
+    assert.deepEqual(columnasPedidas, ['id, nombre, categoria']);
     assert.doesNotMatch(res.text, /950|precio/);
   });
 
@@ -105,10 +105,14 @@ describe('GET /sitemap.xml', () => {
 
 describe('generarSitemap', () => {
   test('escapa los caracteres especiales de XML', () => {
-    const xml = generarSitemap([{ id: 'a&b', categoria: 'Mesas & <sillas>' }]);
+    const xml = generarSitemap([
+      { id: 'a&b', categoria: 'Mesas & <sillas>' },
+      { id: 'c&d', nombre: 'Silla & Café', categoria: null }
+    ]);
 
     assert.ok(xml.includes(`<loc>${WEB}/catalogo?categoria=Mesas%20%26%20%3Csillas%3E</loc>`));
     assert.ok(xml.includes(`<loc>${WEB}/mueble/a%26b</loc>`));
+    assert.ok(xml.includes(`<loc>${WEB}/mueble/silla-cafe-c%26d</loc>`));
     assert.doesNotMatch(xml, /&(?!amp;|lt;|gt;|quot;|apos;)/);
   });
 

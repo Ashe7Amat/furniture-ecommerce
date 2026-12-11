@@ -217,7 +217,7 @@ describe('Header — buscador', () => {
 
     await user.click(screen.getByText('Silla de roble'));
 
-    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/producto/m1');
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/mueble/silla-de-roble-m1');
   });
 
   it('sin coincidencias, muestra un mensaje de "no encontrado" con el término buscado', async () => {

@@ -24,46 +24,48 @@ const SIN_FECHAS = { inicio: null, fin: null };
 const Trayecto = ({ id, titulo, hora, onHora, modo, onModo, t }) => (
   <fieldset className="reserva-trayecto">
     <legend>{titulo}</legend>
-    <div className="reserva-trayecto-campo">
-      <label htmlFor={`${id}-hora`}>{t('reservas.horaDe', { titulo: titulo.toLowerCase() })}</label>
-      <div className="reserva-select-wrapper">
-        <select id={`${id}-hora`} value={hora} onChange={(e) => onHora(e.target.value)}>
-          {HORAS_TRAYECTO.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
-        <span className="reserva-select-icon" aria-hidden="true">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </span>
+    <div className="reserva-trayecto-fila">
+      <div className="reserva-trayecto-campo">
+        <label htmlFor={`${id}-hora`}>{t('reservas.horaDe', { titulo: titulo.toLowerCase() })}</label>
+        <div className="reserva-select-wrapper">
+          <select id={`${id}-hora`} value={hora} onChange={(e) => onHora(e.target.value)}>
+            {HORAS_TRAYECTO.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+          <span className="reserva-select-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
+        </div>
       </div>
-    </div>
-    <div className="reserva-trayecto-modos">
-      {[
-        ['domicilio', t('reservas.aDomicilio')],
-        ['tienda', t('reservas.enLaTienda')]
-      ].map(([valor, texto]) => (
-        <label key={valor} className={`reserva-trayecto-modo ${modo === valor ? 'activo' : ''}`}>
-          <input type="radio" name={`${id}-modo`} value={valor} checked={modo === valor} onChange={() => onModo(valor)} />
-          {valor === 'domicilio' ? (
-            <svg className="reserva-modo-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M1 3h15v13H1z" />
-              <path d="M16 8h4l3 3v5h-7V8z" />
-              <circle cx="5.5" cy="18.5" r="2.5" />
-              <circle cx="18.5" cy="18.5" r="2.5" />
-            </svg>
-          ) : (
-            <svg className="reserva-modo-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-          )}
-          <span>{texto}</span>
-        </label>
-      ))}
+      <div className="reserva-trayecto-modos">
+        {[
+          ['domicilio', t('reservas.aDomicilio')],
+          ['tienda', t('reservas.enLaTienda')]
+        ].map(([valor, texto]) => (
+          <label key={valor} className={`reserva-trayecto-modo ${modo === valor ? 'activo' : ''}`}>
+            <input type="radio" name={`${id}-modo`} value={valor} checked={modo === valor} onChange={() => onModo(valor)} />
+            {valor === 'domicilio' ? (
+              <svg className="reserva-modo-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M1 3h15v13H1z" />
+                <path d="M16 8h4l3 3v5h-7V8z" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+            ) : (
+              <svg className="reserva-modo-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+            )}
+            <span>{texto}</span>
+          </label>
+        ))}
+      </div>
     </div>
   </fieldset>
 );
@@ -93,7 +95,7 @@ const textoReglas = ({ duracion_min_dias: min, duracion_max_dias: max, tramos_de
   return descuentos.length ? `${duracion} Descuento: ${descuentos.join(', ')}.` : duracion;
 };
 
-const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = false }) => {
+const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = false, anchoCompleto = false }) => {
   const id = useId();
   const auth = useContext(AuthContext);
   const { lang, t } = useIdioma();
@@ -205,77 +207,87 @@ const PanelReserva = ({ mueble, disponibilidad, onRecargar, precioEnCabecera = f
   }
 
   return (
-    <section className="reserva-panel" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`} className="reserva-panel-titulo">
-        {t('reservas.tituloPanel')}
-      </h2>
-      {/* Una pieza que solo se alquila ya enseña su precio por día arriba, en la ficha: no se repite con otro formato. */}
-      {!precioEnCabecera && (
-        <p className="reserva-panel-precio">
-          <strong>{eurosDeCentimos(disponibilidad.precio_dia_centimos)}</strong> {t('reservas.alDia')}
-        </p>
-      )}
-      <p className="reserva-panel-reglas">{textoReglas(disponibilidad.reglas, lang)}</p>
-
-      <CalendarioReserva
-        disponibilidad={disponibilidad}
-        inicio={fechas.inicio}
-        fin={fechas.fin}
-        onCambiar={cambiarFechas}
-      />
-      {aviso && (
-        <p className="reserva-cliente-error" role="alert" tabIndex={-1} ref={avisoRef}>
-          {aviso}
-        </p>
-      )}
-
-      <div className="reserva-trayectos">
-        <Trayecto
-          id={`${id}-entrega`}
-          titulo={t('reservas.entrega')}
-          hora={horaEntrega}
-          onHora={setHoraEntrega}
-          modo={entrega}
-          onModo={setEntrega}
-          t={t}
-        />
-        <Trayecto
-          id={`${id}-recogida`}
-          titulo={t('reservas.recogida')}
-          hora={horaRecogida}
-          onHora={setHoraRecogida}
-          modo={recogida}
-          onModo={setRecogida}
-          t={t}
-        />
-      </div>
-      <p className="reserva-panel-ayuda">{t('reservas.regla24h')}</p>
-
-      <div className="reserva-panel-precio-total" aria-live="polite">
-        {seleccion && !actual && <p className="reserva-cargando">{t('reservas.calculandoPrecio')}</p>}
-        {actual?.error && (
-          <p className="reserva-cliente-error" role="alert">
-            {actual.error}
-          </p>
-        )}
-        {listo && <DesgloseReserva presupuesto={actual.data} />}
+    <section className={`reserva-panel${anchoCompleto ? ' reserva-panel--ancho' : ''}`} aria-labelledby={`${id}-titulo`}>
+      <div className="reserva-panel-cabecera">
+        <div className="reserva-panel-cabecera-izq">
+          <h2 id={`${id}-titulo`} className="reserva-panel-titulo">
+            {t('reservas.tituloPanel')}
+          </h2>
+          {/* Una pieza que solo se alquila ya enseña su precio por día arriba, en la ficha: no se repite con otro formato. */}
+          {!precioEnCabecera && (
+            <p className="reserva-panel-precio">
+              <strong>{eurosDeCentimos(disponibilidad.precio_dia_centimos)}</strong> {t('reservas.alDia')}
+            </p>
+          )}
+        </div>
+        <p className="reserva-panel-reglas">{textoReglas(disponibilidad.reglas, lang)}</p>
       </div>
 
-      <button
-        type="button"
-        className="pd-cta-btn reserva-cta"
-        onClick={alPulsarReservar}
-        disabled={Boolean(user) && !(verificado && listo)}
-        aria-describedby={nota ? idNota : undefined}
-      >
-        {user ? t('reservas.reservar') : t('reservas.iniciaParaReservar')}
-      </button>
-      {nota && (
-        <p id={idNota} className="reserva-nota">
-          {nota}
-        </p>
-      )}
-      {user && !verificado && <PedirEnlaceVerificacion />}
+      <div className="reserva-panel-cuerpo">
+        <div className="reserva-panel-col-calendario">
+          <CalendarioReserva
+            disponibilidad={disponibilidad}
+            inicio={fechas.inicio}
+            fin={fechas.fin}
+            onCambiar={cambiarFechas}
+          />
+          {aviso && (
+            <p className="reserva-cliente-error" role="alert" tabIndex={-1} ref={avisoRef}>
+              {aviso}
+            </p>
+          )}
+        </div>
+
+        <div className="reserva-panel-col-opciones">
+          <div className="reserva-trayectos">
+            <Trayecto
+              id={`${id}-entrega`}
+              titulo={t('reservas.entrega')}
+              hora={horaEntrega}
+              onHora={setHoraEntrega}
+              modo={entrega}
+              onModo={setEntrega}
+              t={t}
+            />
+            <Trayecto
+              id={`${id}-recogida`}
+              titulo={t('reservas.recogida')}
+              hora={horaRecogida}
+              onHora={setHoraRecogida}
+              modo={recogida}
+              onModo={setRecogida}
+              t={t}
+            />
+          </div>
+          <p className="reserva-panel-ayuda">{t('reservas.regla24h')}</p>
+
+          <div className="reserva-panel-precio-total" aria-live="polite">
+            {seleccion && !actual && <p className="reserva-cargando">{t('reservas.calculandoPrecio')}</p>}
+            {actual?.error && (
+              <p className="reserva-cliente-error" role="alert">
+                {actual.error}
+              </p>
+            )}
+            {listo && <DesgloseReserva presupuesto={actual.data} />}
+          </div>
+
+          <button
+            type="button"
+            className="pd-cta-btn reserva-cta"
+            onClick={alPulsarReservar}
+            disabled={Boolean(user) && !(verificado && listo)}
+            aria-describedby={nota ? idNota : undefined}
+          >
+            {user ? t('reservas.reservar') : t('reservas.iniciaParaReservar')}
+          </button>
+          {nota && (
+            <p id={idNota} className="reserva-nota">
+              {nota}
+            </p>
+          )}
+          {user && !verificado && <PedirEnlaceVerificacion />}
+        </div>
+      </div>
 
       {confirmando && listo && (
         <ReservaModal

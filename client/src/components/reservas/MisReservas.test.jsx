@@ -75,7 +75,7 @@ describe('MisReservas — la lista', () => {
     const t = await tarjeta();
 
     expect(screen.getByRole('article', { name: 'Aparador de roble' })).toBeInTheDocument();
-    expect(t.getByRole('link', { name: 'Aparador de roble' })).toHaveAttribute('href', '/mueble/m1');
+    expect(t.getByRole('link', { name: 'Aparador de roble' })).toHaveAttribute('href', '/mueble/aparador-de-roble-m1');
     expect(t.getByRole('heading', { level: 3, name: 'Aparador de roble' })).toBeInTheDocument();
     expect(t.getByText('Reserva A1B2C3D4')).toBeInTheDocument();
     expect(t.getByText('Confirmada')).toHaveClass('order-status', 'badge-success');
