@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useIdioma } from '../context/LanguageContext';
 import { suscribirNewsletter } from '../services/api';
 import { trackEvent } from '../utils/analytics';
 import EnlaceComoLlegar from './EnlaceComoLlegar';
@@ -11,6 +12,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Footer = () => {
   const { user } = useContext(AuthContext);
+  const { t } = useIdioma();
   const [email, setEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [estado, setEstado] = useState({ tipo: 'idle', texto: '' });
@@ -19,7 +21,7 @@ const Footer = () => {
     e.preventDefault();
     const limpio = email.trim();
     if (!EMAIL_REGEX.test(limpio)) {
-      setEstado({ tipo: 'error', texto: 'Introduce un correo electrónico válido.' });
+      setEstado({ tipo: 'error', texto: t('footer.emailInvalido') });
       return;
     }
 
@@ -34,7 +36,7 @@ const Footer = () => {
     setHoneypot('');
     setEstado({
       tipo: 'success',
-      texto: res?.message || '¡Gracias por suscribirte!'
+      texto: res?.message || t('footer.graciasSuscripcion')
     });
     trackEvent('newsletter_signup');
   };
@@ -43,8 +45,8 @@ const Footer = () => {
     <footer className="kave-footer">
       <div className="footer-top">
         <div className="footer-newsletter">
-          <h2>Únete a nuestra newsletter</h2>
-          <p>Y recibe nuestras novedades y tendencias de diseño.</p>
+          <h2>{t('footer.newsletterTitulo')}</h2>
+          <p>{t('footer.newsletterSubtitulo')}</p>
           <form className="newsletter-form" onSubmit={handleNewsletterSubmit} noValidate>
             <input
               type="text"
@@ -58,19 +60,19 @@ const Footer = () => {
             />
             <input
               type="email"
-              placeholder="Tu email"
-              aria-label="Correo electrónico para la newsletter"
+              placeholder={t('footer.emailPlaceholder')}
+              aria-label={t('footer.emailAria')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={estado.tipo === 'sending'}
               required
             />
             <button type="submit" disabled={estado.tipo === 'sending'}>
-              {estado.tipo === 'sending' ? 'Enviando...' : 'Suscribirme'}
+              {estado.tipo === 'sending' ? t('footer.enviando') : t('footer.suscribirme')}
             </button>
           </form>
           <p className="newsletter-privacidad">
-            Al suscribirte aceptas nuestra <Link to="/privacidad">Política de privacidad</Link>.
+            {t('footer.privacidadPrefijo')} <Link to="/privacidad">{t('footer.politicaPrivacidad')}</Link>.
           </p>
           {estado.texto && (
             <p
@@ -83,7 +85,7 @@ const Footer = () => {
 
           {/* DIRECCIÓN FÍSICA */}
           <div className="footer-address">
-            <p className="footer-address-label">Visítanos</p>
+            <p className="footer-address-label">{t('footer.visitanos')}</p>
             <address className="footer-address-text">
               {BRAND.contacto.direccion}<br />
               {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
@@ -94,16 +96,16 @@ const Footer = () => {
 
         <div className="footer-links">
           <div className="footer-column">
-            <h2>Nosotros</h2>
-            <Link to="/sobre-nosotros">La marca</Link>
-            <Link to="/sostenibilidad">Sostenibilidad</Link>
-            <Link to="/legal">Aviso Legal</Link>
-            <Link to="/privacidad">Privacidad</Link>
-            <Link to="/terminos">Términos y Condiciones</Link>
+            <h2>{t('footer.nosotros')}</h2>
+            <Link to="/sobre-nosotros">{t('footer.laMarca')}</Link>
+            <Link to="/sostenibilidad">{t('footer.sostenibilidad')}</Link>
+            <Link to="/legal">{t('footer.avisoLegal')}</Link>
+            <Link to="/privacidad">{t('footer.privacidad')}</Link>
+            <Link to="/terminos">{t('footer.terminos')}</Link>
           </div>
           <div className="footer-column">
-            <h2>Contacto</h2>
-            <Link to="/contacto">Contacto</Link>
+            <h2>{t('footer.contacto')}</h2>
+            <Link to="/contacto">{t('footer.contacto')}</Link>
             <a
               href={BRAND.redes.instagram}
               target="_blank"
@@ -114,20 +116,20 @@ const Footer = () => {
             </a>
           </div>
           <div className="footer-column">
-            <h2>Cuenta</h2>
+            <h2>{t('footer.cuenta')}</h2>
             {/* Siempre a /cuenta, con o sin sesión (H50): sin sesión, ProtectedRoute manda al login con esta
                 ruta guardada y, al entrar, se vuelve a ella. Con /login directo se perdía y se acababa en la
                 portada. */}
-            <Link to="/cuenta">Mi cuenta</Link>
-            <Link to="/cuenta?tab=pedidos">Mis pedidos</Link>
+            <Link to="/cuenta">{t('footer.miCuenta')}</Link>
+            <Link to="/cuenta?tab=pedidos">{t('footer.misPedidos')}</Link>
             {/* Solo al administrador (H30): antes salía también a quien no había iniciado sesión. */}
-            {user?.rol === 'admin' && <Link to="/admin">Panel Admin</Link>}
+            {user?.rol === 'admin' && <Link to="/admin">{t('footer.panelAdmin')}</Link>}
           </div>
         </div>
       </div>
       <div className="footer-bottom">
         {/* Solo tarjeta (payment_method_types: ['card'] en el servidor), sin PayPal ni Apple Pay. */}
-        <div className="payment-icons" aria-label="Métodos de pago aceptados">
+        <div className="payment-icons" aria-label={t('footer.metodosPagoAria')}>
           <span className="payment-badge" aria-label="Visa">
             <span className="sr-only">Visa</span>
             <svg width="32" height="20" viewBox="0 0 32 20" fill="none" aria-hidden="true">
@@ -154,7 +156,7 @@ const Footer = () => {
           </span>
         </div>
         <div className="copyright">
-          {`© 2026 ${BRAND.nombre}. Todos los derechos reservados.`}
+          {t('footer.derechos')}
         </div>
       </div>
     </footer>

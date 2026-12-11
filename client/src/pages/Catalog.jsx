@@ -11,6 +11,7 @@ import CategorySlider from '../components/CategorySlider';
 import FiltrosActivosChips from '../components/FiltrosActivosChips';
 import VistosRecientemente from '../components/VistosRecientemente';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { useIdioma } from '../context/LanguageContext';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
 import { parsearSeleccionUrl } from '../utils/seleccionUrl';
@@ -49,6 +50,7 @@ const extraerOpciones = (lista, campo) => {
 };
 
 export default function Catalog() {
+  const { t } = useIdioma();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoriaUrl = searchParams.get('categoria');
   const showFavorites = searchParams.get('favorites') === 'true';
@@ -312,17 +314,17 @@ export default function Catalog() {
       {/* CABECERA EDITORIAL (TU DISEÑO ORIGINAL) */}
       <header className="catalog-header">
         <span className="catalog-eyebrow">
-          {showFavorites ? 'Tu Selección' : (categoriaUrl ? 'Colección Seleccionada' : 'Catálogo')}
+          {showFavorites ? t('catalog.eyebrowFavoritos') : (categoriaUrl ? t('catalog.eyebrowCategoria') : t('catalog.eyebrowCatalogo'))}
         </span>
         <h1 className="catalog-title">
-          {showFavorites ? 'Tus Favoritos' : (categoriaUrl || 'Colección Completa')}
+          {showFavorites ? t('catalog.tituloFavoritos') : (categoriaUrl || t('catalog.tituloCompleta'))}
         </h1>
         <p>
           {showFavorites
-            ? 'Piezas que te han enamorado.'
+            ? t('catalog.descFavoritos')
             : categoriaUrl
-              ? `Descubre la elegancia y versatilidad de nuestra colección de ${categoriaUrl.toLowerCase()}.`
-              : 'Encuentra la pieza perfecta para tu espacio. Restaurada con pasión y cuidado.'}
+              ? t('catalog.descCategoria', { categoria: categoriaUrl.toLowerCase() })
+              : t('catalog.descCompleta')}
         </p>
 
         {/* BOTÓN LIMPIEZA DE FILTRO REPARADO */}
@@ -331,7 +333,7 @@ export default function Catalog() {
             className="catalog-clear-filter"
             onClick={limpiarFiltros}
           >
-            ← Ver toda la colección
+            {t('catalog.verTodaColeccion')}
           </button>
         )}
       </header>
@@ -380,30 +382,30 @@ export default function Catalog() {
       {/* PANEL DE FILTROS MINIMALISTA */}
       <div className="catalog-filter-panel">
         <div className="filter-group filter-group--search">
-          <label htmlFor="catalog-search-input">Buscar</label>
+          <label htmlFor="catalog-search-input">{t('catalog.buscarLabel')}</label>
           <input
             id="catalog-search-input"
             type="search"
             className="filter-input"
-            placeholder="Nombre, ref. o detalle…"
-            aria-label="Filtrar por nombre o referencia"
+            placeholder={t('catalog.buscarPlaceholder')}
+            aria-label={t('catalog.buscarAria')}
             value={qUrl}
             onChange={(e) => actualizarParametro('q', e.target.value)}
           />
         </div>
 
         <div className="filter-group">
-          <label htmlFor="category-select">Categoría</label>
+          <label htmlFor="category-select">{t('catalog.categoriaLabel')}</label>
           <select
             id="category-select"
             value={categoriaUrl || ''}
             onChange={handleCategoryChange}
             className="filter-select"
           >
-            <option value="">Todas las categorías</option>
+            <option value="">{t('catalog.todasCategorias')}</option>
             {categorias.filter(cat => !cat.categoria_padre_id).map(general => (
               <optgroup key={general.id} label={general.nombre}>
-                <option value={general.nombre}>Todo · {general.nombre}</option>
+                <option value={general.nombre}>{t('catalog.todoCategoria', { nombre: general.nombre })}</option>
                 {categorias
                   .filter(esp => esp.categoria_padre_id === general.id)
                   .map(esp => (
@@ -450,28 +452,28 @@ export default function Catalog() {
 
         {!loading && (hayVenta || hayAlquiler) && (
           <div className="filter-group">
-            <label htmlFor="modalidad-select">Modalidad</label>
+            <label htmlFor="modalidad-select">{t('catalog.modalidadLabel')}</label>
             <select
               id="modalidad-select"
               value={modalidadFiltro}
               onChange={(e) => actualizarParametro('modalidad', e.target.value)}
               className="filter-select"
             >
-              <option value="">Todas</option>
-              {hayVenta && <option value="compra">En venta</option>}
-              {hayAlquiler && <option value="alquiler">En alquiler</option>}
+              <option value="">{t('catalog.modalidadTodas')}</option>
+              {hayVenta && <option value="compra">{t('catalog.modalidadCompra')}</option>}
+              {hayAlquiler && <option value="alquiler">{t('catalog.modalidadAlquiler')}</option>}
             </select>
           </div>
         )}
 
         {!loading && hayPrecios && (
           <div className="filter-group filter-group--price">
-            <label htmlFor="precio-max-input">Precio máx (€)</label>
+            <label htmlFor="precio-max-input">{t('catalog.precioMaxLabel')}</label>
             <input
               id="precio-max-input"
               type="number"
               min="1"
-              placeholder="Sin límite"
+              placeholder={t('catalog.precioMaxPlaceholder')}
               className="filter-input"
               value={precioMaxUrl}
               onChange={(e) => actualizarParametro('precioMax', e.target.value)}
@@ -487,34 +489,34 @@ export default function Catalog() {
               onChange={(e) => actualizarParametro('disponible', e.target.checked ? '1' : '')}
             />
             <span className="checkbox-custom"></span>
-            Disponible
+            {t('catalog.disponible')}
           </label>
         </div>
 
         {/* Siempre visible: por referencia se puede ordenar con o sin precios. Las opciones de
             precio, solo si hay precios (ordenPorPrecio). */}
         <div className="filter-group">
-          <label htmlFor="sort-select">Ordenar por</label>
+          <label htmlFor="sort-select">{t('catalog.ordenarPor')}</label>
           <select
             id="sort-select"
             value={orden}
             onChange={handleOrdenChange}
             className="filter-select"
           >
-            <option value="recomendados">Recomendados</option>
-            <option value="referencia_asc">Referencia (A-Z)</option>
-            <option value="referencia_desc">Referencia (Z-A)</option>
+            <option value="recomendados">{t('catalog.ordenRecomendados')}</option>
+            <option value="referencia_asc">{t('catalog.ordenRefAsc')}</option>
+            <option value="referencia_desc">{t('catalog.ordenRefDesc')}</option>
             {ordenPorPrecio && (
               <>
-                <option value="menor">Precio: Menor a Mayor</option>
-                <option value="mayor">Precio: Mayor a Menor</option>
+                <option value="menor">{t('catalog.ordenMenor')}</option>
+                <option value="mayor">{t('catalog.ordenMayor')}</option>
               </>
             )}
           </select>
         </div>
 
         <div className="filter-group filter-group--view-toggle">
-          <span className="filter-group-label-static">Vista</span>
+          <span className="filter-group-label-static">{t('catalog.vista')}</span>
           <CatalogViewToggle vista={vista} onChange={setVista} />
         </div>
       </div>
@@ -544,8 +546,11 @@ export default function Catalog() {
         <>
           <div className="catalog-results-meta">
             <span>
-              Mostrando {mueblesVisibles.length} de {mueblesFiltrados.length}{' '}
-              {mueblesFiltrados.length === 1 ? 'pieza' : 'piezas'}
+              {t('catalog.mostrando', {
+                shown: mueblesVisibles.length,
+                total: mueblesFiltrados.length,
+                unidad: mueblesFiltrados.length === 1 ? t('catalog.pieza') : t('catalog.piezas')
+              })}
             </span>
           </div>
           {vista === 'table' ? (
@@ -573,20 +578,20 @@ export default function Catalog() {
                 className="catalog-load-more-btn"
                 onClick={() => setVisibles((v) => v + POR_PAGINA)}
               >
-                Cargar más piezas ({mueblesFiltrados.length - visibles} restantes)
+                {t('catalog.cargarMas', { restantes: mueblesFiltrados.length - visibles })}
               </button>
             </div>
           )}
         </>
       ) : (
         <div className={`empty-state${showFavorites ? ' empty-state--favoritos' : ''}`}>
-          <h2>{showFavorites ? 'Aún no tienes favoritos' : 'No hay productos en esta categoría'}</h2>
-          <p>Explora nuestro catálogo para descubrir nuestras piezas.</p>
+          <h2>{showFavorites ? t('catalog.vacioFavoritos') : t('catalog.vacioCategoria')}</h2>
+          <p>{t('catalog.vacioSubtitulo')}</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
           {(showFavorites || haySeleccion || categoriaUrl || soloDisponibles || qUrl || materialUrl || epocaUrl || modalidadFiltro || precioMaxUrl) && (
             <button type="button" className="empty-state-btn" onClick={limpiarFiltros}>
-              {showFavorites ? 'Explorar catálogo' : 'Ver todo el catálogo'}
+              {showFavorites ? t('catalog.explorarCatalogo') : t('catalog.verTodoCatalogo')}
             </button>
           )}
         </div>

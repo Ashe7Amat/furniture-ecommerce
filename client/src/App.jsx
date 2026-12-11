@@ -5,6 +5,7 @@ import { FavoritesProvider } from './context/FavoritesContext';
 import { CartProvider } from './context/CartContext';
 import { CompareProvider } from './context/CompareContext';
 import { ToastProvider } from './context/ToastContext';
+import { LanguageProvider, useIdioma } from './context/LanguageContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -37,17 +38,23 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
+const SkipLink = () => {
+  const { t } = useIdioma();
+  return <a href="#contenido" className="skip-link saltar-al-contenido">{t('app.saltarContenido')}</a>;
+};
+
 function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <FavoritesProvider>
-          <CartProvider>
-            <CompareProvider>
-              <BrowserRouter>
-              <ScrollToTop />
-              <div className="app-container">
-                <a href="#contenido" className="skip-link saltar-al-contenido">Saltar al contenido</a>
+    <LanguageProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <FavoritesProvider>
+            <CartProvider>
+              <CompareProvider>
+                <BrowserRouter>
+                  <ScrollToTop />
+                  <div className="app-container">
+                    <SkipLink />
                 <Header />
                 <main id="contenido" tabIndex={-1}>
                   <Suspense fallback={<PageLoader />}>
@@ -98,12 +105,13 @@ function App() {
                 </Suspense>
                 <CookieConsent />
               </div>
-            </BrowserRouter>
-            </CompareProvider>
-          </CartProvider>
-        </FavoritesProvider>
-      </AuthProvider>
-    </ToastProvider>
+                </BrowserRouter>
+              </CompareProvider>
+            </CartProvider>
+          </FavoritesProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </LanguageProvider>
   );
 }
 
