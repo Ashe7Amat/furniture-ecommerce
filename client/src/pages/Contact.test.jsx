@@ -187,3 +187,57 @@ describe('Contact — accesibilidad', () => {
     expect(screen.getByLabelText('Mensaje:').tagName).toBe('TEXTAREA');
   });
 });
+
+describe('Contact — pedir cita en el almacén', () => {
+  it('mantiene "Consulta general" seleccionada por defecto y oculta los campos de cita', () => {
+    montar();
+    const btnConsulta = screen.getByRole('button', { name: 'Consulta general' });
+    const btnCita = screen.getByRole('button', { name: 'Pedir cita en el almacén' });
+
+    expect(btnConsulta).toHaveAttribute('aria-pressed', 'true');
+    expect(btnCita).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByLabelText('Fecha preferida:')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Franja horaria:')).not.toBeInTheDocument();
+  });
+
+  it('al activar "Pedir cita en el almacén" muestra fecha con min=hoy y franja, exige fecha y prefija el mensaje al enviar', async () => {
+    enviarContacto.mockResolvedValue({ success: true });
+    montar();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir cita en el almacén' }));
+    expect(screen.getByRole('button', { name: 'Pedir cita en el almacén' })).toHaveAttribute('aria-pressed', 'true');
+
+    const inputFecha = screen.getByLabelText('Fecha preferida:');
+    const selectFranja = screen.getByLabelText('Franja horaria:');
+    const hoy = new Date();
+    const esperadoMin = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    expect(inputFecha).toHaveAttribute('min', esperadoMin);
+
+    rellenar({ mensaje: 'Queremos ver el aparador y dos butacas.' });
+    await enviar();
+    expect(screen.getByText('Indica una fecha preferida para la cita.')).toBeInTheDocument();
+    expect(enviarContacto).not.toHaveBeenCalled();
+
+    fireEvent.change(inputFecha, { target: { value: '2026-12-20' } });
+    fireEvent.change(selectFranja, { target: { value: 'Tarde (16:00 - 19:00)' } });
+    await enviar();
+
+    expect(enviarContacto).toHaveBeenCalledWith({
+      nombre: 'Ana García',
+      email: 'ana@correo.es',
+      mensaje: '[Cita previa en almacén: 2026-12-20 · Tarde (16:00 - 19:00)]\nQueremos ver el aparador y dos butacas.',
+      web: ''
+    });
+    expect(screen.getByText(/Mensaje enviado con éxito/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Consulta general' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('permite volver a "Consulta general" desde "Pedir cita en el almacén"', () => {
+    montar();
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir cita en el almacén' }));
+    expect(screen.getByLabelText('Fecha preferida:')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Consulta general' }));
+    expect(screen.queryByLabelText('Fecha preferida:')).not.toBeInTheDocument();
+  });
+});
