@@ -17,7 +17,7 @@ export const CATEGORIAS = [
   { id: 7, nombre: 'Iluminación', categoria_padre_id: 18, imagen_url: null }
 ];
 
-const mueble = (id, nombre, categoria, referencia, estado = 'disponible') => ({
+const mueble = (id, nombre, categoria, referencia, estado = 'disponible', extras = {}) => ({
   id,
   nombre,
   categoria,
@@ -26,16 +26,58 @@ const mueble = (id, nombre, categoria, referencia, estado = 'disponible') => ({
   precio_venta: null,
   precio_alquiler_dia: null,
   imagenes: [FOTO],
+  stock: estado === 'vendido' ? 0 : 1,
+  material: null,
+  epoca: null,
+  medidas: null,
   estado,
-  referencia
+  referencia,
+  ...extras
 });
 
 export const MUEBLES = [
-  mueble('m1', 'Silla Tolix Verde', 'Sillas y asientos', 'NAV-SIL-001'),
-  mueble('m2', 'Silla Thonet Curvada', 'Sillas y asientos', 'NAV-SIL-002', 'vendido'),
-  mueble('m3', 'Mesa de Roble Restaurada', 'Mesas y mobiliario', 'NAV-MES-001'),
-  mueble('m4', 'Lámpara Industrial Plateada', 'Iluminación', 'NAV-ILU-001'),
-  mueble('m5', 'Mesa Auxiliar de Hierro', 'Mesas y mobiliario', 'NAV-MES-002')
+  mueble('m1', 'Silla Tolix Verde', 'Sillas y asientos', 'NAV-SIL-001', 'disponible', {
+    stock: 4,
+    material: 'Acero',
+    epoca: 'Años 50',
+    medidas: '45 x 45 x 85 cm',
+    imagenes: [FOTO, '/img/galeria-rincon.webp']
+  }),
+  mueble('m2', 'Silla Thonet Curvada', 'Sillas y asientos', 'NAV-SIL-002', 'vendido', {
+    stock: 0,
+    material: 'Madera de haya',
+    epoca: 'Principios s. XX',
+    medidas: '42 x 46 x 88 cm'
+  }),
+  mueble('m3', 'Mesa de Roble Restaurada', 'Mesas y mobiliario', 'NAV-MES-001', 'disponible', {
+    stock: 1,
+    material: 'Madera de roble',
+    epoca: 'Años 70',
+    medidas: '180 x 90 x 76 cm',
+    imagenes: [FOTO, '/img/galeria-butacas.webp']
+  }),
+  mueble('m4', 'Lámpara Industrial Plateada', 'Iluminación', 'NAV-ILU-001', 'disponible', {
+    stock: 2,
+    material: 'Acero',
+    epoca: 'Años 60',
+    medidas: '35 x 35 x 45 cm'
+  }),
+  mueble('m5', 'Mesa Auxiliar de Hierro', 'Mesas y mobiliario', 'NAV-MES-002', 'disponible', {
+    stock: 1,
+    material: 'Hierro',
+    epoca: 'Años 60',
+    medidas: '50 x 50 x 55 cm'
+  })
+];
+
+// Catálogo extendido para probar flujos con precios publicados, tarifa diaria de alquiler y pieza alquilada
+// sin romper los tests base que asumen precios ocultos (MOSTRAR_PRECIOS apagado).
+export const MUEBLES_V2 = [
+  { ...MUEBLES[0], precio_venta: 180, precio_alquiler_dia: 25 },
+  { ...MUEBLES[1], precio_venta: 220 },
+  { ...MUEBLES[2], precio_venta: 650, precio_alquiler_dia: 60 },
+  { ...MUEBLES[3], precio_venta: 140, precio_alquiler_dia: 20 },
+  { ...MUEBLES[4], estado: 'alquilado', precio_venta: 190, precio_alquiler_dia: 30 }
 ];
 
 export const ADMIN = { id: 'u-admin', nombre: 'Admin Nave 5', email: 'admin@nave5.test', rol: 'admin', email_verificado: true };
@@ -49,7 +91,7 @@ const statsVacias = { totalProductos: 0, disponibles: 0, vendidos: 0, alquilados
 
 // Prepara la API simulada en `page`. `usuarios` son las cuentas que aceptan la contraseña de
 // prueba. Devuelve { llamadas, sinSimular } para poder comprobar qué se ha pedido.
-export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE] } = {}) => {
+export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = MUEBLES } = {}) => {
   const llamadas = [];
   const sinSimular = [];
 
@@ -71,8 +113,8 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE] } = {}) => 
       return json(route, { id: 1, hero_imagenes: [], productos_destacados: [], imagenes_seccion_inspiracion: [], imagen_seccion_sostenibilidad: null });
     }
     if (metodo === 'GET' && ruta === '/muebles') {
-      const limite = Number(url.searchParams.get('limit')) || MUEBLES.length;
-      return json(route, MUEBLES.slice(0, limite));
+      const limite = Number(url.searchParams.get('limit')) || muebles.length;
+      return json(route, muebles.slice(0, limite));
     }
     const disp = ruta.match(/^\/muebles\/([^/]+)\/disponibilidad$/);
     if (metodo === 'GET' && disp) {
@@ -80,11 +122,43 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE] } = {}) => 
     }
     const detalle = ruta.match(/^\/muebles\/([^/]+)$/);
     if (metodo === 'GET' && detalle) {
-      const encontrado = MUEBLES.find((m) => m.id === detalle[1]);
+      const encontrado = muebles.find((m) => m.id === detalle[1]);
       return encontrado ? json(route, encontrado) : json(route, { error: 'Mueble no encontrado.' }, 404);
     }
-    if (metodo === 'GET' && ruta === '/ajustes/home') {
-      return json(route, { productos_destacados: [] });
+
+    if (metodo === 'POST' && ruta === '/newsletter') {
+      const { email, web } = peticion.postDataJSON() || {};
+      if (web) return json(route, { success: true });
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+        return json(route, { error: 'Introduce un correo electrónico válido.' }, 400);
+      }
+      return json(route, { success: true, message: '¡Gracias por suscribirte! Revisa tu correo.' }, 201);
+    }
+
+    if (metodo === 'POST' && ruta === '/alertas-disponibilidad') {
+      const { mueble_id, email, web } = peticion.postDataJSON() || {};
+      if (web) return json(route, { success: true });
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+        return json(route, { error: 'Introduce un correo electrónico válido.' }, 400);
+      }
+      const pieza = muebles.find((m) => m.id === mueble_id);
+      if (!pieza) return json(route, { error: 'Pieza no encontrada.' }, 404);
+      if (pieza.estado !== 'alquilado') {
+        return json(route, { error: 'Esta pieza no está alquilada actualmente.' }, 400);
+      }
+      return json(route, {
+        success: true,
+        message: '¡Apuntado! Te enviaremos un correo en cuanto vuelva a estar disponible.'
+      }, 201);
+    }
+
+    if (metodo === 'POST' && ruta === '/contacto') {
+      const { nombre, email, mensaje, web } = peticion.postDataJSON() || {};
+      if (web) return json(route, { success: true });
+      if (!nombre || !email || !mensaje) {
+        return json(route, { error: 'Faltan campos obligatorios.' }, 400);
+      }
+      return json(route, { success: true });
     }
 
     if (metodo === 'POST' && ruta === '/auth/login') {
@@ -111,7 +185,7 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE] } = {}) => 
       if (peticion.headers().authorization !== `Bearer access-${ADMIN.id}`) {
         return json(route, { error: 'No autorizado.' }, 401);
       }
-      if (ruta === '/admin/muebles') return json(route, MUEBLES);
+      if (ruta === '/admin/muebles') return json(route, muebles);
       if (ruta === '/admin/categorias/con-stats') {
         return json(route, CATEGORIAS.map((c) => ({ ...c, codigo: null, stats: statsVacias })));
       }
@@ -126,6 +200,22 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE] } = {}) => 
             created_at: '2026-10-03T10:00:00Z'
           }
         ]);
+      }
+      if (metodo === 'GET' && ruta === '/admin/newsletter') {
+        return json(route, {
+          total: 1,
+          suscriptores: [{ id: 'nl-1', email: 'suscriptor@nave5.test', created_at: '2026-10-05T10:00:00Z' }]
+        });
+      }
+      if (metodo === 'GET' && ruta === '/admin/newsletter/csv') {
+        return route.fulfill({
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="newsletter-nave5-2026-10-05.csv"'
+          },
+          body: '\uFEFFid;email;created_at\r\nnl-1;suscriptor@nave5.test;2026-10-05T10:00:00Z\r\n'
+        });
       }
       // H37: el panel pide los pedidos por páginas, con el total y los pendientes.
       if (ruta === '/pedidos') {

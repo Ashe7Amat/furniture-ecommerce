@@ -68,13 +68,11 @@ jobs:
       - run: npm run test:coverage
 
   e2e:
-    name: E2E (Playwright, no bloqueante)
+    name: E2E (Playwright)
     # Fijado a 24.04: desde oct 2026 ubuntu-latest es Ubuntu 26.04, y Playwright 1.56 no instala Chromium ahí
     # ("Playwright does not support chromium on ubuntu26.04-x64"). Se puede volver a latest al subir Playwright.
     runs-on: ubuntu-24.04
-    # De momento no bloquea: si falla, el job sale en rojo pero el CI sigue en verde. Cuando lleven
-    # un tiempo estables, se quita esta línea (ver docs/testing-e2e.md).
-    continue-on-error: true
+    # Bloqueante en CI: si falla algún test E2E, el workflow falla y bloquea el merge (ver docs/testing-e2e.md).
     defaults:
       run:
         working-directory: client

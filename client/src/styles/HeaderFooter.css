@@ -849,18 +849,29 @@
   .header-right { gap: 2px; }
 }
 
-/* Con la lupa del buscador (H39), la cabecera tiene cinco iconos a la derecha. Para que quepa sin
-   scroll horizontal se juntan un poco los grupos (medido: a 375 px se salía 7 px; a 320, 60). */
+/* Con la lupa del buscador (H39) y el selector de idioma, la cabecera tiene seis controles a la
+   derecha. Ajustamos relleno y huecos en móvil estrecho para que quepa sin scroll horizontal. */
 @media (max-width: 480px) {
-  .kave-header { gap: 8px; }
-  .header-left { gap: 6px; }
-}
-@media (max-width: 360px) {
+  .kave-header {
+    padding: 12px 10px;
+    gap: 4px;
+  }
+  .header-left { gap: 4px; }
+  .logo-svg { height: 21px; }
   .hamburger-btn,
   .header-right .icon-btn {
     min-width: 34px;
+    min-height: 36px;
   }
-  .logo-svg { height: 21px; }
+  .header-right { gap: 1px; }
+}
+@media (max-width: 360px) {
+  .kave-header { padding: 10px 8px; }
+  .hamburger-btn,
+  .header-right .icon-btn {
+    min-width: 30px;
+  }
+  .logo-svg { height: 19px; }
 }
 
 /* H40: sin resultados, un botón para borrar el término y escribir otro. */

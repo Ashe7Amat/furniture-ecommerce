@@ -128,7 +128,7 @@ test('Mi cuenta: cada campo del formulario se localiza por su etiqueta (H47)', a
   await entrarEnMiCuenta(page);
 
   await expect(page.getByLabel('Nombre completo')).toHaveValue(CLIENTE.nombre);
-  await expect(page.getByLabel('Correo electrónico')).toHaveValue(CLIENTE.email);
+  await expect(page.getByLabel('Correo electrónico', { exact: true })).toHaveValue(CLIENTE.email);
   await expect(page.getByLabel(/^Contraseña actual/)).toBeVisible();
   await expect(page.getByLabel(/^Nueva contraseña/)).toBeVisible();
   await expect(page.getByLabel('Confirmar nueva contraseña')).toBeVisible();
