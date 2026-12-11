@@ -3,6 +3,7 @@ import { ToastContext } from '../../../context/ToastContext';
 import { marcarMensajeLeido, crearEnCalendarioAdmin } from '../../../services/api';
 import { reservasActivas } from '../../../utils/reservas';
 import Icon from '../Icon';
+import NewsletterPanel from '../NewsletterPanel';
 import AltaCalendarioModal from '../modales/AltaCalendarioModal';
 import DialogoReserva from '../modales/DialogoReserva';
 import { recortar, fechaMensaje, piezasDelMensaje, buscarPiezas, textoEstado } from '../mensajes';
@@ -172,6 +173,7 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
   const [errorAlta, setErrorAlta] = useState('');
   // El buscador manual, abierto encima del mensaje (al volver, el mensaje sigue ahí).
   const [buscando, setBuscando] = useState(false);
+  const [subvista, setSubvista] = useState('mensajes');
 
   const noLeidos = mensajes.filter((m) => !m.leido).length;
   const visibles = filtro === 'no-leidos' ? mensajes.filter((m) => !m.leido) : mensajes;
@@ -222,11 +224,35 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
   return (
     <div className="admin-view fade-in">
       <div className="admin-view-head">
-        <h2 className="admin-title-h2">Mensajes</h2>
-        <p>{mensajes.length} mensaje{mensajes.length === 1 ? '' : 's'} · {noLeidos} sin leer</p>
+        <div>
+          <h2 className="admin-title-h2">Mensajes</h2>
+          <p>{mensajes.length} mensaje{mensajes.length === 1 ? '' : 's'} · {noLeidos} sin leer</p>
+        </div>
+        <div className="mensajes-subtabs" role="tablist" aria-label="Vistas de mensajes y newsletter">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subvista === 'mensajes'}
+            className={`admin-btn-ghost mensajes-subtab ${subvista === 'mensajes' ? 'is-active' : ''}`}
+            onClick={() => setSubvista('mensajes')}
+          >
+            Mensajes de contacto
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subvista === 'newsletter'}
+            className={`admin-btn-ghost mensajes-subtab ${subvista === 'newsletter' ? 'is-active' : ''}`}
+            onClick={() => setSubvista('newsletter')}
+          >
+            Suscriptores newsletter
+          </button>
+        </div>
       </div>
 
-      {errorMensajes ? (
+      {subvista === 'newsletter' ? (
+        <NewsletterPanel />
+      ) : errorMensajes ? (
         <div className="mensajes-error" role="alert">
           <p>No se pudieron cargar los mensajes.</p>
           <button className="admin-btn-ghost" onClick={recargarMensajes}>Reintentar</button>

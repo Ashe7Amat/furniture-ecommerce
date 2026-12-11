@@ -26,7 +26,7 @@ const tokenCliente = jwt.sign(
 );
 
 const CABECERA =
-  'id;referencia;nombre;categoria;categoria_id;descripcion;precio_venta;precio_alquiler_dia;estado;imagenes;created_at';
+  'id;referencia;nombre;categoria;categoria_id;descripcion;precio_venta;precio_alquiler_dia;estado;stock;material;epoca;medidas;imagenes;created_at';
 
 const MUEBLES = [
   {
@@ -39,6 +39,10 @@ const MUEBLES = [
     precio_venta: 120.5,
     precio_alquiler_dia: 8,
     estado: 'disponible',
+    stock: 4,
+    material: 'Acero galvanizado',
+    epoca: 'Años 50',
+    medidas: '45 x 45 x 85 cm',
     imagenes: ['https://x.test/a.jpg', 'https://x.test/b.jpg'],
     created_at: '2026-10-01T10:00:00Z',
     nota_interna: 'no sale'
@@ -193,6 +197,10 @@ describe('GET /api/admin/muebles/export', () => {
       precio_venta: '120,5',
       precio_alquiler_dia: '8',
       estado: 'disponible',
+      stock: '4',
+      material: 'Acero galvanizado',
+      epoca: 'Años 50',
+      medidas: '45 x 45 x 85 cm',
       imagenes: 'https://x.test/a.jpg https://x.test/b.jpg',
       created_at: '2026-10-01T10:00:00Z'
     });
@@ -221,5 +229,27 @@ describe('GET /api/admin/muebles/export', () => {
     const res = await request(app).get(URL_EXPORT).set('Authorization', `Bearer ${tokenAdmin}`);
     assert.equal(res.status, 500);
     assert.equal(res.body.error, 'Error al exportar el catálogo.');
+  });
+
+  test('fallback 42703 si aún no existen stock, material, epoca o medidas en la base de datos', async () => {
+    const originalFrom = fake.from;
+    mock.method(supabase, 'from', (tabla) => {
+      const builder = originalFrom(tabla);
+      if (tabla !== 'muebles') return builder;
+      const origSelect = builder.select;
+      builder.select = (cols, opts) => {
+        const q = origSelect(cols, opts);
+        if (typeof cols === 'string' && cols.includes('stock')) {
+          const origThen = q.then;
+          q.then = (res) => origThen(() => res({ data: null, error: { code: '42703' } }));
+        }
+        return q;
+      };
+      return builder;
+    });
+
+    const res = await pedirCsv();
+    assert.equal(res.status, 200);
+    assert.match(res.body, /Silla Tolix/);
   });
 });

@@ -6,6 +6,7 @@ import { formatPrice } from '../../../utils/format';
 import { descargarArchivo } from '../../../utils/descargarArchivo';
 import { PLACEHOLDER_IMG } from '../../../utils/images';
 import { formatearImporte } from '../dashboard';
+import { tieneStockAgotado, sinMedidas, sinSegundaFoto } from '../saludCatalogo';
 
 // Recharts pesa bastante: los gráficos se bajan aparte, solo al entrar en el Resumen.
 const GraficosDashboard = lazy(() => import('../GraficosDashboard'));
@@ -28,6 +29,9 @@ const ResumenTab = ({ muebles, pedidosPendientes, irA }) => {
   const valorDisponible = disponibles.reduce((acc, m) => acc + (Number(m.precio_venta) || 0), 0);
   const sinImagen = muebles.filter(m => !m.imagenes || m.imagenes.length === 0).length;
   const sinCategoria = muebles.filter(m => !m.categoria).length;
+  const stockAgotado = muebles.filter(tieneStockAgotado).length;
+  const sinMedidasCount = muebles.filter(sinMedidas).length;
+  const sinSegundaFotoCount = muebles.filter(sinSegundaFoto).length;
 
   useEffect(() => {
     let activo = true;
@@ -168,6 +172,50 @@ const ResumenTab = ({ muebles, pedidosPendientes, irA }) => {
           )}
         </div>
       )}
+
+      <section className="resumen-salud" aria-labelledby="resumen-salud-titulo">
+        <h3 id="resumen-salud-titulo" className="admin-section-title">
+          <Icon name="inventory" /> Salud del catálogo
+        </h3>
+        <div className="resumen-cards admin-kpi-grid resumen-salud-grid">
+          <div
+            className={`resumen-card admin-kpi-card ${stockAgotado > 0 ? 'accent-danger' : 'accent-success'} resumen-card-clickable`}
+            role="button"
+            tabIndex={0}
+            onClick={() => irA('inventario', 'agotado')}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && irA('inventario', 'agotado')}
+            aria-label="Filtrar piezas con stock agotado en inventario"
+          >
+            <h3 className="kpi-value">{stockAgotado}</h3>
+            <p className="kpi-label">Stock agotado</p>
+            <span className="resumen-card-subtexto kpi-subtext">Piezas sin unidades disponibles</span>
+          </div>
+          <div
+            className={`resumen-card admin-kpi-card ${sinMedidasCount > 0 ? 'accent-warning' : 'accent-success'} resumen-card-clickable`}
+            role="button"
+            tabIndex={0}
+            onClick={() => irA('inventario', 'sin_medidas')}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && irA('inventario', 'sin_medidas')}
+            aria-label="Filtrar piezas sin medidas en inventario"
+          >
+            <h3 className="kpi-value">{sinMedidasCount}</h3>
+            <p className="kpi-label">Sin medidas</p>
+            <span className="resumen-card-subtexto kpi-subtext">Pendientes de ficha técnica</span>
+          </div>
+          <div
+            className={`resumen-card admin-kpi-card ${sinSegundaFotoCount > 0 ? 'accent-warning' : 'accent-success'} resumen-card-clickable`}
+            role="button"
+            tabIndex={0}
+            onClick={() => irA('inventario', 'sin_segunda_foto')}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && irA('inventario', 'sin_segunda_foto')}
+            aria-label="Filtrar piezas sin segunda foto en inventario"
+          >
+            <h3 className="kpi-value">{sinSegundaFotoCount}</h3>
+            <p className="kpi-label">Sin 2ª foto</p>
+            <span className="resumen-card-subtexto kpi-subtext">Menos de 2 fotografías en galería</span>
+          </div>
+        </div>
+      </section>
 
       <div style={{ marginTop: '40px' }}>
         <h3 className="admin-section-title"><Icon name="bell" /> Avisos / Últimas Ventas</h3>

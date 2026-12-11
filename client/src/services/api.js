@@ -823,4 +823,24 @@ export const suscribirNewsletter = async (email, web = '') => {
   }
 };
 
+export const getAdminNewsletter = async () => {
+  try {
+    const response = await apiFetch(`${API_URL}/admin/newsletter`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Error al obtener suscriptores de la newsletter');
+    return await response.json();
+  } catch (error) {
+    console.error('Error en getAdminNewsletter:', error);
+    return null;
+  }
+};
+
+export const exportarNewsletterCsv = async () => {
+  try {
+    return await pedirCsvDelPanel('/admin/newsletter/csv', `newsletter-${BRAND.idInterno}`);
+  } catch (error) {
+    console.error('Error en exportarNewsletterCsv:', error);
+    return null;
+  }
+};
+
 

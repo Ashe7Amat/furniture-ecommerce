@@ -7,6 +7,20 @@ const { ESTADOS_MUEBLE } = require('../schemas/muebles');
 // Exportar el catálogo a CSV desde el panel (GET /api/admin/muebles/export, con verificarAdmin).
 // Lleva los precios reales siempre: es una ruta del panel, así que MOSTRAR_PRECIOS no se aplica.
 
+const COLUMNAS_BASE_EXPORTACION = [
+  'id',
+  'referencia',
+  'nombre',
+  'categoria',
+  'categoria_id',
+  'descripcion',
+  'precio_venta',
+  'precio_alquiler_dia',
+  'estado',
+  'imagenes',
+  'created_at'
+];
+
 const COLUMNAS_EXPORTACION = [
   'id',
   'referencia',
@@ -17,6 +31,10 @@ const COLUMNAS_EXPORTACION = [
   'precio_venta',
   'precio_alquiler_dia',
   'estado',
+  'stock',
+  'material',
+  'epoca',
+  'medidas',
   'imagenes',
   'created_at'
 ];
@@ -31,16 +49,26 @@ const fechaDeHoy = (ahora = new Date()) =>
 
 const exportarCatalogoCsv = async (req, res) => {
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('muebles')
       .select(COLUMNAS_EXPORTACION.join(', '))
       .order('created_at', { ascending: false });
+    if (error?.code === '42703') {
+      ({ data, error } = await supabase
+        .from('muebles')
+        .select(COLUMNAS_BASE_EXPORTACION.join(', '))
+        .order('created_at', { ascending: false }));
+    }
     if (error) throw error;
 
     const filas = (data || []).map((mueble) => ({
       ...mueble,
       precio_venta: precioParaCsv(mueble.precio_venta),
       precio_alquiler_dia: precioParaCsv(mueble.precio_alquiler_dia),
+      stock: mueble.stock === null || mueble.stock === undefined ? '' : mueble.stock,
+      material: mueble.material ?? '',
+      epoca: mueble.epoca ?? '',
+      medidas: mueble.medidas ?? '',
       // Las fotos, separadas por un espacio (una URL no lleva espacios).
       imagenes: (mueble.imagenes || []).join(' ')
     }));
@@ -66,7 +94,17 @@ const exportarCatalogoCsv = async (req, res) => {
 
 const MAX_FILAS_IMPORTACION = 500;
 const OBLIGATORIAS = ['nombre', 'categoria'];
-const OPCIONALES = ['descripcion', 'precio_venta', 'precio_alquiler_dia', 'estado', 'imagenes'];
+const OPCIONALES = [
+  'descripcion',
+  'precio_venta',
+  'precio_alquiler_dia',
+  'estado',
+  'stock',
+  'material',
+  'epoca',
+  'medidas',
+  'imagenes'
+];
 // Columnas del CSV exportado que no se importan: se aceptan (para poder partir de una exportación)
 // pero no se leen. `referencia` sí se mira: ver validarFila.
 const DEL_EXPORTADO = ['id', 'referencia', 'categoria_id', 'created_at'];
@@ -135,6 +173,30 @@ const validarFila = (valores, categorias) => {
     motivos.push(`El estado "${texto('estado')}" no es válido (${ESTADOS_MUEBLE.join(', ')}).`);
   }
 
+  let stock;
+  const stockTexto = texto('stock');
+  if (stockTexto !== '') {
+    if (!/^\d+$/.test(stockTexto) || Number(stockTexto) > 9999) {
+      motivos.push(`El stock debe ser un número entero entre 0 y 9999 ("${stockTexto}").`);
+    } else {
+      stock = Number(stockTexto);
+    }
+  }
+
+  const leerTextoCorto = (clave, max, etiqueta) => {
+    const v = texto(clave);
+    if (!v) return null;
+    if (v.length > max) {
+      motivos.push(`${etiqueta} no puede superar los ${max} caracteres.`);
+      return null;
+    }
+    return v;
+  };
+
+  const material = leerTextoCorto('material', 200, 'El material');
+  const epoca = leerTextoCorto('epoca', 120, 'La época');
+  const medidas = leerTextoCorto('medidas', 120, 'Las medidas');
+
   const imagenes = texto('imagenes').split(/\s+/).filter(Boolean);
   const fotoDeFuera = imagenes.find((url) => !url.startsWith(prefijoFotos()));
   if (fotoDeFuera) {
@@ -152,6 +214,10 @@ const validarFila = (valores, categorias) => {
       descripcion: texto('descripcion') || null,
       precio_venta,
       precio_alquiler_dia,
+      ...(stock !== undefined ? { stock } : {}),
+      ...(material !== null ? { material } : {}),
+      ...(epoca !== null ? { epoca } : {}),
+      ...(medidas !== null ? { medidas } : {}),
       imagenes,
       estado
     }

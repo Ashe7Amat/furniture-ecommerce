@@ -163,6 +163,15 @@ const Admin = ({ idEditar = null, onEnlaceUsado }) => {
   const pedidosPendientes = infoPedidos.pendientes;
   const mensajesNoLeidos = mensajes.filter((m) => !m.leido).length;
 
+  const irA = (destino, filtro) => {
+    if (destino === 'pedidos' && filtro !== undefined) {
+      setFiltroEstadoPedido(filtro);
+    } else if (destino === 'inventario' && filtro !== undefined) {
+      vista.setFiltroRapido(filtro);
+    }
+    cambiarVista(destino);
+  };
+
   const renderPestanaActiva = () => {
     if (outlet) return outlet;
 
@@ -172,10 +181,7 @@ const Admin = ({ idEditar = null, onEnlaceUsado }) => {
           <ResumenTab
             muebles={muebles}
             pedidosPendientes={pedidosPendientes}
-            irA={(vista, filtro) => {
-              if (filtro !== undefined) setFiltroEstadoPedido(filtro);
-              cambiarVista(vista);
-            }}
+            irA={irA}
           />
         );
       case 'portada':
@@ -260,10 +266,7 @@ const Admin = ({ idEditar = null, onEnlaceUsado }) => {
           <ResumenTab
             muebles={muebles}
             pedidosPendientes={pedidosPendientes}
-            irA={(vista, filtro) => {
-              if (filtro !== undefined) setFiltroEstadoPedido(filtro);
-              cambiarVista(vista);
-            }}
+            irA={irA}
           />
         );
     }

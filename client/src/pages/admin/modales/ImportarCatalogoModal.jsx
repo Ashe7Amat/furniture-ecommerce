@@ -97,8 +97,9 @@ const ImportarCatalogoModal = ({ onCerrar, onImportado }) => {
             <p className="importar-ayuda">
               La primera línea lleva los nombres de las columnas: <code>nombre</code> y <code>categoria</code> son
               obligatorias; <code>descripcion</code>, <code>precio_venta</code>, <code>precio_alquiler_dia</code>,{' '}
-              <code>estado</code> e <code>imagenes</code> son opcionales. Cada fila es una pieza nueva: la referencia se
-              pone sola. Máximo 500 filas.
+              <code>estado</code>, <code>stock</code>, <code>material</code>, <code>epoca</code>,{' '}
+              <code>medidas</code> e <code>imagenes</code> son opcionales. Cada fila es una pieza nueva: la referencia
+              se pone sola. Máximo 500 filas.
             </p>
 
             <label
