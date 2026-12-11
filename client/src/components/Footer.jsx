@@ -98,6 +98,7 @@ const Footer = () => {
           <div className="footer-column">
             <h2>{t('footer.nosotros')}</h2>
             <Link to="/sobre-nosotros">{t('footer.laMarca')}</Link>
+            <Link to="/alquiler-rodajes">Alquiler para rodajes</Link>
             <Link to="/sostenibilidad">{t('footer.sostenibilidad')}</Link>
             <Link to="/legal">{t('footer.avisoLegal')}</Link>
             <Link to="/privacidad">{t('footer.privacidad')}</Link>

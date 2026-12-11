@@ -29,6 +29,8 @@ import VistosRecientemente from '../components/VistosRecientemente';
 import { registrarVistoRecientemente } from '../utils/vistosRecientemente';
 import { reservasActivas, sumarDias, fechaSinDia } from '../utils/reservas';
 import { extraerMedidas } from '../utils/medidas';
+import { calcularPasoMinimo } from '../utils/pasoMinimo';
+import { BRAND } from '../theme/brand.config';
 
 // Reservas por fechas (docs/reservas-diseno.md, 6.2): el calendario y el paso de confirmación solo se
 // descargan si el interruptor está encendido y la pieza se puede alquilar.
@@ -322,6 +324,7 @@ const ProductDetail = () => {
   const sinCompra = conReservas && !mueble.precio_venta && mueble.estado !== 'vendido' && mueble.estado !== 'alquilado';
 
   const medidasExtraidas = mueble.medidas?.trim() || extraerMedidas(mueble.descripcion);
+  const pasoMinimo = calcularPasoMinimo(mueble.medidas, mueble.descripcion);
   const materialTexto = mueble.material?.trim() || '';
   const epocaTexto = mueble.epoca?.trim() || '';
   const stockDisponible =
@@ -770,6 +773,12 @@ const ProductDetail = () => {
                     <span className="pd-tech-label">{t('product.medidas')}</span>
                     <span className="pd-tech-val">{medidasExtraidas}</span>
                   </div>
+                  {pasoMinimo !== null && (
+                    <div className="pd-tech-row">
+                      <span className="pd-tech-label">Paso mínimo recomendado:</span>
+                      <span className="pd-tech-val">{pasoMinimo} cm (puerta / ascensor)</span>
+                    </div>
+                  )}
                   <EscalaVisual
                     medidas={mueble.medidas}
                     descripcion={mueble.descripcion}
@@ -803,7 +812,30 @@ const ProductDetail = () => {
                 <span className="pd-accordion-icon">{openAccordion === 'shipping' ? '−' : '+'}</span>
               </button>
               <div className={`pd-accordion-content ${openAccordion === 'shipping' ? 'open' : ''}`}>
-                <p>
+                <div className="pd-shipping-zones" aria-label="Zonas y modalidades de entrega">
+                  <ul className="pd-shipping-list">
+                    <li className="pd-shipping-row">
+                      <span className="pd-shipping-zone">{`Recogida en almacén (${BRAND.contacto.direccion})`}</span>
+                      <span className="pd-shipping-rate pd-shipping-rate--free">Gratis</span>
+                    </li>
+                    <li className="pd-shipping-row">
+                      <span className="pd-shipping-zone">{`${BRAND.contacto.ciudad} ciudad`}</span>
+                      <span className="pd-shipping-rate">Entrega local coordinada</span>
+                    </li>
+                    <li className="pd-shipping-row">
+                      <span className="pd-shipping-zone">Área Metropolitana y Cataluña</span>
+                      <span className="pd-shipping-rate">Transporte especializado</span>
+                    </li>
+                    <li className="pd-shipping-row">
+                      <span className="pd-shipping-zone">Resto de Península</span>
+                      <span className="pd-shipping-rate">Presupuesto según pieza</span>
+                    </li>
+                  </ul>
+                  <p className="pd-shipping-note">
+                    Las piezas voluminosas o especialmente delicadas se presupuestan y coordinan de forma individual.
+                  </p>
+                </div>
+                <p className="pd-shipping-returns">
                   {t('product.enviosDesc')}
                 </p>
               </div>

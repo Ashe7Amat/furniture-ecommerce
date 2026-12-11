@@ -39,6 +39,7 @@ describe('App — rutas', () => {
   it.each([
     ['/catalogo', 'Colección Completa'],
     ['/sobre-nosotros', BRAND.nombre],
+    ['/alquiler-rodajes', 'Alquiler para rodajes y eventos'],
     ['/sostenibilidad', 'Sostenibilidad y Restauración'],
     ['/legal', 'Aviso Legal'],
     ['/privacidad', 'Política de Privacidad'],
@@ -77,6 +78,7 @@ describe('App — rutas', () => {
     ['/contacto', 'Conecta con Nosotros'],
     ['/cuenta', 'Mi Cuenta'],
     ['/sobre-nosotros', BRAND.nombre],
+    ['/alquiler-rodajes', 'Alquiler para rodajes y eventos'],
     ['/forgot-password', 'Recuperar contraseña'],
     ['/reset-password', 'Restablecer contraseña'],
     ['/esto-no-existe', 'Esta pieza no está en el almacén']

@@ -1,0 +1,215 @@
+.rodajes-page {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  padding: 72px 20px 88px;
+}
+
+.rodajes-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+.rodajes-hero {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rodajes-eyebrow,
+.rodajes-section-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-accent-text);
+}
+
+.rodajes-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.4vw, 3.3rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--color-primary);
+  text-wrap: balance;
+}
+
+.rodajes-lead {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 1.12rem;
+  line-height: 1.75;
+  font-weight: 300;
+  color: var(--color-secondary);
+}
+
+.rodajes-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.rodajes-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 26px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.rodajes-btn--primary {
+  background-color: var(--color-cta);
+  color: var(--color-on-dark);
+  border: 1px solid var(--color-cta);
+}
+
+.rodajes-btn--primary:hover {
+  background-color: var(--color-cta-hover);
+  border-color: var(--color-cta-hover);
+  transform: translateY(-1px);
+}
+
+.rodajes-btn--secondary {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+}
+
+.rodajes-btn--secondary:hover {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.rodajes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rodajes-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rodajes-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.6vw, 2rem);
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.rodajes-steps-grid,
+.rodajes-conditions-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.rodajes-step-card,
+.rodajes-condition-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rodajes-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--color-accent-text);
+}
+
+.rodajes-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.rodajes-card-text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--color-secondary);
+}
+
+.rodajes-closing {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 34px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.rodajes-closing-copy {
+  max-width: 56ch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rodajes-closing-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.rodajes-closing-text {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-secondary);
+}
+
+@media (max-width: 900px) {
+  .rodajes-steps-grid,
+  .rodajes-conditions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .rodajes-page {
+    padding: 48px 16px 64px;
+  }
+
+  .rodajes-inner {
+    gap: 44px;
+  }
+
+  .rodajes-closing {
+    padding: 24px 20px;
+  }
+}

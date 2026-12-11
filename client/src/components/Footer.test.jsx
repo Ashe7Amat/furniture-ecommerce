@@ -26,6 +26,7 @@ describe('Footer', () => {
   it('enlaza las páginas de la marca, las legales y el contacto', () => {
     pintar();
     expect(enlace('La marca')).toHaveAttribute('href', '/sobre-nosotros');
+    expect(enlace('Alquiler para rodajes')).toHaveAttribute('href', '/alquiler-rodajes');
     expect(enlace('Sostenibilidad')).toHaveAttribute('href', '/sostenibilidad');
     expect(enlace('Aviso Legal')).toHaveAttribute('href', '/legal');
     expect(enlace('Privacidad')).toHaveAttribute('href', '/privacidad');

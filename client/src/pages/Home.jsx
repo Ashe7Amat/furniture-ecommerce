@@ -2,7 +2,6 @@ import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getMuebles, getCategorias, getAjustesHome } from '../services/api';
 import { useScrollReveal } from '../utils/useScrollReveal';
-import { RUTA_ALQUILER } from '../utils/preguntarPorPieza';
 import ProductCard from '../components/ProductCard';
 import ProductSkeleton from '../components/ProductSkeleton';
 import VistosEn from '../components/VistosEn';
@@ -150,7 +149,7 @@ export default function Home() {
                     {/* Los dos caminos de la marca: piezas para casa y piezas para producciones. */}
                     <div className="hero-acciones">
                         <Link to="/catalogo" className="btn-hero-black">{t('home.verCatalogo')}</Link>
-                        <Link to={RUTA_ALQUILER} className="btn-hero-outline">{t('home.alquilarRodajes')}</Link>
+                        <Link to="/alquiler-rodajes" className="btn-hero-outline">{t('home.alquilarRodajes')}</Link>
                     </div>
                 </div>
                 <div className="hero-image-box">
