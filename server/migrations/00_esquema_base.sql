@@ -274,6 +274,16 @@ CREATE TABLE public.newsletter_suscriptores (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Avisos de disponibilidad para piezas alquiladas (solo acceso desde el servidor).
+CREATE TABLE public.alertas_disponibilidad (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mueble_id uuid NOT NULL REFERENCES public.muebles(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  notificado_en timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (mueble_id, email)
+);
+
 -- Ajustes de la portada (fotos del hero y de las secciones, piezas destacadas): una sola fila, id = 1.
 CREATE TABLE public.ajustes_home (
   id integer PRIMARY KEY CHECK (id = 1),
@@ -318,6 +328,8 @@ CREATE INDEX audit_log_admin_id_idx ON public.audit_log (admin_id);
 
 CREATE INDEX mensajes_contacto_leido_idx ON public.mensajes_contacto (leido);
 CREATE INDEX mensajes_contacto_created_at_idx ON public.mensajes_contacto (created_at DESC);
+CREATE INDEX idx_alertas_disponibilidad_mueble_pendientes
+  ON public.alertas_disponibilidad (mueble_id) WHERE notificado_en IS NULL;
 
 -- ─── Disparadores ──────────────────────────────────────────────────────────────────────────────────
 
@@ -390,6 +402,7 @@ ALTER TABLE public.reservas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mensajes_contacto ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletter_suscriptores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.alertas_disponibilidad ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ajustes_home ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Catálogo de muebles visible públicamente"

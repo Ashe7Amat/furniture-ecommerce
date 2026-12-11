@@ -9,6 +9,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { reservasActivas } from '../utils/reservas';
 import { rutaConsultarSeleccion } from '../utils/preguntarPorPieza';
 import { abrirDossierImprimible } from '../utils/dossierSeleccion';
+import { construirUrlSeleccion } from '../utils/seleccionUrl';
+import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import './Profile.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 
@@ -36,6 +38,7 @@ export default function Profile() {
   const [cargandoPedidos, setCargandoPedidos] = useState(false);
   const [pedidosSinVerificar, setPedidosSinVerificar] = useState(false);
   const [reenviando, setReenviando] = useState(false);
+  const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
   // H18: sin el email confirmado no se ven los pedidos (el servidor responde 403). Una sesión de
   // antes de H18 no trae el campo: cuenta como sin verificar hasta que la renovación lo actualice.
   const emailVerificado = user?.email_verificado === true;
@@ -90,6 +93,20 @@ export default function Profile() {
     setReenviando(false);
     if (res.error) showToast(res.error, 'error');
     else showToast(confirmacion, 'success');
+  };
+
+  const handleCopiarEnlaceSeleccion = async () => {
+    const url = construirUrlSeleccion(favMuebles);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast('Enlace de selección copiado al portapapeles', 'success');
+        return;
+      }
+    } catch {
+      // Sin permiso o portapapeles no disponible
+    }
+    showToast('No se pudo copiar el enlace', 'warning');
   };
 
   // Sin "te hemos enviado": las cuentas de antes de H18 nunca recibieron el correo.
@@ -300,6 +317,20 @@ export default function Profile() {
                       >
                         Imprimir / Guardar PDF
                       </button>
+                      <button
+                        type="button"
+                        className="favorites-action-btn"
+                        onClick={handleCopiarEnlaceSeleccion}
+                      >
+                        Copiar enlace de selección
+                      </button>
+                      <button
+                        type="button"
+                        className="favorites-action-btn"
+                        onClick={() => setPresupuestoAbierto(true)}
+                      >
+                        Presupuesto de rodaje
+                      </button>
                     </div>
                   )}
                   <div className="favorites-profile-grid">
@@ -383,6 +414,12 @@ export default function Profile() {
           )}
         </div>
       </div>
+      {presupuestoAbierto && (
+        <PresupuestoRodajeModal
+          piezas={favMuebles}
+          onClose={() => setPresupuestoAbierto(false)}
+        />
+      )}
     </div>
   );
 }

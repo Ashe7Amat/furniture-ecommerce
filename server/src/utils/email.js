@@ -1093,11 +1093,57 @@ const enviarEmailRecuperacion = async (destinatario, urlOpciones) => {
   });
 };
 
+// Aviso puntual cuando una pieza que estaba alquilada vuelve a estar disponible.
+const construirAvisoDisponibilidad = ({ mueble }) => {
+  const nombrePieza = mueble?.nombre || 'La pieza';
+  const urlBase = /^https?:\/\//.test((process.env.CLIENT_URL || '').trim())
+    ? process.env.CLIENT_URL.trim().replace(/\/+$/, '')
+    : WEB_PUBLICA;
+  const urlPieza = `${urlBase}/mueble/${encodeURIComponent(mueble?.id || '')}`;
+  const titulo = '¡La pieza vuelve a estar disponible!';
+  const datos = [
+    ['Pieza', nombrePieza],
+    mueble?.referencia ? ['Referencia', mueble.referencia] : null
+  ].filter(Boolean);
+
+  const cuerpo = `${parrafo(
+    `Buenas noticias: <strong>${escaparHtml(nombrePieza)}</strong> vuelve a estar disponible en ${MARCA}.`
+  )}${bloqueDatos(
+    datos.map(([etiqueta, valor]) => filaDato(etiqueta, escaparHtml(valor))).join('')
+  )}${botonEmail({
+    href: escaparHtml(urlPieza),
+    texto: 'Ver pieza',
+    textoAlternativo: `Si el botón no funciona, entra en ${escaparHtml(urlPieza)}`
+  })}${parrafo('Este es un aviso puntual único: no te enviaremos más correos por esta pieza.', {
+    secundario: true
+  })}`;
+
+  return {
+    asunto: `Ya disponible: ${nombrePieza} - ${MARCA}`,
+    html: maquetarEmail({ titulo, cuerpo }),
+    texto: textoPlano(titulo, [
+      `Buenas noticias: ${nombrePieza} vuelve a estar disponible en ${MARCA}.`,
+      ...datos.map(([etiqueta, valor]) => `${etiqueta}: ${valor}`),
+      '',
+      `Ver pieza: ${urlPieza}`,
+      '',
+      'Este es un aviso puntual único: no te enviaremos más correos por esta pieza.'
+    ])
+  };
+};
+
+const enviarAvisoDisponibilidad = ({ email, mueble }) =>
+  enviarCorreoCuenta({
+    tipo: 'aviso de disponibilidad',
+    para: email,
+    ...construirAvisoDisponibilidad({ mueble })
+  });
+
 module.exports = {
   enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarBienvenidaNewsletter, enviarMensajeContacto, enviarAlertaAdmin,
   enviarConfirmarRegistro, enviarCuentaActivada, enviarConfirmarCambioEmail, enviarAvisoCambioEmail,
   enviarCuentaProtegida, ocultarEmail, enviarConfirmacionReserva, enviarConflictoReserva,
   enviarRecordatorioEntrega, enviarRecordatorioRecogida, enviarAvisoRetraso, enviarCancelacionReserva,
-  enviarReembolsoReserva, enviarDevolucionFianza, enviarEmailRecuperacion
+  enviarReembolsoReserva, enviarDevolucionFianza, enviarEmailRecuperacion, enviarAvisoDisponibilidad
 };
 
