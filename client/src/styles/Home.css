@@ -333,7 +333,7 @@
 
 /* Categorías editoriales */
 .home-categories-section {
-    margin-bottom: 80px;
+    margin-bottom: 64px;
 }
 
 .home-section-title {
@@ -360,8 +360,8 @@
 
 .home-categories-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
     width: 100%;
 }
 
@@ -370,8 +370,9 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    min-height: 360px;
-    aspect-ratio: 4 / 5;
+    min-height: 200px;
+    aspect-ratio: 16 / 10;
+    max-height: 260px;
     border-radius: var(--radius-md);
     overflow: hidden;
     text-decoration: none;
@@ -411,9 +412,9 @@
 .home-cat-card.has-image .home-cat-overlay {
     background: linear-gradient(
         to top,
-        rgba(var(--color-black-rgb), 0.78) 0%,
-        rgba(var(--color-black-rgb), 0.32) 55%,
-        rgba(var(--color-black-rgb), 0.08) 100%
+        rgba(var(--color-black-rgb), 0.80) 0%,
+        rgba(var(--color-black-rgb), 0.36) 60%,
+        rgba(var(--color-black-rgb), 0.06) 100%
     );
 }
 
@@ -427,11 +428,11 @@
 
 .home-cat-monogram {
     position: absolute;
-    top: 24px;
-    right: 28px;
+    top: 16px;
+    right: 20px;
     z-index: 1;
     font-family: var(--font-display);
-    font-size: clamp(3rem, 5vw, 4.5rem);
+    font-size: clamp(2.2rem, 3.5vw, 3.2rem);
     font-weight: 500;
     line-height: 1;
     letter-spacing: 0.04em;
@@ -442,29 +443,29 @@
 .home-cat-content {
     position: relative;
     z-index: 2;
-    padding: 28px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     color: var(--color-white);
 }
 
 .home-cat-meta {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 }
 
 .home-cat-title {
     font-family: var(--font-display);
-    font-size: clamp(1.6rem, 2.2vw, 2.1rem);
+    font-size: clamp(1.3rem, 1.8vw, 1.65rem);
     font-weight: 500;
     line-height: 1.15;
     color: var(--color-white);
 }
 
 .home-cat-count {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 400;
     letter-spacing: 0.03em;
     color: var(--color-hero-light);
@@ -474,10 +475,10 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     color: var(--color-white);
 }
 
@@ -497,13 +498,14 @@
     }
 
     .home-cat-card {
-        min-height: 220px;
-        aspect-ratio: 16 / 10;
+        min-height: 165px;
+        aspect-ratio: 16 / 9;
+        max-height: 210px;
     }
 
     .home-cat-content {
-        padding: 20px;
-        gap: 10px;
+        padding: 16px 18px;
+        gap: 8px;
     }
 }
 
