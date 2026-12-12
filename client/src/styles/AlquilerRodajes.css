@@ -213,3 +213,257 @@
     padding: 24px 20px;
   }
 }
+
+/* ─── ORIENTADOR INTERACTIVO DE TARIFAS ─── */
+.rodajes-orientador {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+}
+
+.rodajes-orientador-desc {
+  margin: 4px 0 0;
+  max-width: 64ch;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-secondary);
+}
+
+.rodajes-orientador-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.rodajes-orientador-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rodajes-orientador-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rodajes-orientador-field label,
+.rodajes-orientador-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.rodajes-orientador-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rodajes-orientador-badge {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-accent-text);
+  background-color: var(--color-surface-alt);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.rodajes-orientador-dias-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rodajes-orientador-range {
+  flex: 1;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.rodajes-orientador-number,
+.rodajes-orientador-input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rodajes-orientador-number {
+  width: 78px;
+  text-align: center;
+}
+
+.rodajes-orientador-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.rodajes-orientador-number:focus,
+.rodajes-orientador-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.16);
+}
+
+.rodajes-orientador-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rodajes-orientador-pill {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rodajes-orientador-pill:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-alt);
+}
+
+.rodajes-orientador-pill.is-active {
+  background-color: var(--color-cta);
+  border-color: var(--color-cta);
+  color: var(--color-on-dark);
+}
+
+.rodajes-orientador-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.rodajes-orientador-opt {
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rodajes-orientador-opt.is-active {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.rodajes-orientador-result {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rodajes-orientador-breakdown {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rodajes-orientador-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: var(--color-secondary);
+}
+
+.rodajes-orientador-row dt {
+  margin: 0;
+}
+
+.rodajes-orientador-row dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rodajes-orientador-row--accent dd {
+  color: var(--color-success);
+}
+
+.rodajes-orientador-row--total {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+.rodajes-orientador-row--total dd {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.rodajes-orientador-tier {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+  color: var(--color-secondary);
+}
+
+.rodajes-orientador-tier strong {
+  color: var(--color-primary);
+}
+
+.rodajes-orientador-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-secondary);
+}
+
+.rodajes-orientador-cta {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 820px) {
+  .rodajes-orientador {
+    padding: 22px 18px;
+  }
+
+  .rodajes-orientador-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .rodajes-orientador-toggle {
+    grid-template-columns: 1fr;
+  }
+}

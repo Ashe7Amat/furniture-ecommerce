@@ -93,6 +93,7 @@ describe('GET /api/admin/muebles — el inventario del panel (A5)', () => {
     const res = await conAdmin(request(app).get(URL_ADMIN));
     assert.deepEqual(Object.keys(res.body[1]).sort(), [
       'categoria',
+      'created_at',
       'descripcion',
       'estado',
       'id',

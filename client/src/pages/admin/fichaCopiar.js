@@ -40,6 +40,14 @@ export const formatearFichaParaCopiar = (mueble) => {
   return lineas.join('\n');
 };
 
+export const formatearFichasEnLote = (muebles = []) => {
+  if (!Array.isArray(muebles) || muebles.length === 0) return '';
+  return muebles
+    .map((m) => formatearFichaParaCopiar(m))
+    .filter(Boolean)
+    .join('\n\n---\n\n');
+};
+
 export const copiarTextoPortapapeles = async (texto) => {
   const contenido = String(texto ?? '');
   if (!contenido) return false;

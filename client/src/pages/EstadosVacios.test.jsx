@@ -78,6 +78,7 @@ describe('Catálogo — estados vacíos (H40)', () => {
     await montarCatalogo('/catalogo?categoria=Sillas');
     expect(await screen.findByRole('heading', { level: 2, name: 'Banco' })).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     await user.click(screen.getByRole('checkbox', { name: 'Disponible' }));
     expect(screen.getByRole('heading', { name: 'No hay productos en esta categoría' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ver todo el catálogo' }));
@@ -95,15 +96,41 @@ describe('Catálogo — estados vacíos (H40)', () => {
 });
 
 describe('404 (H40)', () => {
-  it('enlaza al inicio, al catálogo y a Contacto', () => {
-    render(
-      <MemoryRouter>
-        <NotFound />
-      </MemoryRouter>
-    );
+  it('enlaza al inicio, al catálogo y a Contacto', async () => {
+    getMuebles.mockResolvedValue([]);
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <NotFound />
+        </MemoryRouter>
+      );
+    });
 
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Ver el catálogo completo →' })).toHaveAttribute('href', '/catalogo');
     expect(screen.getByRole('link', { name: 'Escríbenos' })).toHaveAttribute('href', '/contacto');
+  });
+
+  it('muestra sugerencias disponibles del catálogo en jerarquía h2 -> h3 excluyendo vendidas y alquiladas', async () => {
+    getMuebles.mockResolvedValue([
+      pieza('a', 'Aparador Nórdico', 'Mesas', 'disponible'),
+      pieza('b', 'Silla Vendida', 'Sillas', 'vendido'),
+      pieza('c', 'Butaca Alquilada', 'Butacas', 'alquilado'),
+      pieza('d', 'Lámpara Industrial', 'Iluminación', 'disponible'),
+    ]);
+
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <NotFound />
+        </MemoryRouter>
+      );
+    });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Piezas disponibles ahora en el almacén' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Aparador Nórdico' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Lámpara Industrial' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Silla Vendida' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Butaca Alquilada' })).not.toBeInTheDocument();
   });
 });

@@ -36,12 +36,12 @@ const resolverCategoriaIdPorNombre = async (nombreCategoria) => {
 // Columnas que devuelven las lecturas públicas de muebles (H26): las que usa la web (el panel lee
 // las suyas de GET /api/admin/muebles desde A5). Antes era select('*'): no había nada privado, pero
 // cualquier columna nueva (un precio de compra, el proveedor, notas internas...) habría salido al
-// público sin que nadie lo decidiera. No van `disponible` (se deriva de `estado`), `created_at`
-// (solo sirve para ordenar, y ordenar no necesita devolverla) ni `categoria_id` (la web usa
-// `categoria`; cuando cierre la migración A habrá que añadirla aquí).
+// público sin que nadie lo decidiera. No van `disponible` (se deriva de `estado`) ni
+// `categoria_id` (la web usa `categoria`; cuando cierre la migración A habrá que añadirla aquí).
+// `created_at` se incluye en base para ordenar por novedades y mostrar la etiqueta «Nuevo» (<= 14 días).
 // `referencia` (NAV-SIL-001) sale también al público desde A6: el catálogo la enseña bajo el nombre.
 const COLUMNAS_BASE_MUEBLE =
-  'id, nombre, categoria, descripcion, precio_venta, precio_alquiler_dia, imagenes, estado, referencia';
+  'id, nombre, categoria, descripcion, precio_venta, precio_alquiler_dia, imagenes, estado, referencia, created_at';
 const COLUMNAS_SIN_TRADUCCIONES = `${COLUMNAS_BASE_MUEBLE}, stock, material, epoca, medidas`;
 const COLUMNAS_PUBLICAS_MUEBLE = `${COLUMNAS_SIN_TRADUCCIONES}, traducciones`;
 

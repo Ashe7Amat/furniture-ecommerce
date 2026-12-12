@@ -238,3 +238,25 @@ describe('QuickViewModal — modalidad al añadir (fase C, C4)', () => {
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }), 'alquiler');
   });
 });
+
+describe('QuickViewModal — metadatos y enlace de WhatsApp', () => {
+  it('muestra medidas, material y época cuando están disponibles y enlace de WhatsApp', () => {
+    renderModal({
+      mueble: muebleBase({
+        referencia: 'NAV-SIL-012',
+        medidas: '55 x 50 x 82 cm',
+        material: 'Roble macizo',
+        epoca: 'Años 60'
+      })
+    });
+
+    expect(screen.getByText('55 x 50 x 82 cm')).toBeInTheDocument();
+    expect(screen.getByText('Roble macizo')).toBeInTheDocument();
+    expect(screen.getByText('Años 60')).toBeInTheDocument();
+
+    const wa = screen.getByRole('link', { name: 'WhatsApp' });
+    expect(wa).toHaveAttribute('target', '_blank');
+    expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(decodeURIComponent(wa.getAttribute('href'))).toContain('NAV-SIL-012');
+  });
+});

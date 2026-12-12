@@ -17,6 +17,7 @@ import { PLACEHOLDER_IMG } from '../utils/images';
 import { conOrdenDeLaUrl } from '../utils/ordenEnUrl';
 import { rutaMueble } from '../utils/slugMueble';
 import Logo from './Logo';
+import EnlaceComoLlegar from './EnlaceComoLlegar';
 import '../styles/HeaderFooter.css';
 import { BRAND } from '../theme/brand.config';
 
@@ -198,6 +199,18 @@ const Header = () => {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isSearchOpen]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        setIsProductsMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMenuOpen]);
 
   const handleLogout = () => {
     logout();
@@ -487,35 +500,68 @@ const Header = () => {
           <ul className="mega-menu-list">
             <li>
               <button className="mega-menu-item" onClick={() => setIsProductsMenuOpen(true)}>
-                {t('header.productos')} <span className="arrow">›</span>
+                {t('header.productos')} <span className="arrow" aria-hidden="true">›</span>
               </button>
             </li>
             <li>
               <button className="mega-menu-item" onClick={() => handleLinkClick('/catalogo')}>
-                {t('header.novedades')}
+                {t('header.catalogoCompleto')}
+              </button>
+            </li>
+            <li>
+              <button className="mega-menu-item" onClick={() => handleLinkClick('/alquiler-rodajes')}>
+                {t('header.alquilerRodajes')}
               </button>
             </li>
             <li>
               <button className="mega-menu-item" onClick={() => handleLinkClick('/sobre-nosotros')}>
-                {t('header.inspiracion')}
+                {t('header.sobreNosotros')}
+              </button>
+            </li>
+            <li>
+              <button className="mega-menu-item" onClick={() => handleLinkClick('/sostenibilidad')}>
+                {t('header.sostenibilidad')}
+              </button>
+            </li>
+            <li>
+              <button className="mega-menu-item" onClick={() => handleLinkClick('/contacto')}>
+                {t('header.contactoCita')}
               </button>
             </li>
           </ul>
-          <div className="mega-menu-lang" role="group" aria-label={t('header.selectorIdioma')}>
-            <span className="mega-menu-lang-label">{t('header.idiomaLabel')}</span>
-            <div className="mega-menu-lang-pills">
-              {IDIOMAS.map((codigo) => (
+          <div className="mega-menu-footer">
+            <div className="mega-menu-lang" role="group" aria-label={t('header.selectorIdioma')}>
+              <span className="mega-menu-lang-label">{t('header.idiomaLabel')}</span>
+              <div className="mega-menu-lang-pills">
+                {IDIOMAS.map((codigo) => (
+                  <button
+                    key={codigo}
+                    type="button"
+                    className={`mega-menu-lang-btn${lang === codigo ? ' is-active' : ''}`}
+                    onClick={() => setLang(codigo)}
+                    aria-pressed={lang === codigo}
+                    aria-label={t(`header.idioma.${codigo}`)}
+                  >
+                    {codigo.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mega-menu-showroom">
+              <span className="mega-menu-showroom-label">{t('header.almacenLabel')}</span>
+              <p className="mega-menu-showroom-address">
+                {BRAND.contacto.direccion} · {BRAND.contacto.codigoPostal} {BRAND.contacto.ciudad}
+              </p>
+              <div className="mega-menu-showroom-actions">
+                <EnlaceComoLlegar className="mega-menu-showroom-link" />
                 <button
-                  key={codigo}
                   type="button"
-                  className={`mega-menu-lang-btn${lang === codigo ? ' is-active' : ''}`}
-                  onClick={() => setLang(codigo)}
-                  aria-pressed={lang === codigo}
-                  aria-label={t(`header.idioma.${codigo}`)}
+                  className="mega-menu-showroom-link"
+                  onClick={() => handleLinkClick('/contacto')}
                 >
-                  {codigo.toUpperCase()}
+                  {t('header.pedirCita')} &rarr;
                 </button>
-              ))}
+              </div>
             </div>
           </div>
         </div>

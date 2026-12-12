@@ -1,5 +1,5 @@
 // client/src/components/ProductCard.jsx
-import { useContext, useState } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CompareContext } from '../context/CompareContext';
@@ -12,6 +12,16 @@ import QuickViewModal from './QuickViewModal';
 import '../styles/ProductCard.css';
 import ReferenciaProducto from './ReferenciaProducto';
 
+const DIAS_NUEVO_MS = 14 * 24 * 60 * 60 * 1000;
+
+const esPiezaNueva = (createdAt) => {
+  if (!createdAt) return false;
+  const ts = Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return false;
+  const diff = Date.now() - ts;
+  return diff >= -60000 && diff <= DIAS_NUEVO_MS;
+};
+
 // nivelTitulo: el catálogo pinta las tarjetas bajo su h1 (h2); la portada, bajo «Piezas destacadas» (h3).
 const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   const { toggleFavorite, isFavorite, favorites } = useContext(FavoritesContext);
@@ -19,6 +29,8 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   const { lang, t } = useIdioma();
   const [isPopping, setIsPopping] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [cargada, setCargada] = useState(false);
+  const imgRef = useRef(null);
   const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
   const descripcionPieza = traducirCampoMueble(mueble, 'descripcion', lang);
   const precioTexto = textoPrecio(mueble, lang);
@@ -38,6 +50,11 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
   // Mientras no se haya ejecutado npm run images:optimize, usar <img> plano evita CLS por 400s.
   const usarPictureWebp = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEBP_OPTIMIZADAS === 'true';
   const variantesWebp = usarPictureWebp ? obtenerVariantesWebp(imageUrl) : null;
+
+  useEffect(() => {
+    const el = imgRef.current;
+    setCargada(Boolean(el?.complete && el?.naturalWidth > 0));
+  }, [imageUrl]);
 
   const handleFavClick = (e) => {
     e.preventDefault();
@@ -59,6 +76,8 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
 
   const esVendido = mueble.estado === 'vendido';
   const esAlquilado = mueble.estado === 'alquilado';
+  const esNuevo = !esVendido && !esAlquilado && esPiezaNueva(mueble.created_at);
+  const claseImagenPrincipal = `product-image${cargada ? ' is-loaded' : ''}${esVendido ? ' product-image--sold' : ''}`;
 
   return (
     <>
@@ -72,24 +91,30 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 320px"
               />
               <img
+                ref={imgRef}
                 src={imageUrl}
                 alt={nombrePieza || t('product.muebleAlt')}
-                className={`product-image ${esVendido ? 'product-image--sold' : ''}`}
+                className={claseImagenPrincipal}
+                onLoad={() => setCargada(true)}
+                onError={() => setCargada(true)}
                 loading="lazy"
                 decoding="async"
                 width="320"
-                height="320"
+                height="400"
               />
             </picture>
           ) : (
             <img
+              ref={imgRef}
               src={imageUrl}
               alt={nombrePieza || t('product.muebleAlt')}
-              className={`product-image ${esVendido ? 'product-image--sold' : ''}`}
+              className={claseImagenPrincipal}
+              onLoad={() => setCargada(true)}
+              onError={() => setCargada(true)}
               loading="lazy"
               decoding="async"
               width="320"
-              height="320"
+              height="400"
             />
           )}
 
@@ -102,20 +127,22 @@ const ProductCard = ({ mueble, nivelTitulo: Titulo = 'h2' }) => {
               loading="lazy"
               decoding="async"
               width="320"
-              height="320"
+              height="400"
             />
           )}
 
-          {/* Overlay esquina superior izquierda: Disponible, Alquilado o Vendido */}
-          <div className="product-badge-overlay">
-            {esVendido ? (
-              <span className="product-badge product-badge--sold">{t('product.vendido')}</span>
-            ) : esAlquilado ? (
-              <span className="product-badge product-badge--rented">{t('product.alquilado')}</span>
-            ) : (
-              <span className="product-badge product-badge--available">{t('product.disponible')}</span>
-            )}
-          </div>
+          {/* Overlay esquina superior izquierda: Vendido, Alquilado o Nuevo (<= 14 días) */}
+          {(esVendido || esAlquilado || esNuevo) && (
+            <div className="product-badge-overlay">
+              {esVendido ? (
+                <span className="product-badge product-badge--sold">{t('product.vendido')}</span>
+              ) : esAlquilado ? (
+                <span className="product-badge product-badge--rented">{t('product.alquilado')}</span>
+              ) : (
+                <span className="product-badge product-badge--new">{t('product.nuevo')}</span>
+              )}
+            </div>
+          )}
 
           {/* Overlay esquina superior derecha: Corazón de favoritos con fondo oscuro y backdrop-blur */}
           <button

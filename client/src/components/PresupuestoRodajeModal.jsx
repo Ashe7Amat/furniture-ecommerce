@@ -7,6 +7,7 @@ import { esFecha, diasEntre, textoDias } from '../utils/reservas';
 import useDialogoModal from '../utils/useDialogoModal';
 import { useIdioma } from '../context/LanguageContext';
 import { traducirCampoMueble } from '../i18n/traducciones';
+import { urlWhatsappRodaje } from '../utils/compartir';
 import '../styles/PresupuestoRodajeModal.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -371,6 +372,28 @@ const PresupuestoRodajeModal = ({ piezas = [], onClose }) => {
               >
                 {status === 'sending' ? t('shootModal.enviando') : t('shootModal.enviar')}
               </button>
+              {listaPiezas.length > 0 && (
+                <a
+                  href={urlWhatsappRodaje({
+                    piezas: listaPiezas,
+                    nombre: formData.nombre,
+                    productora: formData.productora,
+                    fechaInicio: formData.fechaInicio,
+                    fechaFin: formData.fechaFin,
+                    notas: formData.notas,
+                    resumen,
+                    lang
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pr-btn pr-btn-whatsapp"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                  {t('shootModal.enviarWhatsapp')}
+                </a>
+              )}
             </div>
           </form>
         )}

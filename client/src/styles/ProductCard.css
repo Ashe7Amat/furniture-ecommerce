@@ -21,7 +21,7 @@
 .product-image-container {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 5;
   background-color: var(--surface-alt);
   overflow: hidden;
 }
@@ -36,7 +36,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease, opacity 0.5s ease;
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease, opacity 0.45s ease;
+}
+
+.product-image.is-loaded {
+  opacity: 1;
 }
 
 .product-card:hover .product-image {
@@ -54,6 +59,16 @@
 .product-card:hover .product-image--hover,
 .product-card:focus-within .product-image--hover {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-image {
+    opacity: 1;
+    transition: none;
+  }
+  .product-image--hover {
+    transition: none;
+  }
 }
 
 .product-photo-count {
@@ -75,7 +90,16 @@
 .product-image--sold,
 .product-card.is-sold .product-image {
   filter: grayscale(100%);
+}
+
+.product-card.is-sold .product-image.is-loaded {
   opacity: 0.88;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card.is-sold .product-image {
+    opacity: 0.88;
+  }
 }
 
 /* Badge overlay en esquina superior izquierda */
@@ -131,6 +155,12 @@
   background: var(--color-banner-rented);
   color: var(--color-white);
   border: 1px solid rgba(var(--color-white-rgb), 0.25);
+}
+
+.product-badge--new {
+  background: rgba(var(--color-cta-rgb), 0.78);
+  color: var(--color-white);
+  border: 1px solid rgba(var(--color-white-rgb), 0.24);
 }
 
 /* Botón favoritos con fondo oscuro y backdrop-blur en esquina superior derecha */
@@ -298,7 +328,7 @@
   cursor: pointer;
   z-index: 10;
   padding: 0;
-  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .compare-btn:hover {
@@ -313,6 +343,27 @@
   color: var(--color-on-dark);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .compare-btn:not(.is-active) {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  .product-card:hover .compare-btn,
+  .product-card:focus-within .compare-btn,
+  .compare-btn:focus-visible,
+  .compare-btn.is-active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .product-card:hover .compare-btn:hover,
+  .product-card:focus-within .compare-btn:hover,
+  .compare-btn:hover {
+    transform: scale(1.06);
+  }
+}
+
 .compare-tooltip {
   position: absolute;
   top: 50%;
@@ -321,7 +372,7 @@
   padding: 4px 8px;
   border-radius: var(--radius-sm, 6px);
   background: var(--color-cta);
-  color: var(--color-white);
+  color: var(--color-on-dark);
   border: 1px solid rgba(var(--color-white-rgb), 0.16);
   font-family: var(--font-body);
   font-size: 0.72rem;

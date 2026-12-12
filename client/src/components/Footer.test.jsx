@@ -43,12 +43,15 @@ describe('Footer', () => {
     expect(medios).not.toHaveTextContent('Apple Pay');
   });
 
-  it('muestra la dirección y la newsletter funcional con enlace a privacidad', () => {
+  it('muestra la dirección, horario de showroom, cita previa y la newsletter funcional con enlace a privacidad', () => {
     pintar();
     expect(screen.getByRole('button', { name: 'Suscribirme' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Tu email')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', '/privacidad');
     expect(screen.getByText(BRAND.contacto.direccion, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('L–V 10:00–19:00 · Cita previa')).toBeInTheDocument();
+    expect(enlace('Pedir cita en el showroom')).toHaveAttribute('href', '/contacto');
+    expect(screen.getByText(BRAND.nombre)).toBeInTheDocument();
   });
 
   it('Instagram se abre en otra pestaña, sin darle acceso a esta (noopener)', () => {

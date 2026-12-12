@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import PresupuestoRodajeModal from './PresupuestoRodajeModal';
 import { enviarContacto } from '../services/api';
 import { trackEvent } from '../utils/analytics';
+import { LanguageProvider } from '../context/LanguageContext';
+import { CLAVE_IDIOMA } from '../i18n/traducciones';
 
 vi.mock('../services/api', () => ({
   enviarContacto: vi.fn()
@@ -171,5 +173,35 @@ describe('PresupuestoRodajeModal', () => {
 
     const msg = enviarContacto.mock.calls[0][0].mensaje;
     expect(msg).toContain('Total estimado alquiler: A consultar');
+  });
+
+  it('muestra el botón de WhatsApp en 1 clic con piezas, fechas, total y enlaces', () => {
+    render(<PresupuestoRodajeModal piezas={PIEZAS} onClose={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Fecha de inicio'), { target: { value: '2026-11-10' } });
+    fireEvent.change(screen.getByLabelText('Fecha de fin'), { target: { value: '2026-11-12' } });
+
+    const wa = screen.getByRole('link', { name: 'Enviar resumen por WhatsApp' });
+    expect(wa).toHaveAttribute('target', '_blank');
+    expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
+    const text = decodeURIComponent(wa.getAttribute('href'));
+    expect(text).toContain('Sofá Chester');
+    expect(text).toContain('NAV-SOF-001');
+    expect(text).toContain('255');
+  });
+
+  it.each([
+    ['es', 'Enviar resumen por WhatsApp'],
+    ['ca', 'Enviar resum per WhatsApp'],
+    ['en', 'Send summary via WhatsApp'],
+    ['fr', 'Envoyer le récapitulatif par WhatsApp']
+  ])('traduce el botón de WhatsApp en %s', (idioma, etiqueta) => {
+    localStorage.setItem(CLAVE_IDIOMA, idioma);
+    render(
+      <LanguageProvider>
+        <PresupuestoRodajeModal piezas={[PIEZAS[0]]} onClose={vi.fn()} />
+      </LanguageProvider>
+    );
+    expect(screen.getByRole('link', { name: etiqueta })).toBeInTheDocument();
   });
 });

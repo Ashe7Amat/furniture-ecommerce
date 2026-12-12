@@ -58,4 +58,9 @@ describe('FiltrosActivosChips', () => {
     expect(screen.getByRole('button', { name: 'Quitar filtro Modalidad: En alquiler' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Quitar filtro Orden: personalizado' })).toBeInTheDocument();
   });
+
+  it('muestra "Más recientes" para el orden recientes', () => {
+    render(<FiltrosActivosChips orden="recientes" />);
+    expect(screen.getByRole('button', { name: 'Quitar filtro Orden: Más recientes' })).toBeInTheDocument();
+  });
 });

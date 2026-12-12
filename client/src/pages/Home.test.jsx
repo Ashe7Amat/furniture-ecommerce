@@ -174,18 +174,47 @@ describe('Home — las fotos del hero se piden cuando hacen falta (H49)', () => 
   });
 });
 
-describe('Home — categorías (accesibilidad)', () => {
-  it('cada categoría general es un enlace a su catálogo, con su nombre (la foto no lo repite)', async () => {
+describe('Home — categorías (accesibilidad y tarjetas editoriales)', () => {
+  it('cada categoría general es un enlace editorial a su catálogo, con recuento real incluyendo subcategorías y excluyendo vendidas/alquiladas', async () => {
     getCategorias.mockResolvedValue([
       { id: 1, nombre: 'Mobiliario', categoria_padre_id: null, imagen_url: '/img/m.webp' },
       { id: 2, nombre: 'Sillas', categoria_padre_id: 1, imagen_url: null }
     ]);
+    getMuebles.mockResolvedValue([
+      { id: '1', nombre: 'Mesa', categoria: 'Mobiliario', estado: 'disponible', imagenes: [] },
+      { id: '2', nombre: 'Silla', categoria: 'Sillas', estado: 'disponible', imagenes: [] },
+      { id: '3', nombre: 'Silla vendida', categoria: 'Sillas', estado: 'vendido', imagenes: [] },
+      { id: '4', nombre: 'Silla alquilada', categoria: 'Sillas', estado: 'alquilado', imagenes: [] }
+    ]);
     await renderHome();
 
-    const enlace = screen.getByRole('link', { name: 'Mobiliario' });
+    const enlace = screen.getByRole('link', { name: /Mobiliario/ });
     expect(enlace).toHaveAttribute('href', '/catalogo?categoria=Mobiliario');
     expect(enlace.querySelector('img')).toHaveAttribute('alt', '');
-    expect(screen.queryByRole('link', { name: 'Sillas' })).not.toBeInTheDocument();
+    expect(enlace).toHaveTextContent('2 piezas disponibles');
+    expect(enlace).toHaveTextContent('Explorar categoría');
+    expect(screen.queryByRole('link', { name: /^Sillas/ })).not.toBeInTheDocument();
+  });
+
+  it('si falla la carga de la imagen de categoría, cambia al fallback tipográfico sin <img> rota', async () => {
+    getCategorias.mockResolvedValue([
+      { id: 1, nombre: 'Decoración', categoria_padre_id: null, imagen_url: '/img/rota.webp' }
+    ]);
+    getMuebles.mockResolvedValue([
+      { id: '1', nombre: 'Jarrón', categoria: 'Decoración', estado: 'disponible', imagenes: [] }
+    ]);
+    await renderHome();
+
+    const enlace = screen.getByRole('link', { name: /Decoración/ });
+    expect(enlace).toHaveTextContent('1 pieza disponible');
+    const img = enlace.querySelector('img');
+    expect(img).not.toBeNull();
+
+    fireEvent.error(img);
+
+    expect(enlace.querySelector('img')).toBeNull();
+    expect(enlace).toHaveClass('is-fallback');
+    expect(enlace).toHaveTextContent('DE');
   });
 });
 
@@ -198,10 +227,7 @@ describe('Home — textos y piezas destacadas', () => {
     expect(screen.queryByText(/Supabase/)).toBeNull();
   });
 
-  it('el slider de categorías muestra iniciales si falta foto, permite desplazar y muestra los 3 pasos editoriales', async () => {
-    const user = userEvent.setup();
-    const scrollBy = vi.fn();
-    Element.prototype.scrollBy = scrollBy;
+  it('las categorías sin foto muestran el monograma de respaldo y se muestran los 3 pasos editoriales', async () => {
     getCategorias.mockResolvedValue([
       { id: 1, nombre: 'Iluminación', categoria_padre_id: null, imagen_url: '' }
     ]);
@@ -209,9 +235,7 @@ describe('Home — textos y piezas destacadas', () => {
     await renderHome();
 
     expect(screen.getByText('IL')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Siguientes categorías' }));
-    await user.click(screen.getByRole('button', { name: 'Categorías anteriores' }));
-    expect(scrollBy).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('link', { name: /Iluminación/ })).toHaveClass('is-fallback');
 
     const hashtag = screen.getByRole('link', { name: '#Nave5Barcelona' });
     expect(hashtag).toHaveAttribute('target', '_blank');
@@ -235,15 +259,17 @@ describe('Home — textos y piezas destacadas', () => {
     expect(referencias.map((e) => e.textContent)).toEqual(['Ref. NAV-SIL-001']);
   });
 
-  it('las destacadas usan el diseño unificado con badge "Disponible" y CTA "Solicitar información"', async () => {
-    // CAMBIADO A PROPÓSITO (22 oct 2026): piezas destacadas unificadas con ProductCard del catálogo.
+  it('las destacadas usan el diseño unificado sin badge "Disponible" en disponibles, manteniendo "Vendido" y CTA', async () => {
+    // CAMBIADO A PROPÓSITO (R2): fotos limpias en piezas disponibles; solo vendido/alquilado llevan badge.
     getMuebles.mockResolvedValue([
-      { id: 1, nombre: 'Aparador nórdico', estado: 'disponible', imagenes: [] }
+      { id: 1, nombre: 'Aparador nórdico', estado: 'disponible', imagenes: [] },
+      { id: 2, nombre: 'Silla Thonet', estado: 'vendido', imagenes: [] }
     ]);
     await renderHome();
 
-    const badge = screen.getByText('Disponible');
-    expect(badge).toHaveClass('product-badge', 'product-badge--available');
+    expect(screen.queryByText('Disponible')).not.toBeInTheDocument();
+    expect(document.querySelector('.product-badge--available')).toBeNull();
+    expect(screen.getByText('Vendido')).toHaveClass('product-badge', 'product-badge--sold');
     expect(screen.getByText('Solicitar información →')).toBeInTheDocument();
   });
 

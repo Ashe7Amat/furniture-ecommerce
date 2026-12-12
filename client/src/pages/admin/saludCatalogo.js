@@ -27,8 +27,16 @@ export const sinMedidas = (mueble) => !String(mueble?.medidas || '').trim();
 export const sinSegundaFoto = (mueble) =>
   !Array.isArray(mueble?.imagenes) || mueble.imagenes.length < 2;
 
+const IDIOMAS_TRADUCCION = ['ca', 'en', 'fr'];
+
+export const sinTraducciones = (mueble) =>
+  IDIOMAS_TRADUCCION.some(
+    (lang) => !String(mueble?.traducciones?.[lang]?.nombre || '').trim()
+  );
+
 export const FILTROS_RAPIDOS_INVENTARIO = [
   { id: 'agotado', etiqueta: 'Stock agotado', coincide: tieneStockAgotado },
   { id: 'sin_medidas', etiqueta: 'Sin medidas', coincide: sinMedidas },
-  { id: 'sin_segunda_foto', etiqueta: 'Sin 2ª foto', coincide: sinSegundaFoto }
+  { id: 'sin_segunda_foto', etiqueta: 'Sin 2ª foto', coincide: sinSegundaFoto },
+  { id: 'sin_traducciones', etiqueta: 'Sin traducciones', coincide: sinTraducciones }
 ];

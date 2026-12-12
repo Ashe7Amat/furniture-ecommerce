@@ -37,6 +37,21 @@ describe('páginas informativas', () => {
     const enlaces = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(enlaces.some((href) => ['/terminos', '/privacidad'].includes(href))).toBe(true);
   });
+
+  it('Sobre nosotros y Sostenibilidad muestran hero partido con foto real del repositorio y bloques editoriales', () => {
+    const { unmount } = montar(About);
+    expect(document.querySelector('.info-hero-split')).not.toBeNull();
+    expect(screen.getByAltText(`Vista interior del almacén de ${BRAND.nombre}`)).toHaveAttribute('src', '/img/hero-almacen.webp');
+    expect(screen.getByRole('heading', { level: 2, name: 'Nuestra filosofía' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Rescate con criterio' })).toBeInTheDocument();
+    unmount();
+
+    montar(Sustainability);
+    expect(document.querySelector('.info-hero-split')).not.toBeNull();
+    expect(screen.getByAltText(`Butacas restauradas en el taller de ${BRAND.nombre}`)).toHaveAttribute('src', '/img/galeria-butacas.webp');
+    expect(screen.getByRole('heading', { level: 2, name: 'Impacto en cada pieza' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: '0 % fabricación en serie' })).toBeInTheDocument();
+  });
 });
 
 describe('pago cancelado', () => {

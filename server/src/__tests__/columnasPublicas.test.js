@@ -16,6 +16,7 @@ const { crearFakeSupabase } = require('./helpers/fakeSupabase');
 const ID = '11111111-2222-4333-8444-555555555555';
 const COLUMNAS_MUEBLE = [
   'categoria',
+  'created_at',
   'descripcion',
   'estado',
   'id',
@@ -98,7 +99,7 @@ describe('contrato con supabase-js real: lo que se pide a PostgREST es la lista 
     await request(app).get('/api/categorias');
 
     const listaMueble =
-      'id,nombre,categoria,descripcion,precio_venta,precio_alquiler_dia,imagenes,estado,referencia,stock,material,epoca,medidas,traducciones';
+      'id,nombre,categoria,descripcion,precio_venta,precio_alquiler_dia,imagenes,estado,referencia,created_at,stock,material,epoca,medidas,traducciones';
     assert.deepEqual(selects, [
       `/rest/v1/muebles ${listaMueble}`,
       `/rest/v1/muebles ${listaMueble}`,

@@ -1,9 +1,10 @@
 // client/src/components/CartDrawer.jsx
 import { useContext, useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CartContext, lineaSinPrecio } from '../context/CartContext';
 import { textoSinPrecio } from '../utils/format';
-import { traducirCampoMueble } from '../i18n/traducciones';
+import { traducirCampoMueble, traducirCategoria } from '../i18n/traducciones';
+import { urlWhatsappCesta } from '../utils/compartir';
 import { ToastContext } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
 import { useIdioma } from '../context/LanguageContext';
@@ -14,6 +15,8 @@ const cargarAuth = () => import('./AuthModal');
 const CheckoutModal = lazy(cargarCheckout);
 const AuthModal = lazy(cargarAuth);
 import '../styles/CartDrawer.css';
+
+const CATEGORIAS_SUGERIDAS = ['Mobiliario', 'Iluminación', 'Decoración y hogar', 'Coleccionismo'];
 
 const CartDrawer = () => {
   const { isCartOpen, toggleCart, cartItems, removeFromCart, updateQuantity, cartTotal, validateCart, hayLineasSinPrecio } = useContext(CartContext);
@@ -113,6 +116,21 @@ const CartDrawer = () => {
               >
                 {t('cart.explorarColeccion')}
               </button>
+              <div className="cart-empty-suggestions">
+                <span className="cart-empty-suggestions-label">{t('cart.categoriasSugeridas')}</span>
+                <div className="cart-empty-categories">
+                  {CATEGORIAS_SUGERIDAS.map((cat) => (
+                    <Link
+                      key={cat}
+                      to={`/catalogo?categoria=${encodeURIComponent(cat)}`}
+                      className="cart-empty-cat-link"
+                      onClick={toggleCart}
+                    >
+                      {traducirCategoria(cat, lang)}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : (
             /* Grid con tarjetas de producto refinadas */
@@ -137,6 +155,9 @@ const CartDrawer = () => {
                   </div>
                   
                   <h3 className="cart-item-title">{traducirCampoMueble(item, 'nombre', lang)}</h3>
+                  {item.referencia && (
+                    <span className="cart-item-ref">{t('header.refPrefix')} {item.referencia}</span>
+                  )}
                   
                   <div className="cart-item-pricing-qty">
                     <span className="cart-item-price-label">{lineaSinPrecio(item) ? textoSinPrecio(lang) : `${item.precio} €`}</span>
@@ -188,6 +209,17 @@ const CartDrawer = () => {
             <button className="cart-checkout-btn" onClick={handleCheckoutClick} disabled={hayLineasSinPrecio}>
               {t('cart.confirmarPedido')}
             </button>
+            <a
+              href={urlWhatsappCesta(cartItems, { lang, cartTotal, hayLineasSinPrecio })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cart-whatsapp-btn"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              {t('cart.consultarWhatsapp')}
+            </a>
           </div>
         )}
       </div>

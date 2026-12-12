@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMuebles, getCategorias, getAjustesHome } from '../services/api';
 import { useScrollReveal } from '../utils/useScrollReveal';
@@ -35,18 +35,38 @@ export default function Home() {
     const { lang, t } = useIdioma();
     const [categorias, setCategorias] = useState([]);
     const [destacados, setDestacados] = useState([]);
+    const [todosLosMuebles, setTodosLosMuebles] = useState([]);
+    const [erroresImagenCat, setErroresImagenCat] = useState(() => new Set());
     const [loading, setLoading] = useState(true);
     const [heroSlide, setHeroSlide] = useState(0);
     const [heroPedidas, setHeroPedidas] = useState(() => new Set([0]));
     const galleryRef = useScrollReveal();
     const sustainabilityRef = useScrollReveal();
-    const sliderRef = useRef(null);
     const slides = HERO_SLIDES;
     const totalSlides = slides.length;
     const categoriasGenerales = categorias.filter(cat => !cat.categoria_padre_id);
 
-    const desplazarCategorias = (direccion) => {
-        sliderRef.current?.scrollBy({ left: direccion * 280, behavior: 'smooth' });
+    const normalizarCat = (valor) => String(valor || '').trim().toLowerCase();
+    const piezasDisponibles = todosLosMuebles.filter(
+        (m) => m.estado !== 'vendido' && m.estado !== 'alquilado'
+    );
+    const contarDisponiblesCategoria = (cat) => {
+        const nombres = new Set([normalizarCat(cat.nombre)]);
+        for (const hija of categorias) {
+            if (hija.categoria_padre_id === cat.id && hija.nombre) {
+                nombres.add(normalizarCat(hija.nombre));
+            }
+        }
+        return piezasDisponibles.filter((m) => nombres.has(normalizarCat(m.categoria))).length;
+    };
+
+    const marcarErrorImagenCat = (catId) => {
+        setErroresImagenCat((prev) => {
+            if (prev.has(catId)) return prev;
+            const next = new Set(prev);
+            next.add(catId);
+            return next;
+        });
     };
 
     useEffect(() => {
@@ -79,16 +99,23 @@ export default function Home() {
                 // elegidas existe ya (borradas), o no hay selección, se vuelve a las 4 más recientes.
                 const ids = Array.isArray(ajustes?.productos_destacados) ? ajustes.productos_destacados.map(String) : [];
                 let elegidas = [];
+                let todosCatalogo = null;
                 if (ids.length > 0) {
                     const todos = await getMuebles();
-                    const porId = new Map((Array.isArray(todos) ? todos : []).map(m => [String(m.id), m]));
+                    todosCatalogo = Array.isArray(todos) ? todos : [];
+                    const porId = new Map(todosCatalogo.map(m => [String(m.id), m]));
                     elegidas = ids.map(id => porId.get(id)).filter(Boolean);
                 }
                 if (elegidas.length > 0) {
                     setDestacados(elegidas);
+                    setTodosLosMuebles(todosCatalogo || []);
                 } else {
-                    const recientes = await getMuebles({ limit: 4 });
+                    const [recientes, todos] = await Promise.all([
+                        getMuebles({ limit: 4 }),
+                        todosCatalogo ? Promise.resolve(todosCatalogo) : getMuebles()
+                    ]);
                     setDestacados(Array.isArray(recientes) ? recientes : []);
+                    setTodosLosMuebles(Array.isArray(todos) ? todos : []);
                 }
             } catch (error) {
                 console.error("Error al alimentar la portada:", error);
@@ -149,8 +176,20 @@ export default function Home() {
                     </p>
                     {/* Los dos caminos de la marca: piezas para casa y piezas para producciones. */}
                     <div className="hero-acciones">
-                        <Link to="/catalogo" className="btn-hero-black">{t('home.verCatalogo')}</Link>
-                        <Link to="/alquiler-rodajes" className="btn-hero-outline">{t('home.alquilarRodajes')}</Link>
+                        <Link to="/catalogo" className="btn-hero-black">
+                            {t('home.verCatalogo')}
+                            <svg className="btn-hero-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </Link>
+                        <Link to="/alquiler-rodajes" className="btn-hero-outline">
+                            {t('home.alquilarRodajes')}
+                            <svg className="btn-hero-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </Link>
                     </div>
                 </div>
                 <div className="hero-image-box">
@@ -184,7 +223,9 @@ export default function Home() {
                                 aria-label={t('home.verFoto', { n: i + 1, total: totalSlides })}
                                 aria-current={i === heroSlide}
                                 onClick={() => setHeroSlide(i)}
-                            />
+                            >
+                                <span className="hero-dot-bar" aria-hidden="true" />
+                            </button>
                         ))}
                     </div>
                     )}
@@ -192,54 +233,68 @@ export default function Home() {
             </section>
 
             <div className="home-page">
-                {/* SLIDER DE CATEGORÍAS REALES */}
-                <section className="home-slider-section">
-                    <div className="home-slider-header">
-                        <h2 className="home-section-title">{t('home.compraPorCategoria')}</h2>
-                        {categoriasGenerales.length > 0 && (
-                            <div className="home-slider-arrows">
-                                <button
-                                    type="button"
-                                    className="home-slider-arrow"
-                                    aria-label={t('home.categoriasAnteriores')}
-                                    onClick={() => desplazarCategorias(-1)}
-                                >
-                                    ‹
-                                </button>
-                                <button
-                                    type="button"
-                                    className="home-slider-arrow"
-                                    aria-label={t('home.siguientesCategorias')}
-                                    onClick={() => desplazarCategorias(1)}
-                                >
-                                    ›
-                                </button>
-                            </div>
-                        )}
+                {/* CATEGORÍAS EDITORIALES */}
+                <section className="home-categories-section" aria-labelledby="home-categories-title">
+                    <div className="home-categories-header">
+                        <h2 id="home-categories-title" className="home-section-title">{t('home.compraPorCategoria')}</h2>
                     </div>
-                    <div className="home-slider-wrapper">
-                        <div className="category-horizontal-slider" ref={sliderRef}>
-                            {categoriasGenerales.map(cat => (
-                                // Un enlace, no un div con onClick: se llega con el teclado y se puede abrir en otra
-                                // pestaña. La foto no repite el nombre (alt vacío): ya lo dice la etiqueta.
+                    <div className="home-categories-grid">
+                        {categoriasGenerales.map(cat => {
+                            const tieneImagen = Boolean(cat.imagen_url) && !erroresImagenCat.has(cat.id);
+                            const disponibles = contarDisponiblesCategoria(cat);
+                            const textoDisponibles = disponibles === 1
+                                ? t('home.piezaDisponible')
+                                : t('home.piezasDisponibles', { count: disponibles });
+                            return (
                                 <Link
                                     key={cat.id}
-                                    to={`/catalogo?categoria=${cat.nombre}`}
-                                    className="slider-item-circle"
+                                    to={`/catalogo?categoria=${encodeURIComponent(cat.nombre)}`}
+                                    className={`home-cat-card${tieneImagen ? ' has-image' : ' is-fallback'}`}
                                 >
-                                    <div className="circle-wrapper">
-                                        {cat.imagen_url ? (
-                                            <img src={cat.imagen_url} alt="" loading="lazy" decoding="async" />
-                                        ) : (
-                                            <span className="circle-fallback" aria-hidden="true">
-                                                {(cat.nombre || '').slice(0, 2).toUpperCase()}
-                                            </span>
-                                        )}
+                                    {tieneImagen ? (
+                                        <img
+                                            src={cat.imagen_url}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="home-cat-img"
+                                            onError={() => marcarErrorImagenCat(cat.id)}
+                                        />
+                                    ) : (
+                                        <span className="home-cat-monogram" aria-hidden="true">
+                                            {(cat.nombre || '').slice(0, 2).toUpperCase()}
+                                        </span>
+                                    )}
+                                    <div className="home-cat-overlay" aria-hidden="true" />
+                                    <div className="home-cat-content">
+                                        <div className="home-cat-meta">
+                                            <span className="home-cat-title">{traducirCategoria(cat.nombre, lang)}</span>
+                                            {!loading && (
+                                                <span className="home-cat-count">{textoDisponibles}</span>
+                                            )}
+                                        </div>
+                                        <span className="home-cat-cta">
+                                            {t('home.explorarCategoria')}
+                                            <svg
+                                                className="home-cat-arrow"
+                                                width="16"
+                                                height="16"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                aria-hidden="true"
+                                            >
+                                                <line x1="5" y1="12" x2="19" y2="12" />
+                                                <polyline points="12 5 19 12 12 19" />
+                                            </svg>
+                                        </span>
                                     </div>
-                                    <span className="circle-label">{traducirCategoria(cat.nombre, lang)}</span>
                                 </Link>
-                            ))}
-                        </div>
+                            );
+                        })}
                     </div>
                 </section>
 

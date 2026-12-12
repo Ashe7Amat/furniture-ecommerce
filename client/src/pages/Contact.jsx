@@ -9,6 +9,8 @@ import { BRAND } from '../theme/brand.config';
 import { traducir } from '../i18n/traducciones';
 import './Contact.css';
 
+const FAQ_NUMEROS = [1, 2, 3, 4, 5, 6, 7];
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // El valor (y el texto que recibe el equipo) va siempre en español; solo la etiqueta se traduce.
 const FRANJAS = [
@@ -35,7 +37,27 @@ const Contact = () => {
   const [tipoConsulta, setTipoConsulta] = useState('consulta'); // consulta | cita
   const [fechaCita, setFechaCita] = useState('');
   const [franjaCita, setFranjaCita] = useState(FRANJAS_HORARIAS[0]);
+  const [faqAbierta, setFaqAbierta] = useState('faq-1');
   const fechaMinima = obtenerFechaHoy();
+
+  const faqItems = FAQ_NUMEROS.map((n) => ({
+    id: `faq-${n}`,
+    question: t(`contactPage.faq${n}Q`),
+    answer: t(`contactPage.faq${n}A`)
+  }));
+
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqItems.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer
+      }
+    }))
+  };
 
   const validar = () => {
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
@@ -84,7 +106,13 @@ const Contact = () => {
   };
 
   return (
-    <InfoPageLayout eyebrow={t('contactPage.eyebrow')} title={t('contactPage.title')} tagline={t('contactPage.tagline')} wide>
+    <InfoPageLayout
+      eyebrow={t('contactPage.eyebrow')}
+      title={t('contactPage.title')}
+      tagline={t('contactPage.tagline')}
+      wide
+      jsonLd={faqJsonLd}
+    >
       <div className="contact-grid">
         <div className="contact-details">
           <div className="contact-detail-block">
@@ -94,7 +122,6 @@ const Contact = () => {
               {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
             </p>
             <p className="contact-detail-note">{t('contactPage.accesoNota')}</p>
-            <EnlaceComoLlegar className="contact-como-llegar" />
           </div>
 
           <div className="contact-detail-block">
@@ -226,6 +253,93 @@ const Contact = () => {
           )}
         </div>
       </div>
+
+      <section className="contact-showroom-card" aria-labelledby="contact-showroom-titulo">
+        <div className="contact-showroom-media">
+          <picture>
+            <source media="(max-width: 767.98px)" srcSet="/img/hero-showroom-800.webp" />
+            <img
+              src="/img/hero-showroom.webp"
+              alt={t('contactPage.showroomAlt')}
+              loading="lazy"
+              decoding="async"
+              className="contact-showroom-img"
+            />
+          </picture>
+        </div>
+
+        <div className="contact-showroom-body">
+          <h2 id="contact-showroom-titulo">{t('contactPage.showroomTitulo')}</h2>
+          <p className="contact-showroom-address">
+            {BRAND.contacto.direccion}<br />
+            {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
+          </p>
+          <p className="contact-showroom-hours">{t('contactPage.showroomHorarioDetalle')}</p>
+
+          <div className="contact-showroom-map-card">
+            <div className="contact-showroom-map-pin" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z" />
+                <circle cx="12" cy="9.5" r="2.5" />
+              </svg>
+            </div>
+            <div className="contact-showroom-map-info">
+              <h3>{t('contactPage.showroomMapaTitulo')}</h3>
+              <p className="contact-showroom-map-street">
+                {`${BRAND.contacto.calle} · ${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
+              </p>
+              <p className="contact-showroom-map-note">{t('contactPage.showroomMapaNota')}</p>
+            </div>
+          </div>
+
+          <div className="contact-showroom-actions">
+            <EnlaceComoLlegar className="contact-como-llegar" />
+          </div>
+        </div>
+      </section>
+
+      <section className="contact-faq-section" aria-labelledby="contact-faq-titulo">
+        <div className="contact-faq-head">
+          <span className="contact-faq-eyebrow">{t('contactPage.faqEyebrow')}</span>
+          <h2 id="contact-faq-titulo">{t('contactPage.faqTitulo')}</h2>
+        </div>
+
+        <div className="contact-faq-list">
+          {faqItems.map((item) => {
+            const isOpen = faqAbierta === item.id;
+            const btnId = `${item.id}-btn`;
+            const panelId = `${item.id}-panel`;
+            return (
+              <div key={item.id} className={`contact-faq-item${isOpen ? ' is-open' : ''}`}>
+                <h3 className="contact-faq-question">
+                  <button
+                    type="button"
+                    id={btnId}
+                    className="contact-faq-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setFaqAbierta(isOpen ? null : item.id)}
+                  >
+                    <span>{item.question}</span>
+                    <span className="contact-faq-icon" aria-hidden="true">
+                      {isOpen ? '−' : '+'}
+                    </span>
+                  </button>
+                </h3>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  className="contact-faq-panel"
+                  hidden={!isOpen}
+                >
+                  <p>{item.answer}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </InfoPageLayout>
   );
 };

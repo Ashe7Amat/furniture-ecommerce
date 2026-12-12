@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { formatearFichaParaCopiar, copiarTextoPortapapeles } from './fichaCopiar';
+import { formatearFichaParaCopiar, formatearFichasEnLote, copiarTextoPortapapeles } from './fichaCopiar';
 import { BRAND } from '../../theme/brand.config';
 
 afterEach(() => {
@@ -64,6 +64,25 @@ describe('fichaCopiar — formatearFichaParaCopiar', () => {
 
     const sinId = formatearFichaParaCopiar({ nombre: 'Pieza sin id' });
     expect(sinId).toBe(`Pieza sin id\n${BRAND.web}`);
+  });
+});
+
+describe('fichaCopiar — formatearFichasEnLote', () => {
+  it('devuelve cadena vacía si no hay muebles válidos', () => {
+    expect(formatearFichasEnLote()).toBe('');
+    expect(formatearFichasEnLote([])).toBe('');
+    expect(formatearFichasEnLote(null)).toBe('');
+    expect(formatearFichasEnLote([null, undefined])).toBe('');
+  });
+
+  it('une múltiples fichas formateadas con separador ---', () => {
+    const m1 = { id: 'm1', nombre: 'Silla Tolix', referencia: 'NAV-SIL-001', precio_venta: 180 };
+    const m2 = { id: 'm2', nombre: 'Mesa Roble', medidas: '180 x 90 x 76 cm' };
+
+    expect(formatearFichasEnLote([m1])).toBe(formatearFichaParaCopiar(m1));
+    expect(formatearFichasEnLote([m1, null, m2])).toBe(
+      `${formatearFichaParaCopiar(m1)}\n\n---\n\n${formatearFichaParaCopiar(m2)}`
+    );
   });
 });
 

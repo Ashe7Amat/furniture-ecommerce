@@ -7,6 +7,8 @@ import { useIdioma } from '../context/LanguageContext';
 import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
+import { urlWhatsappPieza } from '../utils/compartir';
+import { extraerMedidas } from '../utils/medidas';
 import { PLACEHOLDER_IMG } from '../utils/images';
 import { rutaMueble } from '../utils/slugMueble';
 import '../styles/QuickViewModal.css';
@@ -24,6 +26,12 @@ const QuickViewModal = ({ mueble, onClose }) => {
   const nombrePieza = traducirCampoMueble(mueble, 'nombre', lang);
   const categoriaPieza = traducirCampoMueble(mueble, 'categoria', lang);
   const descripcionPieza = traducirCampoMueble(mueble, 'descripcion', lang);
+  const materialPieza = traducirCampoMueble(mueble, 'material', lang)?.trim() || '';
+  const epocaPieza = traducirCampoMueble(mueble, 'epoca', lang)?.trim() || '';
+  const medidasDirectas = typeof mueble.medidas === 'string' ? mueble.medidas.trim() : '';
+  const medidasDesc = extraerMedidas(mueble.descripcion);
+  const medidasPieza = [medidasDirectas, medidasDesc].find((m) => m && m !== 'Medidas bajo consulta') || '';
+  const metaPills = [medidasPieza, materialPieza, epocaPieza].filter(Boolean);
 
   useEffect(() => {
     closeBtnRef.current?.focus();
@@ -62,6 +70,13 @@ const QuickViewModal = ({ mueble, onClose }) => {
           <span className="qv-category">{categoriaPieza}</span>
           <h3 id="qv-title" className="qv-name font-display">{nombrePieza}</h3>
           <ReferenciaProducto referencia={mueble.referencia} className="qv-ref" />
+          {metaPills.length > 0 && (
+            <ul className="qv-meta-pills">
+              {metaPills.map((dato) => (
+                <li key={dato} className="qv-meta-pill">{dato}</li>
+              ))}
+            </ul>
+          )}
           {descripcionPieza && <p className="qv-desc">{descripcionPieza}</p>}
           <span className="qv-price font-display">
             {textoPrecio(mueble, lang)}
@@ -83,7 +98,17 @@ const QuickViewModal = ({ mueble, onClose }) => {
             </button>
           </div>
 
-          <Link to={rutaMueble(mueble)} className="qv-link-full" onClick={onClose}>{t('product.verFichaCompleta')}</Link>
+          <div className="qv-footer-links">
+            <Link to={rutaMueble(mueble)} className="qv-link-full" onClick={onClose}>{t('product.verFichaCompleta')}</Link>
+            <a
+              href={urlWhatsappPieza(mueble, { lang })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="qv-link-whatsapp"
+            >
+              WhatsApp
+            </a>
+          </div>
         </div>
       </div>
     </div>,

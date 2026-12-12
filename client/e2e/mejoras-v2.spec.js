@@ -2,6 +2,7 @@
 // comparador de piezas, ficha enriquecida (visor ampliado, escala visual, vistos recientemente,
 // stock múltiple en cesta, aviso de disponibilidad) y selección compartida + presupuesto de rodaje.
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { simularApi, vigilarConsola, cerrarCookies, ADMIN, MUEBLES, MUEBLES_V2, CLIENTE, CONTRASENA, PEDIDO_CLIENTE } from './apiSimulada';
 
 test('newsletter del pie: valida un correo incorrecto y completa la suscripción con éxito', async ({ page }) => {
@@ -103,12 +104,13 @@ test('selector de idioma desplegable: recorre ES -> CA -> EN -> FR, traduce tarj
     await comprobarCabeceraSinRecorte(page);
   }
 
-  // Las tarjetas del catálogo (insignia y vista rápida) también se traducen al francés.
+  // Las tarjetas del catálogo (foto limpia en disponibles, insignia vendida y vista rápida) también se traducen al francés.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/catalogo');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   const primera = page.locator('.products-grid .product-card').first();
-  await expect(primera.locator('.product-badge--available')).toHaveText('Disponible');
+  await expect(primera.locator('.product-badge')).toHaveCount(0);
+  await expect(page.locator('.products-grid .product-card .product-badge--sold')).toHaveText('Vendu');
   await expect(primera.locator('.quick-view-btn')).toHaveText('Aperçu rapide');
 
   await abrirIdioma(page, 'EN');
@@ -634,3 +636,474 @@ test('admin inventario: botón "Copiar ficha" copia texto formateado con URL slu
   expect(sinSimular).toEqual([]);
   expect(errores).toEqual([]);
 });
+
+test('R1: portada editorial por categorías, Sobre nosotros, Sostenibilidad, showroom y FAQ con JSON-LD en Contacto, 404 con sugerencias y footer', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page);
+
+  // 1. Portada: tarjetas editoriales de categorías con recuento real de disponibles y fallback monograma
+  await page.goto('/');
+  await cerrarCookies(page);
+
+  const seccionCategorias = page.getByRole('region', { name: 'Compra por categoría' });
+  await expect(seccionCategorias).toBeVisible();
+  const tarjetasCat = seccionCategorias.locator('.home-cat-card');
+  await expect(tarjetasCat).toHaveCount(2);
+
+  // En MUEBLES: Mobiliario tiene m1, m3, m5 disponibles (m2 vendido) = 3; Decoración y hogar tiene m4 = 1.
+  const cardMobiliario = tarjetasCat.filter({ hasText: 'Mobiliario' });
+  await expect(cardMobiliario).toContainText('3 piezas disponibles');
+  await expect(cardMobiliario.locator('.home-cat-monogram')).toHaveText('MO');
+
+  const cardDecoracion = tarjetasCat.filter({ hasText: 'Decoración y hogar' });
+  await expect(cardDecoracion).toContainText('1 pieza disponible');
+
+  // Footer arquitectónico con banda de marca y enlaces útiles
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.locator('.footer-brand-name')).toHaveText('Nave 5 Barcelona');
+  await expect(footer.getByRole('link', { name: /Instagram @nave5bcn/i })).toHaveAttribute('target', '_blank');
+  await expect(footer.getByRole('link', { name: /Cómo llegar/i })).toHaveAttribute('target', '_blank');
+
+  // 2. Sobre nosotros y Sostenibilidad: hero partido con foto real del almacén
+  await page.goto('/sobre-nosotros');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nave 5 Barcelona' })).toBeVisible();
+  await expect(page.locator('.info-hero-split img')).toHaveAttribute('src', '/img/hero-almacen.webp');
+  await expect(page.locator('.info-editorial-card')).toHaveCount(3);
+
+  await page.goto('/sostenibilidad');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sostenibilidad y Restauración' })).toBeVisible();
+  await expect(page.locator('.info-hero-split img')).toHaveAttribute('src', '/img/galeria-butacas.webp');
+  await expect(page.locator('.info-editorial-card')).toHaveCount(3);
+
+  // 3. Contacto: tarjeta de showroom, acordeón FAQ (7 preguntas) y JSON-LD FAQPage
+  await page.goto('/contacto');
+  const showroom = page.locator('.contact-showroom-card');
+  await expect(showroom).toBeVisible();
+  await expect(showroom.getByRole('heading', { level: 2, name: 'Visita el showroom' })).toBeVisible();
+  await expect(showroom).toContainText('Lunes a viernes, 10:00 – 19:00');
+  await expect(showroom.getByRole('link', { name: /Cómo llegar/i })).toBeVisible();
+
+  const faqTriggers = page.locator('.contact-faq-trigger');
+  await expect(faqTriggers).toHaveCount(7);
+  await expect(faqTriggers.first()).toHaveAttribute('aria-expanded', 'true');
+  await expect(faqTriggers.nth(1)).toHaveAttribute('aria-expanded', 'false');
+  await faqTriggers.nth(1).click();
+  await expect(faqTriggers.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(faqTriggers.first()).toHaveAttribute('aria-expanded', 'false');
+
+  const faqJsonLd = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) =>
+    scripts.map((s) => {
+      try {
+        return JSON.parse(s.textContent || '{}');
+      } catch {
+        return null;
+      }
+    }).find((obj) => obj && obj['@type'] === 'FAQPage')
+  );
+  expect(faqJsonLd).toBeTruthy();
+  expect(faqJsonLd.mainEntity).toHaveLength(7);
+
+  // 4. 404 con sugerencias disponibles del catálogo (excluye vendidas como m2)
+  await page.goto('/pagina-inexistente');
+  await expect(page.getByRole('heading', { level: 1, name: 'Esta pieza no está en el almacén' })).toBeVisible();
+  const sugerencias = page.getByRole('region', { name: 'Piezas disponibles ahora en el almacén' });
+  await expect(sugerencias).toBeVisible();
+  await expect(sugerencias.locator('.product-card')).toHaveCount(3);
+  await expect(sugerencias.getByText('Silla Thonet Curvada')).toHaveCount(0);
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('R2.4: CartDrawer (4:5, sugerencias en vacía y WhatsApp de cesta) y QuickViewModal', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  // 1. Cesta vacía: sugerencias de categoría navegables
+  await page.goto('/catalogo');
+  await cerrarCookies(page);
+
+  await page.getByRole('button', { name: 'Cesta', exact: true }).click();
+  const cestaVacia = page.getByRole('dialog', { name: 'Tu Cesta (0)' });
+  await expect(cestaVacia).toBeVisible();
+  await expect(cestaVacia.locator('.cart-empty-cat-link')).toHaveCount(4);
+  await cestaVacia.locator('.cart-empty-cat-link', { hasText: 'Iluminación' }).click();
+  await expect(cestaVacia).toBeHidden();
+  await expect(page).toHaveURL(/categoria=Iluminaci/);
+
+  // 2. QuickViewModal: metadatos, enlace WhatsApp y enlace a ficha completa
+  await page.goto('/catalogo');
+  const tarjetaTolix = page.locator('.products-grid .product-card', { hasText: 'Silla Tolix Verde' });
+  await tarjetaTolix.hover();
+  await tarjetaTolix.locator('.quick-view-btn').click();
+
+  const qv = page.getByRole('dialog', { name: 'Silla Tolix Verde' });
+  await expect(qv).toBeVisible();
+  await expect(qv.locator('.qv-meta-pills')).toContainText('45 x 45 x 85 cm');
+  await expect(qv.locator('.qv-meta-pills')).toContainText('Acero');
+  await expect(qv.locator('.qv-meta-pills')).toContainText('Años 50');
+  const qvWaHref = await qv.locator('.qv-link-whatsapp').getAttribute('href');
+  expect(decodeURIComponent(qvWaHref)).toContain('"Silla Tolix Verde" (Ref. NAV-SIL-001)');
+  await expect(qv.locator('.qv-link-full')).toHaveAttribute('href', '/mueble/silla-tolix-verde-m1');
+
+  // Añadir a la cesta desde QuickViewModal abre la cesta; comprobar miniaturas 4:5 + WhatsApp de cesta
+  await qv.getByRole('button', { name: 'Añadir a la cesta' }).click();
+  await expect(qv).toBeHidden();
+
+  const cesta = page.getByRole('dialog', { name: 'Tu Cesta (1)' });
+  await expect(cesta).toBeVisible();
+
+  const estiloImg = await cesta.locator('.cart-item-img-container').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { aspectRatio: getComputedStyle(el).aspectRatio, esVertical: r.height > r.width };
+  });
+  expect(estiloImg.aspectRatio).toBe('4 / 5');
+  expect(estiloImg.esVertical).toBe(true);
+
+  const waCestaHref = decodeURIComponent((await cesta.locator('.cart-whatsapp-btn').getAttribute('href')) || '');
+  expect(waCestaHref).toContain('Silla Tolix Verde [Ref. NAV-SIL-001] x1 (Compra)');
+  expect(waCestaHref).toContain('180 €');
+  expect(waCestaHref).toContain('/mueble/silla-tolix-verde-m1');
+
+  // En francés el enlace de WhatsApp de la cesta también se traduce
+  await cesta.getByRole('button', { name: 'Cerrar cesta' }).click();
+  await abrirIdioma(page, 'FR');
+  await page.getByRole('button', { name: /Panier, 1/i }).click();
+  const cestaFr = page.getByRole('dialog', { name: /Votre panier \(1\)/i });
+  const waCestaFr = decodeURIComponent((await cestaFr.locator('.cart-whatsapp-btn').getAttribute('href')) || '');
+  expect(waCestaFr).toContain('Achat');
+  expect(waCestaFr).toContain('Réf. NAV-SIL-001');
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('R2.5 + R3.8: ProductDetail teclado ←/→, barra sticky móvil, swipe táctil y Ficha técnica PDF', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    locale: 'es-ES'
+  });
+  await context.addInitScript(() => {
+    window.print = () => {};
+  });
+  const page = await context.newPage();
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  await page.goto('/mueble/m1');
+  await cerrarCookies(page);
+
+  const galeriaWrap = page.getByRole('region', { name: 'Galería de imágenes' });
+  await expect(galeriaWrap.locator('.pd-photo-counter')).toHaveText('1 / 2');
+
+  // Navegación con teclado ← / →
+  await galeriaWrap.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(galeriaWrap.locator('.pd-photo-counter')).toHaveText('2 / 2');
+  await page.keyboard.press('ArrowLeft');
+  await expect(galeriaWrap.locator('.pd-photo-counter')).toHaveText('1 / 2');
+
+  // Swipe horizontal táctil sobre la foto principal
+  await galeriaWrap.evaluate((el) => {
+    const start = new TouchEvent('touchstart', {
+      bubbles: true,
+      touches: [new Touch({ identifier: 1, target: el, clientX: 280, clientY: 200 })]
+    });
+    const end = new TouchEvent('touchend', {
+      bubbles: true,
+      changedTouches: [new Touch({ identifier: 1, target: el, clientX: 120, clientY: 205 })]
+    });
+    el.dispatchEvent(start);
+    el.dispatchEvent(end);
+  });
+  await expect(galeriaWrap.locator('.pd-photo-counter')).toHaveText('2 / 2');
+
+  // Barra sticky móvil al hacer scroll sin desbordamiento horizontal
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  const sticky = page.getByRole('complementary', { name: 'Acciones del producto' });
+  await expect(sticky).toBeVisible();
+  const overflowMovil = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflowMovil).toBe(false);
+
+  // Ficha técnica PDF (con precio y sin precio)
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const chkSinPrecio = page.locator('.pd-pdf-toggle input[type="checkbox"]');
+  await chkSinPrecio.check();
+  const [pdfSinPrecio] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Ficha técnica PDF' }).click()
+  ]);
+  await pdfSinPrecio.waitForLoadState('domcontentloaded');
+  await expect(pdfSinPrecio.locator('body')).toContainText('Silla Tolix Verde');
+  await expect(pdfSinPrecio.locator('body')).toContainText('NAV-SIL-001');
+  await expect(pdfSinPrecio.locator('body')).toContainText('45 x 45 x 85 cm');
+  await expect(pdfSinPrecio.locator('svg')).toBeVisible();
+  await expect(pdfSinPrecio.locator('body')).not.toContainText('180 €');
+  await pdfSinPrecio.close();
+
+  await chkSinPrecio.uncheck();
+  const [pdfConPrecio] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Ficha técnica PDF' }).click()
+  ]);
+  await pdfConPrecio.waitForLoadState('domcontentloaded');
+  await expect(pdfConPrecio.locator('body')).toContainText('180 €');
+  await pdfConPrecio.close();
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+  await context.close();
+});
+
+test('R2.6: catálogo vivo (?orden=recientes y badge Nuevo <= 14 días en 4 idiomas)', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const hace2Dias = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+  const hace1Dia = new Date(Date.now() - 1 * 24 * 3600 * 1000).toISOString();
+  const hace40Dias = new Date(Date.now() - 40 * 24 * 3600 * 1000).toISOString();
+
+  const mueblesConFechas = [
+    { ...MUEBLES[0], created_at: hace40Dias },
+    { ...MUEBLES[2], created_at: hace2Dias },
+    { ...MUEBLES[1], created_at: hace1Dia } // vendida aunque reciente: conserva Vendido, no Nuevo
+  ];
+  const { sinSimular } = await simularApi(page, { muebles: mueblesConFechas });
+
+  await page.goto('/catalogo');
+  await cerrarCookies(page);
+
+  // Solo la pieza disponible <= 14 días muestra el badge Nuevo
+  const cardAntigua = page.locator('.products-grid .product-card', { hasText: 'Silla Tolix Verde' });
+  const cardNueva = page.locator('.products-grid .product-card', { hasText: 'Mesa de Roble Restaurada' });
+  const cardVendida = page.locator('.products-grid .product-card', { hasText: 'Silla Thonet Curvada' });
+
+  await expect(cardAntigua.locator('.product-badge')).toHaveCount(0);
+  await expect(cardNueva.locator('.product-badge--new')).toHaveText('Nuevo');
+  await expect(cardVendida.locator('.product-badge--sold')).toHaveText('Vendido');
+  await expect(cardVendida.locator('.product-badge--new')).toHaveCount(0);
+
+  // Ordenar por Más recientes (?orden=recientes)
+  await page.getByLabel('Ordenar por', { exact: true }).selectOption('recientes');
+  await expect(page).toHaveURL(/orden=recientes/);
+  await expect(page.locator('.products-grid .product-title')).toHaveText([
+    'Silla Thonet Curvada',
+    'Mesa de Roble Restaurada',
+    'Silla Tolix Verde'
+  ]);
+
+  await abrirIdioma(page, 'EN');
+  await expect(cardNueva.locator('.product-badge--new')).toHaveText('New');
+  await abrirIdioma(page, 'FR');
+  await expect(cardNueva.locator('.product-badge--new')).toHaveText('Nouveau');
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('R3.8 + R3.9: modo Proyecto/Selección en Favoritos sin login, orientador en /alquiler-rodajes y WhatsApp en PresupuestoRodajeModal', async ({ page, context }) => {
+  const errores = vigilarConsola(page);
+  const { sinSimular } = await simularApi(page, { muebles: MUEBLES_V2 });
+
+  await context.addInitScript(() => {
+    window.print = () => {};
+    window.__copiado = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (txt) => {
+          window.__copiado = txt;
+        }
+      },
+      configurable: true
+    });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('kaveFavorites_guest', JSON.stringify(['m1', 'm3']));
+  });
+
+  // 1. /catalogo?favorites=true sin iniciar sesión
+  await page.goto('/catalogo?favorites=true');
+  await cerrarCookies(page);
+
+  const toolbar = page.locator('.catalog-favorites-toolbar');
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar).toContainText('Proyecto / Selección (2)');
+
+  // Copiar enlace de selección (?seleccion=...)
+  await toolbar.getByRole('button', { name: 'Copiar enlace de selección' }).click();
+  await expect(page.getByText('Enlace de selección copiado al portapapeles.')).toBeVisible();
+  const enlaceCopiado = await page.evaluate(() => window.__copiado);
+  expect(enlaceCopiado).toMatch(/\/catalogo\?seleccion=m1(%2C|,)m3/);
+
+  // Ocultar precios afecta al enlace de WhatsApp y al dossier PDF
+  const chkOcultar = toolbar.getByLabel('Ocultar precios');
+  const waBtn = toolbar.locator('.catalog-seleccion-btn--whatsapp');
+  expect(decodeURIComponent((await waBtn.getAttribute('href')) || '')).toContain('180 €');
+  await chkOcultar.check();
+  expect(decodeURIComponent((await waBtn.getAttribute('href')) || '')).not.toContain('180 €');
+
+  const [dossier] = await Promise.all([
+    context.waitForEvent('page'),
+    toolbar.getByRole('button', { name: 'Descargar dossier PDF' }).click()
+  ]);
+  await dossier.waitForLoadState('domcontentloaded');
+  await expect(dossier.locator('body')).toContainText('Silla Tolix Verde');
+  await expect(dossier.locator('.precio')).toHaveCount(0);
+  await dossier.close();
+
+  // PresupuestoRodajeModal desde Favoritos: enlace 1-clic WhatsApp en ES
+  await toolbar.getByRole('button', { name: 'Pedir presupuesto de rodaje' }).click();
+  const modalRodaje = page.getByRole('dialog', { name: 'Presupuesto de rodaje' });
+  await expect(modalRodaje).toBeVisible();
+  await modalRodaje.getByLabel('Productora / Estudio').fill('Estudio Norte');
+  await modalRodaje.getByLabel('Fecha de inicio').fill('2026-11-10');
+  await modalRodaje.getByLabel('Fecha de fin').fill('2026-11-12');
+  const waRodaje = decodeURIComponent((await modalRodaje.locator('.pr-btn-whatsapp').getAttribute('href')) || '');
+  expect(waRodaje).toContain('Estudio Norte');
+  expect(waRodaje).toContain('Silla Tolix Verde [Ref. NAV-SIL-001]');
+  expect(waRodaje).toContain('255 €');
+  await modalRodaje.getByRole('button', { name: 'Cerrar ventana' }).click();
+
+  // 2. Orientador interactivo en /alquiler-rodajes
+  await page.goto('/alquiler-rodajes');
+  const orientador = page.locator('#rodajes-orientador');
+  await expect(orientador).toBeVisible();
+  await expect(orientador).toContainText('Tarifa diaria estándar (1–6 días)');
+
+  await orientador.getByRole('button', { name: '7 días' }).click();
+  await orientador.getByLabel('Tarifa diaria orientativa (€/día)').fill('100');
+  await orientador.getByRole('button', { name: 'Entrega en localización' }).click();
+
+  await expect(orientador).toContainText('700 €');
+  await expect(orientador).toContainText('210 €');
+  await expect(orientador).toContainText('Tarifa especial producción (7+ días)');
+  await expect(orientador).toContainText('Transporte cotizado según volumen y localización.');
+  await expect(orientador.locator('.rodajes-orientador-cta')).toHaveAttribute('href', '/catalogo?modalidad=alquiler');
+
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test('R4.10: admin filtros Sin traducciones / Sin medidas, Copiar fichas en lote y vista previa OG/WhatsApp en vivo', async ({ page }) => {
+  const errores = vigilarConsola(page);
+  const mueblesAdmin = [
+    {
+      ...MUEBLES_V2[0],
+      traducciones: {
+        ca: { nombre: 'Cadira Tolix Verda' },
+        en: { nombre: 'Green Tolix Chair' },
+        fr: { nombre: 'Chaise Tolix Verte' }
+      }
+    },
+    {
+      ...MUEBLES_V2[2],
+      medidas: null,
+      traducciones: {}
+    }
+  ];
+  const { sinSimular } = await simularApi(page, { muebles: mueblesAdmin });
+
+  await page.addInitScript(() => {
+    window.__copiado = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (txt) => {
+          window.__copiado = txt;
+        }
+      },
+      configurable: true
+    });
+  });
+
+  await page.goto('/login');
+  await cerrarCookies(page);
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(ADMIN.email);
+  await page.getByPlaceholder('Contraseña', { exact: true }).fill(CONTRASENA);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.getByRole('button', { name: 'Cuenta' }).click();
+  await page.getByRole('link', { name: /Panel/ }).first().click();
+  await expect(page).toHaveURL('/admin');
+
+  const barra = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Resumen' }) });
+  await barra.getByRole('button', { name: 'Gestionar Inventario' }).click();
+
+  // Filtros rápidos Sin traducciones y Sin medidas
+  const btnSinTrad = page.locator('.inv-quick-chip', { hasText: 'Sin traducciones' });
+  const btnSinMed = page.locator('.inv-quick-chip', { hasText: 'Sin medidas' });
+  await expect(btnSinTrad).toContainText('1');
+  await expect(btnSinMed).toContainText('1');
+
+  await btnSinTrad.click();
+  await expect(page.locator('.inventory-list-item')).toHaveCount(1);
+  await expect(page.locator('.inventory-list-item')).toContainText('Mesa de Roble Restaurada');
+  await btnSinTrad.click();
+  await expect(page.locator('.inventory-list-item')).toHaveCount(2);
+
+  await btnSinMed.click();
+  await expect(page.locator('.inventory-list-item')).toHaveCount(1);
+  await btnSinMed.click();
+
+  // Acción en lote: Copiar fichas
+  await page.getByRole('checkbox', { name: 'Seleccionar Silla Tolix Verde' }).check();
+  await page.getByRole('checkbox', { name: 'Seleccionar Mesa de Roble Restaurada' }).check();
+  await expect(page.locator('.bulk-bar')).toContainText('2 seleccionados');
+  await page.locator('.bulk-bar').getByRole('button', { name: 'Copiar fichas' }).click();
+  await expect(page.getByText('2 fichas copiadas al portapapeles')).toBeVisible();
+
+  const textoLote = await page.evaluate(() => window.__copiado);
+  expect(textoLote).toContain('Silla Tolix Verde (Ref. NAV-SIL-001)');
+  expect(textoLote).toContain('\n\n---\n\n');
+  expect(textoLote).toContain('Mesa de Roble Restaurada (Ref. NAV-MES-001)');
+
+  // Vista previa social (OG / WhatsApp) en vivo al editar
+  await page.locator('.inventory-list-item', { hasText: 'Silla Tolix Verde' }).getByRole('button', { name: 'Editar', exact: true }).click();
+  const modalEdit = page.locator('.admin-modal-content');
+  const ogPreview = modalEdit.locator('.og-preview-box');
+  await expect(ogPreview).toBeVisible();
+  await expect(ogPreview.locator('.og-preview-domain')).toHaveText('nave5barcelona.com');
+  await expect(ogPreview.locator('.og-preview-title')).toHaveText('Silla Tolix Verde | Nave 5 Barcelona');
+  await expect(ogPreview.locator('.og-preview-price')).toHaveText('180 €');
+
+  await modalEdit.locator('input[type="text"]').nth(1).fill('Silla Tolix Edición');
+  await modalEdit.locator('input[type="number"]').first().fill('240');
+  await expect(ogPreview.locator('.og-preview-title')).toHaveText('Silla Tolix Edición | Nave 5 Barcelona');
+  await expect(ogPreview.locator('.og-preview-price')).toHaveText('240 €');
+
+  await modalEdit.getByRole('button', { name: 'Cerrar' }).click();
+  expect(sinSimular).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+for (const tema of ['light', 'dark']) {
+  for (const [nombre, ruta] of [
+    ['sobre nosotros', '/sobre-nosotros'],
+    ['sostenibilidad', '/sostenibilidad'],
+    ['alquiler rodajes', '/alquiler-rodajes'],
+    ['favoritos proyecto', '/catalogo?favorites=true']
+  ]) {
+    test(`accesibilidad WCAG AA (${nombre}, ${tema})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: tema });
+      await simularApi(page, { muebles: MUEBLES_V2 });
+      await page.addInitScript(() => {
+        localStorage.setItem('kaveFavorites_guest', JSON.stringify(['m1', 'm3']));
+      });
+      await page.goto(ruta);
+      await cerrarCookies(page);
+      await page.waitForLoadState('networkidle');
+
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const graves = violations
+        .filter((v) => ['serious', 'critical'].includes(v.impact))
+        .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+      expect(graves).toEqual([]);
+
+      const { violations: titulos } = await new AxeBuilder({ page })
+        .withRules(['heading-order', 'page-has-heading-one'])
+        .analyze();
+      expect(titulos).toEqual([]);
+    });
+  }
+}

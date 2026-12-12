@@ -5,10 +5,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import Catalog from './Catalog';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { CartContext } from '../context/CartContext';
+import { ToastContext } from '../context/ToastContext';
 import { getMuebles, getCategorias } from '../services/api';
 import { registrarVistoRecientemente } from '../utils/vistosRecientemente';
 
@@ -94,8 +95,9 @@ describe('Catalog — el selector "Ordenar por"', () => {
     expect(selectorOrden()).toBeInTheDocument();
     expect(selectorOrden()).toHaveAttribute('id', 'sort-select');
     expect(selectorOrden()).toHaveValue('recomendados');
-    expect(valoresOrden()).toEqual(['recomendados', 'referencia_asc', 'referencia_desc']);
+    expect(valoresOrden()).toEqual(['recomendados', 'recientes', 'referencia_asc', 'referencia_desc']);
     expect(screen.getByRole('option', { name: 'Recomendados' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Más recientes' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Referencia (A-Z)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Referencia (Z-A)' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Precio: Menor a Mayor' })).not.toBeInTheDocument();
@@ -109,7 +111,7 @@ describe('Catalog — el selector "Ordenar por"', () => {
     await montar([pieza('a', 'Aparador', 300), pieza('b', 'Banco', 100), pieza('c', 'Cómoda', 200)]);
 
     expect(selectorOrden()).toBeInTheDocument();
-    expect(valoresOrden()).toEqual(['recomendados', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
+    expect(valoresOrden()).toEqual(['recomendados', 'recientes', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
 
     await user.selectOptions(selectorOrden(), 'menor');
     expect(nombres()).toEqual(['Banco', 'Cómoda', 'Aparador']);
@@ -121,7 +123,7 @@ describe('Catalog — el selector "Ordenar por"', () => {
   // comprueba ahora es que salgan las opciones de precio.
   it('con una mezcla (algunas con precio, otras sin), salen las opciones de precio', async () => {
     await montar([pieza('a', 'Aparador'), pieza('b', 'Banco', null, 15), pieza('c', 'Cómoda')]);
-    expect(valoresOrden()).toEqual(['recomendados', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
+    expect(valoresOrden()).toEqual(['recomendados', 'recientes', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
   });
 
   it('mientras carga, el selector y sus opciones de precio se quedan (no aparecen y desaparecen al llegar los datos)', async () => {
@@ -136,7 +138,7 @@ describe('Catalog — el selector "Ordenar por"', () => {
     );
     await act(async () => {}); // deja que CategorySlider reciba sus categorías (vacías)
     expect(selectorOrden()).toBeInTheDocument();
-    expect(valoresOrden()).toEqual(['recomendados', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
+    expect(valoresOrden()).toEqual(['recomendados', 'recientes', 'referencia_asc', 'referencia_desc', 'menor', 'mayor']);
   });
 });
 
@@ -194,6 +196,7 @@ describe('Catalog — ordenar por referencia', () => {
     );
     expect(nombres()).toEqual(['Cómoda', 'Diván', 'Aparador']);
 
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     await user.click(screen.getByRole('checkbox', { name: 'Disponible' }));
     expect(nombres()).toEqual(['Diván', 'Aparador']);
   });
@@ -337,6 +340,7 @@ describe('Catalog — búsqueda, filtros en URL y paginación', () => {
     expect(parametroUrl('q')).toBe('NAV-SIL');
 
     await user.clear(screen.getByLabelText('Filtrar por nombre o referencia'));
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     await user.selectOptions(screen.getByLabelText('Modalidad'), 'alquiler');
     expect(nombres()).toEqual(['Silla metal', 'Foco cine']);
     expect(parametroUrl('modalidad')).toBe('alquiler');
@@ -393,7 +397,9 @@ describe('Catalog — selección compartida (?seleccion=)', () => {
 
 describe('Catalog — filtros Material / Época, chips activos y vistos recientemente', () => {
   it('oculta los selectores de Material y Época cuando el catálogo no tiene esos datos', async () => {
+    const user = userEvent.setup();
     await montar(SIN_PRECIOS);
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     expect(screen.queryByLabelText('Material')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Época')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument();
@@ -407,6 +413,7 @@ describe('Catalog — filtros Material / Época, chips activos y vistos reciente
       { ...pieza('c', 'Lámpara'), material: 'Latón', epoca: 'Años 60' }
     ]);
 
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     const selMaterial = screen.getByLabelText('Material');
     const selEpoca = screen.getByLabelText('Época');
     expect([...selMaterial.options].map((o) => o.value)).toEqual(['', 'Latón', 'Roble']);
@@ -449,6 +456,7 @@ describe('Catalog — filtros Material / Época, chips activos y vistos reciente
       { ...pieza('c', 'Pieza sin medidas'), medidas: '' }
     ]);
 
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     const inputAncho = screen.getByLabelText('Ancho máx. (cm)');
     await user.type(inputAncho, '100');
 
@@ -465,8 +473,199 @@ describe('Catalog — filtros Material / Época, chips activos y vistos reciente
   });
 
   it('oculta el campo Ancho máx. cuando ninguna pieza tiene ancho parseable', async () => {
+    const user = userEvent.setup();
     await montar([pieza('a', 'Lámpara'), pieza('b', 'Espejo')]);
+    await user.click(screen.getByRole('button', { name: /Filtros/i }));
     expect(screen.queryByLabelText('Ancho máx. (cm)')).not.toBeInTheDocument();
+  });
+});
+
+describe('Catalog — panel de filtros en 2 niveles y cabecera compacta', () => {
+  const MUEBLES_COMPLETOS = [
+    {
+      ...pieza('a', 'Mesa de roble', 300, 20),
+      material: 'Roble',
+      epoca: 'Años 60',
+      medidas: '90 x 50 x 75 cm'
+    },
+    {
+      ...pieza('b', 'Silla metal', 150, 12),
+      material: 'Acero',
+      epoca: 'Años 70',
+      medidas: '45 x 45 x 85 cm',
+      estado: 'vendido'
+    }
+  ];
+
+  it('colapsa el nivel 2 por defecto, muestra recuento en cabecera, alterna aria-expanded/badge y permite cierre manual con filtros activos', async () => {
+    const user = userEvent.setup();
+    await montar(MUEBLES_COMPLETOS);
+
+    expect(document.querySelector('.catalog-header-count')).toHaveTextContent('2 piezas');
+    expect(document.querySelector('#catalog-advanced-filters')).not.toBeInTheDocument();
+
+    const btnFiltros = screen.getByRole('button', { name: 'Filtros' });
+    expect(btnFiltros).toHaveAttribute('aria-expanded', 'false');
+    expect(btnFiltros).toHaveAttribute('aria-controls', 'catalog-advanced-filters');
+    expect(btnFiltros).not.toHaveAttribute('aria-label');
+    expect(document.querySelector('.catalog-filters-count')).not.toBeInTheDocument();
+
+    await user.click(btnFiltros);
+    expect(btnFiltros).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelector('#catalog-advanced-filters')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Material'), 'Roble');
+    await user.click(screen.getByRole('checkbox', { name: 'Disponible' }));
+    expect(document.querySelector('.catalog-header-count')).toHaveTextContent('1 pieza');
+
+    const btnConContador = screen.getByRole('button', { name: 'Filtros (2 activos)' });
+    expect(btnConContador.querySelector('.catalog-filters-count')).toHaveTextContent('2');
+
+    // Cierre manual con filtros activos: permanece cerrado sin reabrirse solo
+    await user.click(btnConContador);
+    expect(btnConContador).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('#catalog-advanced-filters')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['?material=Roble', 'Roble'],
+    ['?epoca=A%C3%B1os%2060', 'Años 60'],
+    ['?modalidad=alquiler', 'alquiler'],
+    ['?precioMax=300', '300'],
+    ['?anchoMax=100', '100'],
+    ['?disponible=1', null]
+  ])('autoabre el nivel 2 al entrar con %s en la URL', async (query) => {
+    await montar(MUEBLES_COMPLETOS, { ruta: `/catalogo${query}` });
+
+    const btnFiltros = screen.getByRole('button', { name: 'Filtros (1 activos)' });
+    expect(btnFiltros).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelector('#catalog-advanced-filters')).toBeInTheDocument();
+    expect(btnFiltros.querySelector('.catalog-filters-count')).toHaveTextContent('1');
+  });
+
+  it('autoabre el nivel 2 cuando un filtro avanzado de la URL pasa a estar activo tras montar', async () => {
+    const user = userEvent.setup();
+    const NavegadorPrueba = () => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate('/catalogo?modalidad=alquiler')}>
+          Ir a alquiler
+        </button>
+      );
+    };
+    getMuebles.mockResolvedValue(MUEBLES_COMPLETOS);
+    getCategorias.mockResolvedValue([]);
+    render(
+      <MemoryRouter initialEntries={['/catalogo']}>
+        <CartContext.Provider value={{ addToCart: vi.fn() }}>
+          <FavoritesContext.Provider value={{ favorites: [], toggleFavorite: vi.fn(), isFavorite: () => false }}>
+            <NavegadorPrueba />
+            <Catalog />
+          </FavoritesContext.Provider>
+        </CartContext.Provider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { level: 2, name: 'Mesa de roble' });
+    expect(document.querySelector('#catalog-advanced-filters')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ir a alquiler' }));
+    expect(document.querySelector('#catalog-advanced-filters')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filtros (1 activos)' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('muestra el botón de reinicio en estado vacío cuando ?anchoMax= deja 0 resultados', async () => {
+    const user = userEvent.setup();
+    getMuebles.mockResolvedValue(MUEBLES_COMPLETOS);
+    getCategorias.mockResolvedValue([]);
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={['/catalogo?anchoMax=10']}>
+          <CartContext.Provider value={{ addToCart: vi.fn() }}>
+            <FavoritesContext.Provider value={{ favorites: [], toggleFavorite: vi.fn(), isFavorite: () => false }}>
+              <Catalog />
+              <BusquedaActual />
+            </FavoritesContext.Provider>
+          </CartContext.Provider>
+        </MemoryRouter>
+      );
+    });
+
+    expect(await screen.findByRole('heading', { name: 'No hay productos en esta categoría' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver todo el catálogo' }));
+    expect(busquedaUrl()).toBe('');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Mesa de roble' })).toBeInTheDocument();
+  });
+});
+
+describe('Catalog — orden ?orden=recientes y Modo Proyecto / Selección en Favoritos', () => {
+  it('ordena por "Más recientes" (?orden=recientes) dejando los sin fecha al final', async () => {
+    const user = userEvent.setup();
+    await montar([
+      { ...pieza('a', 'Antigua'), created_at: '2026-01-01T10:00:00Z' },
+      { ...pieza('b', 'Sin fecha'), created_at: null },
+      { ...pieza('c', 'Reciente'), created_at: '2026-12-01T10:00:00Z' }
+    ]);
+
+    await user.selectOptions(selectorOrden(), 'recientes');
+    expect(parametroUrl('orden')).toBe('recientes');
+    expect(nombres()).toEqual(['Reciente', 'Antigua', 'Sin fecha']);
+  });
+
+  it('en /catalogo?favorites=true sin login muestra barra de proyecto con copiar enlace, dossier PDF (con ocultar precios), presupuesto y WhatsApp', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() });
+    const showToast = vi.fn();
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+
+    getMuebles.mockResolvedValue([
+      conReferencia('a', 'Sofá Chester', 'NAV-SOF-001', { precio_venta: 900, precio_alquiler_dia: 55 }),
+      conReferencia('b', 'Silla Thonet', 'NAV-SIL-002', { precio_venta: 120 }),
+      conReferencia('c', 'Mesa descartada', 'NAV-MES-003')
+    ]);
+    getCategorias.mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={['/catalogo?favorites=true']}>
+        <ToastContext.Provider value={{ showToast }}>
+          <CartContext.Provider value={{ addToCart: vi.fn() }}>
+            <FavoritesContext.Provider value={{ favorites: ['a', 'b'], toggleFavorite: vi.fn(), isFavorite: () => false }}>
+              <Catalog />
+            </FavoritesContext.Provider>
+          </CartContext.Provider>
+        </ToastContext.Provider>
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('heading', { level: 2, name: 'Sofá Chester' });
+    const toolbar = screen.getByRole('region', { name: 'Proyecto / Selección (2)' });
+    expect(toolbar).toBeInTheDocument();
+
+    await user.click(within(toolbar).getByRole('button', { name: 'Copiar enlace de selección' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/catalogo?seleccion=a,b'));
+    expect(showToast).toHaveBeenCalledWith('Enlace de selección copiado al portapapeles.', 'success');
+
+    // Descargar dossier con precios
+    await user.click(within(toolbar).getByRole('button', { name: 'Descargar dossier PDF' }));
+    expect(doc.write.mock.calls[0][0]).toContain('900 €');
+
+    // Activar Ocultar precios -> afecta al dossier PDF y al enlace WhatsApp
+    await user.click(within(toolbar).getByLabelText('Ocultar precios'));
+    await user.click(within(toolbar).getByRole('button', { name: 'Descargar dossier PDF' }));
+    expect(doc.write.mock.calls[1][0]).not.toContain('900 €');
+
+    const wa = within(toolbar).getByRole('link', { name: 'Enviar selección por WhatsApp' });
+    expect(wa).toHaveAttribute('target', '_blank');
+    const waText = decodeURIComponent(wa.getAttribute('href'));
+    expect(waText).toContain('Sofá Chester');
+    expect(waText).toContain('NAV-SOF-001');
+    expect(waText).not.toContain('900 €');
+
+    // Pedir presupuesto de rodaje
+    await user.click(within(toolbar).getByRole('button', { name: 'Pedir presupuesto de rodaje' }));
+    expect(screen.getByRole('dialog', { name: 'Presupuesto de rodaje' })).toBeInTheDocument();
+
+    openSpy.mockRestore();
   });
 });
 

@@ -221,6 +221,9 @@
 
 .pr-actions {
   margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .pr-btn {
@@ -232,10 +235,26 @@
   border-radius: 6px;
   border: none;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.pr-btn-whatsapp {
+  background-color: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.pr-btn-whatsapp:hover {
+  background-color: var(--color-bg);
+  border-color: var(--color-accent);
+  transform: translateY(-1px);
 }
 
 .pr-btn-primary {

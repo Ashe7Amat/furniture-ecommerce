@@ -67,7 +67,12 @@ export const CartProvider = ({ children }) => {
       }
       setCartItems(prev => prev.map(item =>
         item.id === existente.id
-          ? { ...item, cantidad: Math.min(stockMax, (item.cantidad || 1) + cantidad), stock: stockMax }
+          ? {
+              ...item,
+              ...(product.referencia ? { referencia: product.referencia } : {}),
+              cantidad: Math.min(stockMax, (item.cantidad || 1) + cantidad),
+              stock: stockMax
+            }
           : item
       ));
       trackEvent('add_to_cart', { item_id: product.id, item_name: product.nombre, modalidad: modality });
@@ -88,6 +93,7 @@ export const CartProvider = ({ children }) => {
       id: `${product.id}-${modality}`,
       productId: product.id,
       nombre: product.nombre,
+      ...(product.referencia ? { referencia: product.referencia } : {}),
       traducciones: product.traducciones,
       imagen: product.imagenes && product.imagenes.length > 0 ? product.imagenes[0] : PLACEHOLDER_IMG,
       precio: precioDe(product, modality),
@@ -171,7 +177,8 @@ export const CartProvider = ({ children }) => {
             : item.cantidad;
         const cambiaPrecio = actual !== undefined && actual !== item.precio;
         const cambiaStock = stockActual !== item.stock || cantidadAjustada !== item.cantidad;
-        if (!cambiaPrecio && !cambiaStock) {
+        const cambiaRef = Boolean(producto.referencia) && producto.referencia !== item.referencia;
+        if (!cambiaPrecio && !cambiaStock && !cambiaRef) {
           itemsValidos.push(item);
           return;
         }
@@ -180,7 +187,8 @@ export const CartProvider = ({ children }) => {
           ...item,
           ...(cambiaPrecio ? { precio: actual } : {}),
           ...(stockActual !== undefined ? { stock: stockActual } : {}),
-          ...(cantidadAjustada !== undefined ? { cantidad: cantidadAjustada } : {})
+          ...(cantidadAjustada !== undefined ? { cantidad: cantidadAjustada } : {}),
+          ...(cambiaRef ? { referencia: producto.referencia } : {})
         });
       });
 

@@ -21,6 +21,8 @@ import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
 import { PLACEHOLDER_IMG, obtenerVariantesWebp } from '../utils/images';
 import { trackEvent } from '../utils/analytics';
 import { compartirPieza, urlWhatsappPieza } from '../utils/compartir';
+import { abrirFichaPdf } from '../utils/fichaPdf';
+import { BRAND } from '../theme/brand.config';
 import '../styles/ProductDetail.css';
 import ReferenciaProducto from '../components/ReferenciaProducto';
 import ModalContacto from '../components/ModalContacto';
@@ -65,12 +67,14 @@ const ProductDetail = () => {
   const [lightboxAbierto, setLightboxAbierto] = useState(false);
   const [relacionados, setRelacionados] = useState([]);
   const [compartidoMsg, setCompartidoMsg] = useState('');
+  const [fichaSinPrecio, setFichaSinPrecio] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);
   const [alertaEmail, setAlertaEmail] = useState('');
   const [alertaWeb, setAlertaWeb] = useState('');
   const [alertaEstado, setAlertaEstado] = useState('idle');
   const [alertaMsg, setAlertaMsg] = useState('');
   const ctaRef = useRef(null);
+  const touchStartRef = useRef(null);
 
   const conReservas = reservasActivas();
   const [disponibilidad, setDisponibilidad] = useState({ para: null });
@@ -365,6 +369,48 @@ const ProductDetail = () => {
     setMainImage(listaImagenes[(indiceFotoActual - 1 + listaImagenes.length) % listaImagenes.length]);
   const irFotoSiguiente = () =>
     setMainImage(listaImagenes[(indiceFotoActual + 1) % listaImagenes.length]);
+
+  const handleTouchStart = (e) => {
+    if (!tieneMultiplesFotos || e.touches?.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const inicio = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!inicio || !tieneMultiplesFotos) return;
+    const toque = e.changedTouches?.[0];
+    if (!toque) return;
+    const dx = toque.clientX - inicio.x;
+    const dy = toque.clientY - inicio.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) irFotoSiguiente();
+      else irFotoAnterior();
+    }
+  };
+
+  const handleGalleryKeyDown = (e) => {
+    if (!tieneMultiplesFotos || lightboxAbierto) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      irFotoAnterior();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      irFotoSiguiente();
+    }
+  };
+
+  const handleFichaPdf = () => {
+    abrirFichaPdf(mueble, BRAND, { ocultarPrecios: fichaSinPrecio, lang });
+    toastCtx?.showToast?.(t('product.fichaPdfGenerada'), 'success');
+  };
+
   const tieneBannerEstado = mueble.estado === 'vendido' || mueble.estado === 'alquilado';
 
   return (
@@ -390,8 +436,15 @@ const ProductDetail = () => {
 
       <div className="pd-grid">
         {/* COLUMNA IZQUIERDA (60%): GALERÍA DE FOTOS */}
-        <div className="pd-gallery">
-          <div className={`pd-main-image-wrapper${tieneBannerEstado ? ' pd-main-image-wrapper--con-banner' : ''}`}>
+        <div className="pd-gallery" onKeyDown={handleGalleryKeyDown}>
+          <div
+            className={`pd-main-image-wrapper${tieneBannerEstado ? ' pd-main-image-wrapper--con-banner' : ''}`}
+            tabIndex={tieneMultiplesFotos ? 0 : undefined}
+            role={tieneMultiplesFotos ? 'region' : undefined}
+            aria-label={tieneMultiplesFotos ? t('product.galeriaAria') : undefined}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
             {/* <picture> solo se renderiza cuando las variantes .webp existen en el bucket.
                 Mientras no se haya ejecutado npm run images:optimize, usar <img> plano evita CLS por 400s. */}
             {(() => {
@@ -486,7 +539,7 @@ const ProductDetail = () => {
           </div>
 
           {mueble.imagenes && mueble.imagenes.length > 1 && (
-            <div className="pd-thumbnails" role="region" aria-label={t('product.galeriaAria')}>
+            <div className="pd-thumbnails" aria-label={t('lightbox.miniaturasAria')}>
               {mueble.imagenes.map((img, index) => {
                 const usarPictureWebp = typeof import.meta !== 'undefined' && import.meta.env?.VITE_WEBP_OPTIMIZADAS === 'true';
                 const variantesThumb = usarPictureWebp ? obtenerVariantesWebp(img) : null;
@@ -746,6 +799,10 @@ const ProductDetail = () => {
                   className="pd-cta-btn pd-cta-secondary"
                   onClick={() => setModalContactoAbierto(true)}
                 >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
                   {t('product.solicitarInfo')}
                 </button>
 
@@ -770,6 +827,13 @@ const ProductDetail = () => {
 
           <div className="pd-share-row">
             <button type="button" className="pd-share-btn" onClick={handleCompartir}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
               {compartidoMsg || t('product.compartir')}
             </button>
             <a
@@ -778,8 +842,31 @@ const ProductDetail = () => {
               rel="noopener noreferrer"
               className="pd-share-btn pd-whatsapp-btn"
             >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
               WhatsApp
             </a>
+          </div>
+
+          <div className="pd-pdf-row">
+            <button type="button" className="pd-share-btn pd-pdf-btn" onClick={handleFichaPdf}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <polyline points="9 15 12 18 15 15" />
+              </svg>
+              {t('product.fichaPdf')}
+            </button>
+            <label className="pd-pdf-toggle">
+              <input
+                type="checkbox"
+                checked={fichaSinPrecio}
+                onChange={(e) => setFichaSinPrecio(e.target.checked)}
+              />
+              <span>{t('product.fichaPdfSinPrecio')}</span>
+            </label>
           </div>
 
           {/* Iconos de confianza */}

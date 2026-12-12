@@ -241,3 +241,37 @@ describe('Contact — pedir cita en el almacén', () => {
     expect(screen.queryByLabelText('Fecha preferida:')).not.toBeInTheDocument();
   });
 });
+
+describe('Contact — showroom, FAQ y JSON-LD FAQPage', () => {
+  it('muestra la tarjeta de showroom con foto, horario, ubicación sin iframe y sin teléfono', () => {
+    montar();
+    expect(screen.getByRole('heading', { level: 2, name: 'Visita el showroom' })).toBeInTheDocument();
+    expect(screen.getByText('Lunes a viernes, 10:00 – 19:00 · Con cita previa')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Ubicación del almacén' })).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(document.body.textContent).not.toContain('930 00 00 00');
+  });
+
+  it('el acordeón FAQ abre y cierra preguntas manteniendo jerarquía h2 -> h3 y emite JSON-LD FAQPage', () => {
+    montar();
+    expect(screen.getByRole('heading', { level: 2, name: 'Resolvemos tus dudas antes de la visita' })).toBeInTheDocument();
+
+    const q1 = screen.getByRole('button', { name: /¿Necesito cita previa para visitar el showroom\?/i });
+    const q2 = screen.getByRole('button', { name: /¿Puedo recoger mi compra directamente en el almacén\?/i });
+    expect(q1).toHaveAttribute('aria-expanded', 'true');
+    expect(q2).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(q2);
+    expect(q1).toHaveAttribute('aria-expanded', 'false');
+    expect(q2).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: /¿Puedo recoger mi compra directamente en el almacén\?/i })).toBeVisible();
+
+    const ldScript = document.querySelector('script[type="application/ld+json"]');
+    expect(ldScript).not.toBeNull();
+    const jsonLd = JSON.parse(ldScript.textContent);
+    expect(jsonLd['@type']).toBe('FAQPage');
+    expect(jsonLd.mainEntity).toHaveLength(7);
+    expect(jsonLd.mainEntity[0]['@type']).toBe('Question');
+    expect(jsonLd.mainEntity[0].acceptedAnswer['@type']).toBe('Answer');
+  });
+});

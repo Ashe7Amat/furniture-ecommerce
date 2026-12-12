@@ -59,3 +59,207 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ─── Tarjeta de Showroom ─── */
+.contact-showroom-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 28px;
+  margin-top: 24px;
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  align-items: center;
+}
+
+.contact-showroom-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-alt);
+}
+
+.contact-showroom-media picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.contact-showroom-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contact-showroom-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contact-showroom-body h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.contact-showroom-address,
+.contact-showroom-hours {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-primary);
+}
+
+.contact-showroom-hours {
+  color: var(--color-secondary);
+  font-size: 0.95rem;
+}
+
+.contact-showroom-map-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.contact-showroom-map-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+
+.contact-showroom-map-info h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.contact-showroom-map-street {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.contact-showroom-map-note {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-secondary);
+}
+
+.contact-showroom-actions {
+  margin-top: 4px;
+}
+
+/* ─── Acordeón FAQ ─── */
+.contact-faq-section {
+  margin-top: 24px;
+  padding-top: 28px;
+  border-top: 1px solid var(--color-border);
+}
+
+.contact-faq-head {
+  margin-bottom: 20px;
+}
+
+.contact-faq-eyebrow {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-accent-text);
+  margin-bottom: 6px;
+}
+
+.contact-faq-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.contact-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border);
+}
+
+.contact-faq-item {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.contact-faq-question {
+  margin: 0;
+}
+
+.contact-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 4px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.contact-faq-trigger:hover {
+  color: var(--color-accent-text);
+}
+
+.contact-faq-icon {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+
+.contact-faq-panel {
+  padding: 0 4px 18px;
+}
+
+.contact-faq-panel p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--color-secondary);
+}
+
+@media (max-width: 768px) {
+  .contact-showroom-card {
+    grid-template-columns: 1fr;
+    padding: 18px;
+    gap: 20px;
+  }
+}

@@ -37,7 +37,12 @@ test('se llega al catálogo desde el menú y enseña todas las piezas', async ({
   // no ofrece las opciones de precio.
   await expect(selectorOrden(page)).toBeVisible();
   await expect(selectorOrden(page)).toHaveValue('recomendados');
-  await expect(selectorOrden(page).locator('option')).toHaveText(['Recomendados', 'Referencia (A-Z)', 'Referencia (Z-A)']);
+  await expect(selectorOrden(page).locator('option')).toHaveText([
+    'Recomendados',
+    'Más recientes',
+    'Referencia (A-Z)',
+    'Referencia (Z-A)'
+  ]);
   expect(errores).toEqual([]);
 });
 
@@ -57,6 +62,7 @@ test('"Disponible" quita las piezas vendidas', async ({ page }) => {
   await page.goto('/catalogo');
   await cerrarCookies(page);
 
+  await page.getByRole('button', { name: /Filtros/i }).click();
   await page.locator('label.checkbox-container', { hasText: 'Disponible' }).click();
 
   await expect(tarjetas(page)).toHaveCount(MUEBLES.length - 1);

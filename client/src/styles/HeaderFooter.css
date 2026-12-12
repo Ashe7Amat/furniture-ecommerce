@@ -83,6 +83,7 @@
   gap: 30px;
 }
 .nav-link {
+  position: relative;
   color: var(--primary-color);
   text-decoration: none;
   font-size: 0.9rem;
@@ -94,8 +95,26 @@
   cursor: pointer;
   padding: 5px 0;
 }
-.nav-link:hover {
-  text-decoration: underline;
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--accent-color);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::after {
+    transition: none;
+  }
 }
 
 /* Theme toggle */
@@ -248,8 +267,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -543,13 +561,15 @@
   width: 400px;
   max-width: 90vw;
   height: 100%;
-  background: color-mix(in srgb, var(--card-bg) 85%, transparent);
+  background: color-mix(in srgb, var(--card-bg) 96%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   position: absolute;
   top: 0;
   left: 0;
-  padding: 40px 30px;
+  padding: 32px 28px 28px;
+  box-sizing: border-box;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   border-right: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
@@ -594,8 +614,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 40px;
-  height: 40px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+  min-height: 40px;
+  flex-shrink: 0;
 }
 .mega-menu-header h2 { /* H43: antes h3 */
   margin: 0;
@@ -620,26 +643,41 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
 }
 .mega-menu-item {
   background: none;
   border: none;
+  border-bottom: 1px solid var(--border-color);
   width: 100%;
   text-align: left;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.38rem;
   font-weight: 400;
   color: var(--primary-color);
   cursor: pointer;
   display: flex;
   justify-content: space-between;
-  padding: 0;
+  align-items: center;
+  padding: 14px 0;
+  transition: color 0.2s ease, padding-left 0.2s ease;
 }
 .mega-menu-item:hover {
-  text-decoration: underline;
+  text-decoration: none;
+  color: var(--accent-text);
+  padding-left: 4px;
+}
+.mega-menu-item .arrow {
+  color: var(--secondary-color);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.mega-menu-item:hover .arrow {
+  transform: translateX(3px);
+  color: var(--accent-text);
 }
 .sub-list .mega-menu-item {
+  border-bottom: none;
+  padding: 8px 0;
   font-size: 1.2rem;
   color: var(--secondary-color);
 }
@@ -660,32 +698,59 @@
 }
 
 
-/* Footer */
+/* Footer arquitectónico de showroom */
 .kave-footer {
   background-color: var(--bg-color);
   border-top: 1px solid var(--border-color);
   margin-top: 60px;
 }
-.footer-top {
+.footer-brand-band {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  padding: 60px 4vw;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 40px;
+  padding: 52px 4vw 40px;
+  border-bottom: 1px solid var(--border-color);
+  align-items: start;
 }
-/* Dirección física. Sin la newsletter de encima (quitada el 28 oct 2026), ya no lleva línea de
-   separación: arranca a la altura de los títulos de las columnas de enlaces. */
-.footer-address {
-  margin-top: 1.33em;
+.footer-brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.footer-address-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  /* --accent-text, como en H48 y H54: --accent-color sobre el fondo da 2,97:1 (AA pide 4,5). axe lo marcó
-     al quitar la newsletter de encima (28 oct 2026); antes este texto quedaba como "por revisar". */
-  color: var(--accent-text);
+.footer-brand-eyebrow {
+  font-size: 0.72rem;
   font-weight: 600;
-  margin: 0 0 8px 0;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.footer-brand-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--primary-color);
+}
+.footer-brand-city {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--secondary-color);
+}
+.footer-newsletter h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--primary-color);
+}
+.footer-newsletter > p:first-of-type {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  color: var(--secondary-color);
+}
+.footer-top {
+  padding: 44px 4vw 52px;
 }
 .footer-address-text {
   font-style: normal;
@@ -694,12 +759,19 @@
   line-height: 1.7;
   margin: 0;
 }
+.footer-showroom-hours {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--primary-color);
+  font-weight: 500;
+}
 
-/* Instagram link */
+/* Instagram link (contraste AA en claro y oscuro) */
 .footer-instagram-link {
   font-size: 0.9rem;
-  color: var(--accent-color);
+  color: var(--accent-text);
   text-decoration: none;
+  font-weight: 500;
   transition: color 0.2s;
 }
 .footer-instagram-link:hover {
@@ -771,19 +843,21 @@
   border: 0;
 }
 .footer-links {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
 }
 .footer-column {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
 }
 .footer-column h2 {
-  margin-top: 1.33em;
-  font-size: 0.9rem;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-bottom: 5px;
   color: var(--primary-color);
 }
 .footer-column a {
@@ -792,6 +866,12 @@
   font-size: 0.9rem;
 }
 .footer-column a:hover {
+  color: var(--primary-color);
+}
+.footer-column .footer-instagram-link {
+  color: var(--accent-text);
+}
+.footer-column .footer-instagram-link:hover {
   color: var(--primary-color);
 }
 
@@ -826,13 +906,25 @@
 /* La lupa del móvil (H39) solo se ve cuando la barra de búsqueda está oculta. */
 .header-search-mobile-btn { display: none; }
 
+@media (max-width: 960px) {
+  .footer-brand-band {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
 @media (max-width: 768px) {
   .hamburger-btn { display: block; }
   .header-center { display: none; }
   .header-search-bar { display: none; }
   .header-search-mobile-btn { display: flex; }
-  .footer-top { grid-template-columns: 1fr; }
-  .footer-links { flex-direction: column; gap: 30px; }
+  .footer-brand-band { padding: 40px 4vw 32px; }
+  .footer-top { padding: 36px 4vw; }
+  .footer-links { grid-template-columns: 1fr; gap: 28px; }
   .footer-bottom { flex-direction: column; gap: 15px; text-align: center; }
   .search-panel-content { flex-direction: column; }
   .search-suggestions { width: 100%; box-sizing: border-box; }
@@ -992,13 +1084,75 @@
   color: var(--color-accent-text, var(--color-primary));
 }
 
-.mega-menu-lang {
+.mega-menu-footer {
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.mega-menu-lang {
+  padding-top: 16px;
   border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.mega-menu-showroom {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mega-menu-showroom-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+.mega-menu-showroom-address {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--secondary-color);
+}
+.mega-menu-showroom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 2px;
+}
+.mega-menu-showroom-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s ease;
+}
+.mega-menu-showroom .enlace-como-llegar {
+  color: var(--primary-color);
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.mega-menu-showroom-link:hover,
+.mega-menu-showroom .enlace-como-llegar:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .mega-menu-lang-label {
   font-size: 0.75rem;

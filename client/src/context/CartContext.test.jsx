@@ -387,4 +387,20 @@ describe('CartContext — líneas sin precio (fase C)', () => {
     expect(result.current.cartItems[0].precio).toBe(150);
     expect(result.current.cartTotal).toBe(150);
   });
+
+  it('conserva la referencia al añadir y la sincroniza en validateCart si llega nueva del catálogo', async () => {
+    const { result } = montar();
+    act(() => result.current.addToCart({ ...SILLA, referencia: 'NAV-SIL-001' }, 'compra'));
+    expect(result.current.cartItems[0].referencia).toBe('NAV-SIL-001');
+
+    localStorage.setItem('kaveCart_guest', JSON.stringify([
+      { id: 'm1-compra', productId: 'm1', nombre: 'Silla Tolix', precio: 120, modalidad: 'compra', cantidad: 1 }
+    ]));
+    getMuebleById.mockResolvedValue({ id: 'm1', estado: 'disponible', precio_venta: 120, referencia: 'NAV-SIL-009' });
+    const { result: res2 } = montar();
+
+    await act(async () => { await res2.current.validateCart(); });
+
+    expect(res2.current.cartItems[0].referencia).toBe('NAV-SIL-009');
+  });
 });

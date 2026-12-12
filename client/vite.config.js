@@ -36,6 +36,39 @@ const marcaEnIndexHtml = () => ({
 
 export default defineConfig({
   plugins: [react(), marcaEnIndexHtml()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const ruta = id.replace(/\\/g, '/')
+          if (
+            ruta.includes('/node_modules/react/') ||
+            ruta.includes('/node_modules/react-dom/') ||
+            ruta.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react'
+          }
+          if (
+            ruta.includes('/node_modules/react-router') ||
+            ruta.includes('/node_modules/@remix-run/router')
+          ) {
+            return 'vendor-router'
+          }
+          if (
+            ruta.includes('/node_modules/recharts') ||
+            ruta.includes('/node_modules/d3-') ||
+            ruta.includes('/node_modules/victory-vendor')
+          ) {
+            return 'vendor-charts'
+          }
+          if (ruta.includes('/node_modules/@dnd-kit/')) {
+            return 'vendor-dnd'
+          }
+          return undefined
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

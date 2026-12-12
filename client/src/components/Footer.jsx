@@ -43,7 +43,13 @@ const Footer = () => {
 
   return (
     <footer className="kave-footer">
-      <div className="footer-top">
+      <div className="footer-brand-band">
+        <div className="footer-brand-block">
+          <span className="footer-brand-eyebrow">{BRAND.eslogan}</span>
+          <p className="footer-brand-name">{BRAND.nombre}</p>
+          <p className="footer-brand-city">{`${BRAND.contacto.ciudad} · ${BRAND.contacto.codigoPostal}`}</p>
+        </div>
+
         <div className="footer-newsletter">
           <h2>{t('footer.newsletterTitulo')}</h2>
           <p>{t('footer.newsletterSubtitulo')}</p>
@@ -82,19 +88,21 @@ const Footer = () => {
               {estado.texto}
             </p>
           )}
+        </div>
+      </div>
 
-          {/* DIRECCIÓN FÍSICA */}
-          <div className="footer-address">
-            <p className="footer-address-label">{t('footer.visitanos')}</p>
+      <div className="footer-top">
+        <div className="footer-links">
+          <div className="footer-column footer-column--showroom">
+            <h2>{t('footer.visitanos')}</h2>
             <address className="footer-address-text">
               {BRAND.contacto.direccion}<br />
               {`${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}`}
             </address>
+            <p className="footer-showroom-hours">{t('footer.horarioShowroom')}</p>
+            <Link to="/contacto">{t('footer.pedirCita')}</Link>
             <EnlaceComoLlegar className="footer-como-llegar" />
           </div>
-        </div>
-
-        <div className="footer-links">
           <div className="footer-column">
             <h2>{t('footer.nosotros')}</h2>
             <Link to="/sobre-nosotros">{t('footer.laMarca')}</Link>

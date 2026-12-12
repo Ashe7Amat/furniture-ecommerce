@@ -1,27 +1,25 @@
 .not-found-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1120px;
   min-height: 60vh;
+  margin: 0 auto;
+  padding: 72px 24px 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 56px;
+}
+
+.not-found-hero {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 80px 20px;
   gap: 14px;
 }
 
-.not-found-code {
-  font-size: 5rem;
-  font-weight: 500;
-  color: var(--accent-color);
-  line-height: 1;
-}
-
-/* Tarea 6, bloque C: el 404 más grande, sobre un círculo suave, y la página con más presencia. */
-.not-found-page {
-  box-sizing: border-box;
-  max-width: 640px;
-  margin: 0 auto;
-}
 .not-found-code {
   position: relative;
   display: grid;
@@ -30,29 +28,27 @@
   height: 180px;
   margin-bottom: 12px;
   font-size: clamp(4.5rem, 14vw, 6rem);
+  font-weight: 500;
+  color: var(--accent-text);
+  line-height: 1;
   letter-spacing: -0.04em;
   border-radius: 50%;
   background: radial-gradient(circle, var(--surface-alt) 0%, var(--surface-alt) 58%, transparent 60%);
 }
-.not-found-page h1 {
-  font-size: clamp(1.6rem, 5vw, 2.2rem);
-}
-.not-found-page p {
-  line-height: 1.6;
-}
 
-.not-found-page h1 {
+.not-found-hero h1 {
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
   font-weight: 500;
   color: var(--primary-color);
   margin: 0;
   text-wrap: balance;
 }
 
-.not-found-page p {
+.not-found-desc {
   color: var(--secondary-color);
   font-size: 1rem;
+  line-height: 1.6;
   max-width: 44ch;
   margin: 0 0 20px;
 }
@@ -74,11 +70,11 @@
   font-size: 0.8rem;
   letter-spacing: 1px;
   text-transform: uppercase;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background 0.2s ease;
 }
 .not-found-btn:hover {
-  background: var(--accent-color);
+  background: var(--accent-text);
 }
 
 .not-found-link {
@@ -97,6 +93,7 @@
 .not-found-contacto {
   margin: 12px 0 0;
   font-size: 0.9rem;
+  color: var(--secondary-color);
 }
 .not-found-contacto a {
   color: var(--primary-color);
@@ -104,5 +101,56 @@
   text-underline-offset: 3px;
 }
 .not-found-contacto a:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+/* Sugerencias del catálogo */
+.not-found-suggestions {
+  width: 100%;
+  padding-top: 40px;
+  border-top: 1px solid var(--border-color);
+}
+
+.not-found-suggestions-head {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.not-found-suggestions-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  font-weight: 500;
+  color: var(--primary-color);
+  margin: 0 0 8px;
+}
+
+.not-found-suggestions-sub {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--secondary-color);
+}
+
+.not-found-suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .not-found-suggestions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .not-found-page {
+    padding: 48px 16px 64px;
+    gap: 40px;
+  }
+
+  .not-found-suggestions-grid {
+    grid-template-columns: 1fr;
+  }
 }

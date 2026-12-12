@@ -13,7 +13,7 @@ import MenuAcciones from '../MenuAcciones';
 import { ejecutarLote, textoLoteAMedias } from '../lotes';
 import { textoResultadoAlquiler } from '../precios';
 import { FILTROS_RAPIDOS_INVENTARIO } from '../saludCatalogo';
-import { formatearFichaParaCopiar, copiarTextoPortapapeles } from '../fichaCopiar';
+import { formatearFichaParaCopiar, formatearFichasEnLote, copiarTextoPortapapeles } from '../fichaCopiar';
 
 const OPCIONES_ESTADO = [
   { valor: 'disponible', etiqueta: 'Disponible' },
@@ -189,6 +189,21 @@ const InventarioTab = ({
       setCopiadoId((actual) => (actual === m.id ? null : actual));
     }, 2000);
     showToast('Ficha copiada al portapapeles', 'success');
+  };
+
+  const handleBulkCopiarFichas = async () => {
+    const mueblesSeleccionados = muebles.filter((m) => seleccionados.includes(m.id));
+    const texto = formatearFichasEnLote(mueblesSeleccionados);
+    const ok = await copiarTextoPortapapeles(texto);
+    if (!ok) {
+      showToast('No se pudieron copiar las fichas', 'error');
+      return;
+    }
+    const count = mueblesSeleccionados.length;
+    showToast(
+      count === 1 ? '1 ficha copiada al portapapeles' : `${count} fichas copiadas al portapapeles`,
+      'success'
+    );
   };
 
   // El catálogo entero (no solo lo filtrado), con los precios reales, en un CSV para Excel.
@@ -477,6 +492,9 @@ const InventarioTab = ({
               onClick={() => setEtiquetas(muebles.filter((m) => seleccionados.includes(m.id)))}
             >
               Imprimir etiquetas
+            </button>
+            <button type="button" className="admin-btn-ghost" onClick={handleBulkCopiarFichas}>
+              Copiar fichas
             </button>
             <button type="button" className="admin-btn-danger-ghost" onClick={handleBulkDelete}>
               Eliminar seleccionados

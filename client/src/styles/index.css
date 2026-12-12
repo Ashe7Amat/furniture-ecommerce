@@ -134,19 +134,20 @@ body {
   transform: scale(0.97);
 }
 
-/* Esqueletos de carga: un brillo que recorre la pieza, en vez del parpadeo de opacidad. */
+/* Esqueletos de carga: un brillo cálido coherente con la paleta, en vez del parpadeo de opacidad. */
 @keyframes brillo-esqueleto {
   from { background-position: 150% 0; }
   to { background-position: -50% 0; }
 }
 .product-card.skeleton-card .animate-pulse {
-  animation: brillo-esqueleto 1.4s ease-in-out infinite;
+  animation: brillo-esqueleto 1.5s ease-in-out infinite;
   background-color: var(--color-surface-alt);
   background-image: linear-gradient(
     100deg,
-    transparent 30%,
-    color-mix(in srgb, var(--color-surface) 70%, transparent) 50%,
-    transparent 70%
+    transparent 25%,
+    rgba(var(--color-accent-rgb), 0.14) 45%,
+    color-mix(in srgb, var(--color-surface) 75%, var(--color-accent) 12%) 55%,
+    transparent 75%
   );
   background-size: 200% 100%;
   background-repeat: no-repeat;

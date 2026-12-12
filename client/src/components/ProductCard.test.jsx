@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import ProductCard from './ProductCard';
@@ -193,8 +193,8 @@ describe('ProductCard', () => {
     expect(within(dialogo).getByRole('heading', { name: 'Butaca' })).toBeInTheDocument();
   });
 
-  describe('Rediseño premium (Fase 1)', () => {
-    it('muestra el badge "Disponible" y el CTA "Solicitar información →" en una pieza disponible', () => {
+  describe('Rediseño premium (Fase 1) y tarjetas limpias 4:5 (R2)', () => {
+    it('en una pieza disponible no muestra el badge "Disponible", usa ratio 4:5 (320x400) y enseña el CTA "Solicitar información →"', () => {
       renderProductCard({
         id: '10',
         nombre: 'Mesa de centro',
@@ -202,8 +202,12 @@ describe('ProductCard', () => {
         estado: 'disponible',
       });
 
-      expect(screen.getByText('Disponible')).toBeInTheDocument();
-      expect(screen.getByText('Disponible')).toHaveClass('product-badge--available');
+      expect(screen.queryByText('Disponible')).not.toBeInTheDocument();
+      expect(document.querySelector('.product-badge--available')).toBeNull();
+      expect(document.querySelector('.product-badge-overlay')).toBeNull();
+      const img = screen.getByAltText('Mesa de centro');
+      expect(img).toHaveAttribute('width', '320');
+      expect(img).toHaveAttribute('height', '400');
       expect(screen.getByText('Solicitar información →')).toBeInTheDocument();
       expect(screen.getByText('Ref. NAV-MES-010')).toBeInTheDocument();
     });
@@ -216,21 +220,21 @@ describe('ProductCard', () => {
         imagenes: ['aparador.jpg']
       });
 
-      expect(screen.getByText('Vendido')).toHaveClass('product-badge--sold');
+      expect(screen.getByText('Vendido')).toHaveClass('product-badge', 'product-badge--sold');
       expect(screen.getByAltText('Aparador Mid-Century')).toHaveClass('product-image--sold');
       expect(screen.getByText('Ver detalles →')).toBeInTheDocument();
     });
 
-    it('el badge tiene las clases correctas y el contenedor product-footer no desborda', () => {
+    it('en una pieza alquilada, muestra el badge "Alquilado" y el contenedor product-footer no desborda', () => {
       renderProductCard({
         id: '12',
         nombre: 'Silla Windsor restaurada',
-        estado: 'disponible',
+        estado: 'alquilado',
         precio_venta: 180
       });
 
-      const badge = screen.getByText('Disponible');
-      expect(badge).toHaveClass('product-badge', 'product-badge--available');
+      const badge = screen.getByText('Alquilado');
+      expect(badge).toHaveClass('product-badge', 'product-badge--rented');
 
       const footer = document.querySelector('.product-footer');
       expect(footer).toBeInTheDocument();
@@ -347,6 +351,39 @@ describe('ProductCard', () => {
       );
 
       expect(document.querySelector('.compare-tooltip')).toHaveTextContent('Dans le comparateur');
+    });
+  });
+
+  describe('Fade-in de imagen y badge Nuevo (<= 14 días)', () => {
+    it('añade is-loaded al cargar o fallar la imagen principal', () => {
+      renderProductCard({ id: '17', nombre: 'Mesa fade', imagenes: ['a.jpg'], estado: 'disponible' });
+      const img = screen.getByAltText('Mesa fade');
+      expect(img).not.toHaveClass('is-loaded');
+
+      fireEvent.load(img);
+      expect(img).toHaveClass('is-loaded');
+
+      renderProductCard({ id: '18', nombre: 'Mesa error', imagenes: ['b.jpg'], estado: 'disponible' });
+      const imgErr = screen.getByAltText('Mesa error');
+      fireEvent.error(imgErr);
+      expect(imgErr).toHaveClass('is-loaded');
+    });
+
+    it('muestra badge Nuevo en piezas disponibles de los últimos 14 días y lo omite si supera 14 días o está vendida/alquilada', () => {
+      const hace3Dias = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+      const hace20Dias = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { unmount } = renderProductCard({ id: '19', nombre: 'Nueva', estado: 'disponible', created_at: hace3Dias });
+      expect(screen.getByText('Nuevo')).toHaveClass('product-badge', 'product-badge--new');
+      unmount();
+
+      const { unmount: unmount2 } = renderProductCard({ id: '20', nombre: 'Antigua', estado: 'disponible', created_at: hace20Dias });
+      expect(screen.queryByText('Nuevo')).not.toBeInTheDocument();
+      unmount2();
+
+      renderProductCard({ id: '21', nombre: 'Vendida nueva', estado: 'vendido', created_at: hace3Dias });
+      expect(screen.queryByText('Nuevo')).not.toBeInTheDocument();
+      expect(screen.getByText('Vendido')).toBeInTheDocument();
     });
   });
 });

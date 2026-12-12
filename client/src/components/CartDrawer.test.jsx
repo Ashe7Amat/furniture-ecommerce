@@ -6,6 +6,8 @@ import CartDrawer from './CartDrawer';
 import { CartContext } from '../context/CartContext';
 import { ToastContext } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
+import { LanguageProvider } from '../context/LanguageContext';
+import { CLAVE_IDIOMA } from '../i18n/traducciones';
 
 // CartDrawer monta siempre CheckoutModal y AuthModal (devuelven null si isOpen=false), que a
 // su vez importan crearSesionPago/loginUser/registerUser de services/api -- se mockean para
@@ -74,6 +76,19 @@ describe('CartDrawer — cesta vacía', () => {
 
     await user.click(screen.getByText('Explorar Colección'));
 
+    expect(toggleCart).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/catalogo');
+  });
+
+  it('muestra sugerencias de categorías en el estado vacío y al pulsarlas cierra la cesta', async () => {
+    const user = userEvent.setup();
+    const { toggleCart } = renderDrawer({ cartItems: [] });
+
+    expect(screen.getByText('Explorar por categoría')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Mobiliario' });
+    expect(link).toHaveAttribute('href', '/catalogo?categoria=Mobiliario');
+
+    await user.click(link);
     expect(toggleCart).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/catalogo');
   });
@@ -239,5 +254,57 @@ describe('CartDrawer — accesibilidad', () => {
 
     expect(boton).toHaveFocus();
     boton.remove();
+  });
+});
+
+describe('CartDrawer — consultar cesta por WhatsApp', () => {
+  it('incluye el enlace de WhatsApp con piezas, referencias, cantidades, total y enlace', () => {
+    renderDrawer({
+      cartItems: [itemBase({ referencia: 'NAV-SIL-001', cantidad: 2, stock: 3 })],
+      cartTotal: 180
+    });
+
+    const enlace = screen.getByRole('link', { name: 'Consultar esta cesta por WhatsApp' });
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    const href = enlace.getAttribute('href');
+    expect(href).toContain('https://wa.me/');
+    const decoded = decodeURIComponent(href);
+    expect(decoded).toContain('Silla de roble');
+    expect(decoded).toContain('NAV-SIL-001');
+    expect(decoded).toContain('x2');
+    expect(decoded).toContain('180');
+  });
+
+  it.each([
+    ['ca', 'Consultar aquesta cistella per WhatsApp'],
+    ['en', 'Ask about this bag on WhatsApp'],
+    ['fr', 'Demander sur WhatsApp pour ce panier']
+  ])('traduce el botón de WhatsApp en %s', (idioma, etiqueta) => {
+    localStorage.setItem(CLAVE_IDIOMA, idioma);
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={['/']}>
+          <AuthContext.Provider value={{ user: { email: 'c@c.com' }, login: vi.fn(), logout: vi.fn(), loading: false }}>
+            <ToastContext.Provider value={{ showToast: vi.fn() }}>
+              <CartContext.Provider value={{
+                isCartOpen: true,
+                toggleCart: vi.fn(),
+                cartItems: [itemBase()],
+                removeFromCart: vi.fn(),
+                updateQuantity: vi.fn(),
+                cartTotal: 90,
+                validateCart: vi.fn().mockResolvedValue(true),
+                hayLineasSinPrecio: false
+              }}>
+                <CartDrawer />
+              </CartContext.Provider>
+            </ToastContext.Provider>
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </LanguageProvider>
+    );
+
+    expect(screen.getByRole('link', { name: etiqueta })).toBeInTheDocument();
   });
 });

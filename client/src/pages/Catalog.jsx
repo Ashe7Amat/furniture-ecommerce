@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useMemo } from 'react';
+import { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { useCatalogView } from '../utils/useCatalogView';
@@ -11,13 +11,15 @@ import CategorySlider from '../components/CategorySlider';
 import FiltrosActivosChips from '../components/FiltrosActivosChips';
 import VistosRecientemente from '../components/VistosRecientemente';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { ToastContext } from '../context/ToastContext';
 import { useIdioma } from '../context/LanguageContext';
 import { traducirCategoria, traducirCampoMueble } from '../i18n/traducciones';
 import { tienePrecio } from '../utils/format';
 import { compararPorReferencia, SENTIDO_ASC, SENTIDO_DESC } from '../utils/ordenarPorReferencia';
-import { parsearSeleccionUrl } from '../utils/seleccionUrl';
+import { parsearSeleccionUrl, construirUrlSeleccion } from '../utils/seleccionUrl';
 import { parsearDimensiones } from '../utils/parsearDimensiones';
 import { abrirDossierImprimible } from '../utils/dossierSeleccion';
+import { urlWhatsappSeleccion } from '../utils/compartir';
 import PresupuestoRodajeModal from '../components/PresupuestoRodajeModal';
 import '../styles/Catalog.css';
 import { BRAND } from '../theme/brand.config';
@@ -31,7 +33,7 @@ const SIN_FAVORITOS = [];
 // de por defecto. Los de precio solo se ofrecen si hay precios (ver ordenPorPrecio, más abajo).
 const ORDEN_POR_DEFECTO = 'recomendados';
 const ORDENES_PRECIO = ['menor', 'mayor'];
-const ORDENES = [ORDEN_POR_DEFECTO, 'referencia_asc', 'referencia_desc', ...ORDENES_PRECIO];
+const ORDENES = [ORDEN_POR_DEFECTO, 'recientes', 'referencia_asc', 'referencia_desc', ...ORDENES_PRECIO];
 export const POR_PAGINA = 24;
 
 const normalizarTexto = (texto) =>
@@ -76,6 +78,7 @@ export default function Catalog() {
   // 🛡️ Extraemos favorites de forma segura por si el contexto está vacío al cargar
   const context = useContext(FavoritesContext);
   const favorites = context ? context.favorites : SIN_FAVORITOS;
+  const toastCtx = useContext(ToastContext);
 
   const [todosLosMuebles, setTodosLosMuebles] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -83,6 +86,47 @@ export default function Catalog() {
   const [visibles, setVisibles] = useState(POR_PAGINA);
   const [vista, setVista] = useCatalogView();
   const [presupuestoAbierto, setPresupuestoAbierto] = useState(false);
+  const [sinPrecios, setSinPrecios] = useState(false);
+
+  const materialActivo = Boolean(materialUrl.trim());
+  const epocaActivo = Boolean(epocaUrl.trim());
+  const modalidadActivo = Boolean(modalidadFiltro);
+  const precioMaxActivo = precioMaxUrl !== '' && Number.isFinite(Number(precioMaxUrl)) && Number(precioMaxUrl) > 0;
+  const anchoMaxActivo = anchoMaxUrl !== '' && Number.isFinite(Number(anchoMaxUrl)) && Number(anchoMaxUrl) > 0;
+  const disponibleActivo = Boolean(soloDisponibles);
+  const filtrosAvanzadosActivos =
+    Number(materialActivo) +
+    Number(epocaActivo) +
+    Number(modalidadActivo) +
+    Number(precioMaxActivo) +
+    Number(anchoMaxActivo) +
+    Number(disponibleActivo);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(() => filtrosAvanzadosActivos > 0);
+  const prevFiltrosRef = useRef([
+    materialActivo,
+    epocaActivo,
+    modalidadActivo,
+    precioMaxActivo,
+    anchoMaxActivo,
+    disponibleActivo
+  ]);
+
+  useEffect(() => {
+    const actuales = [
+      materialActivo,
+      epocaActivo,
+      modalidadActivo,
+      precioMaxActivo,
+      anchoMaxActivo,
+      disponibleActivo
+    ];
+    const previos = prevFiltrosRef.current;
+    const hayNuevoActivo = actuales.some((activo, idx) => activo && !previos[idx]);
+    prevFiltrosRef.current = actuales;
+    if (hayNuevoActivo) {
+      setFiltrosAbiertos(true);
+    }
+  }, [materialActivo, epocaActivo, modalidadActivo, precioMaxActivo, anchoMaxActivo, disponibleActivo]);
 
   // 1. Cargar datos usando el servicio centralizado (nunca fetch manual)
   useEffect(() => {
@@ -238,6 +282,17 @@ export default function Catalog() {
       resultado.sort((a, b) => a.precio_venta - b.precio_venta);
     } else if (orden === 'mayor') {
       resultado.sort((a, b) => b.precio_venta - a.precio_venta);
+    } else if (orden === 'recientes') {
+      resultado.sort((a, b) => {
+        const tsA = Date.parse(a?.created_at);
+        const tsB = Date.parse(b?.created_at);
+        const validA = Number.isFinite(tsA);
+        const validB = Number.isFinite(tsB);
+        if (validA && validB) return tsB - tsA;
+        if (validA) return -1;
+        if (validB) return 1;
+        return 0;
+      });
     } else if (orden === 'referencia_asc') {
       resultado.sort((a, b) => compararPorReferencia(a, b, SENTIDO_ASC));
     } else if (orden === 'referencia_desc') {
@@ -277,6 +332,20 @@ export default function Catalog() {
   const handleOrdenChange = (e) => {
     const val = e.target.value;
     actualizarParametro('orden', val && val !== ORDEN_POR_DEFECTO ? val : '');
+  };
+
+  const handleCopiarSeleccion = async () => {
+    const url = construirUrlSeleccion(mueblesFiltrados);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        toastCtx?.showToast?.(t('catalog.enlaceSeleccionCopiado'), 'success');
+      } else {
+        toastCtx?.showToast?.(t('profile.enlaceNoCopiado'), 'warning');
+      }
+    } catch {
+      toastCtx?.showToast?.(t('profile.enlaceNoCopiado'), 'warning');
+    }
   };
 
   const categoriaTraducida = categoriaUrl ? traducirCategoria(categoriaUrl, lang) : '';
@@ -332,36 +401,106 @@ export default function Catalog() {
         noindex={showFavorites || haySeleccion}
         jsonLd={jsonLdCatalog}
       />
-      {/* CABECERA EDITORIAL (TU DISEÑO ORIGINAL) */}
+      {/* CABECERA EDITORIAL COMPACTA */}
       <header className="catalog-header">
-        <span className="catalog-eyebrow">
-          {showFavorites ? t('catalog.eyebrowFavoritos') : (categoriaUrl ? t('catalog.eyebrowCategoria') : t('catalog.eyebrowCatalogo'))}
-        </span>
-        <h1 className="catalog-title">
-          {showFavorites ? t('catalog.tituloFavoritos') : (categoriaTraducida || t('catalog.tituloCompleta'))}
-        </h1>
-        <p>
-          {showFavorites
-            ? t('catalog.descFavoritos')
-            : categoriaUrl
-              ? t('catalog.descCategoria', { categoria: categoriaTraducida.toLowerCase() })
-              : t('catalog.descCompleta')}
-        </p>
-
-        {/* BOTÓN LIMPIEZA DE FILTRO REPARADO */}
-        {categoriaUrl && !showFavorites && (
-          <button
-            className="catalog-clear-filter"
-            onClick={limpiarFiltros}
-          >
-            {t('catalog.verTodaColeccion')}
-          </button>
-        )}
+        <div className="catalog-header-top">
+          <div className="catalog-header-main">
+            <span className="catalog-eyebrow">
+              {showFavorites ? t('catalog.eyebrowFavoritos') : (categoriaUrl ? t('catalog.eyebrowCategoria') : t('catalog.eyebrowCatalogo'))}
+            </span>
+            <h1 className="catalog-title">
+              {showFavorites ? t('catalog.tituloFavoritos') : (categoriaTraducida || t('catalog.tituloCompleta'))}
+            </h1>
+            <p className="catalog-subtitle">
+              {showFavorites
+                ? t('catalog.descFavoritos')
+                : categoriaUrl
+                  ? t('catalog.descCategoria', { categoria: categoriaTraducida.toLowerCase() })
+                  : t('catalog.descCompleta')}
+            </p>
+          </div>
+          <div className="catalog-header-meta">
+            {!loading && (
+              <span className="catalog-header-count">
+                {mueblesFiltrados.length}{' '}
+                {mueblesFiltrados.length === 1 ? t('catalog.pieza') : t('catalog.piezas')}
+              </span>
+            )}
+            {categoriaUrl && !showFavorites && (
+              <button
+                type="button"
+                className="catalog-clear-filter"
+                onClick={limpiarFiltros}
+              >
+                {t('catalog.verTodaColeccion')}
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
       {!showFavorites && <CategorySlider />}
 
-      {haySeleccion && !loading && (
+      {showFavorites && !loading && mueblesFiltrados.length > 0 && (
+        <section
+          className="catalog-favorites-toolbar"
+          aria-label={t('catalog.favoritosSeleccionLabel', { count: mueblesFiltrados.length })}
+        >
+          <div className="catalog-favorites-toolbar-head">
+            <span className="catalog-seleccion-eyebrow">{t('catalog.eyebrowFavoritos')}</span>
+            <p className="catalog-seleccion-count">
+              {t('catalog.favoritosSeleccionLabel', { count: mueblesFiltrados.length })}
+            </p>
+          </div>
+          <div className="catalog-favorites-toolbar-controls">
+            <label className="catalog-favorites-hide-prices">
+              <input
+                type="checkbox"
+                checked={sinPrecios}
+                onChange={(e) => setSinPrecios(e.target.checked)}
+              />
+              <span>{t('catalog.ocultarPrecios')}</span>
+            </label>
+            <div className="catalog-seleccion-actions">
+              <button
+                type="button"
+                className="catalog-seleccion-btn"
+                onClick={handleCopiarSeleccion}
+              >
+                {t('catalog.copiarEnlaceSeleccion')}
+              </button>
+              <button
+                type="button"
+                className="catalog-seleccion-btn"
+                onClick={() => abrirDossierImprimible(mueblesFiltrados, BRAND, { ocultarPrecios: sinPrecios, lang })}
+              >
+                {t('catalog.descargarDossier')}
+              </button>
+              <button
+                type="button"
+                className="catalog-seleccion-btn catalog-seleccion-btn--primary"
+                onClick={() => setPresupuestoAbierto(true)}
+              >
+                {t('catalog.pedirPresupuestoRodaje')}
+              </button>
+              <a
+                href={urlWhatsappSeleccion(mueblesFiltrados, {
+                  lang,
+                  ocultarPrecios: sinPrecios,
+                  urlSeleccion: construirUrlSeleccion(mueblesFiltrados)
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="catalog-seleccion-btn catalog-seleccion-btn--whatsapp"
+              >
+                {t('catalog.enviarWhatsappSeleccion')}
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!showFavorites && haySeleccion && !loading && (
         <section className="catalog-seleccion-banner" aria-label={t('catalog.seleccionCompartida')}>
           <div className="catalog-seleccion-info">
             <span className="catalog-seleccion-eyebrow">{t('catalog.seleccionCompartida')}</span>
@@ -400,161 +539,189 @@ export default function Catalog() {
         </section>
       )}
 
-      {/* PANEL DE FILTROS MINIMALISTA */}
+      {/* PANEL DE FILTROS EN 2 NIVELES */}
       <div className="catalog-filter-panel">
-        <div className="filter-group filter-group--search">
-          <label htmlFor="catalog-search-input">{t('catalog.buscarLabel')}</label>
-          <input
-            id="catalog-search-input"
-            type="search"
-            className="filter-input"
-            placeholder={t('catalog.buscarPlaceholder')}
-            aria-label={t('catalog.buscarAria')}
-            value={qUrl}
-            onChange={(e) => actualizarParametro('q', e.target.value)}
-          />
+        <div className="catalog-filter-bar">
+          <div className="filter-group filter-group--search">
+            <label htmlFor="catalog-search-input">{t('catalog.buscarLabel')}</label>
+            <input
+              id="catalog-search-input"
+              type="search"
+              className="filter-input"
+              placeholder={t('catalog.buscarPlaceholder')}
+              aria-label={t('catalog.buscarAria')}
+              value={qUrl}
+              onChange={(e) => actualizarParametro('q', e.target.value)}
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="category-select">{t('catalog.categoriaLabel')}</label>
+            <select
+              id="category-select"
+              value={categoriaUrl || ''}
+              onChange={handleCategoryChange}
+              className="filter-select"
+            >
+              <option value="">{t('catalog.todasCategorias')}</option>
+              {categorias.filter(cat => !cat.categoria_padre_id).map(general => (
+                <optgroup key={general.id} label={traducirCategoria(general.nombre, lang)}>
+                  <option value={general.nombre}>{t('catalog.todoCategoria', { nombre: traducirCategoria(general.nombre, lang) })}</option>
+                  {categorias
+                    .filter(esp => esp.categoria_padre_id === general.id)
+                    .map(esp => (
+                      <option key={esp.id} value={esp.nombre}>{traducirCategoria(esp.nombre, lang)}</option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+
+          {/* Siempre visible: por referencia se puede ordenar con o sin precios. Las opciones de
+              precio, solo si hay precios (ordenPorPrecio). */}
+          <div className="filter-group">
+            <label htmlFor="sort-select">{t('catalog.ordenarPor')}</label>
+            <select
+              id="sort-select"
+              value={orden}
+              onChange={handleOrdenChange}
+              className="filter-select"
+            >
+              <option value="recomendados">{t('catalog.ordenRecomendados')}</option>
+              <option value="recientes">{t('catalog.ordenRecientes')}</option>
+              <option value="referencia_asc">{t('catalog.ordenRefAsc')}</option>
+              <option value="referencia_desc">{t('catalog.ordenRefDesc')}</option>
+              {ordenPorPrecio && (
+                <>
+                  <option value="menor">{t('catalog.ordenMenor')}</option>
+                  <option value="mayor">{t('catalog.ordenMayor')}</option>
+                </>
+              )}
+            </select>
+          </div>
+
+          <div className="filter-group filter-group--view-toggle">
+            <span className="filter-group-label-static">{t('catalog.vista')}</span>
+            <CatalogViewToggle vista={vista} onChange={setVista} />
+          </div>
+
+          <div className="filter-group filter-group--filters-toggle">
+            <button
+              type="button"
+              className={`catalog-filters-toggle-btn${filtrosAbiertos ? ' is-open' : ''}${filtrosAvanzadosActivos > 0 ? ' has-active' : ''}`}
+              aria-expanded={filtrosAbiertos}
+              aria-controls="catalog-advanced-filters"
+              aria-label={filtrosAvanzadosActivos > 0 ? t('catalog.filtrosConContadorAria', { count: filtrosAvanzadosActivos }) : undefined}
+              onClick={() => setFiltrosAbiertos((prev) => !prev)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="7" y1="12" x2="17" y2="12" />
+                <line x1="10" y1="18" x2="14" y2="18" />
+              </svg>
+              <span>{t('catalog.filtrosBtn')}</span>
+              {filtrosAvanzadosActivos > 0 && (
+                <span className="catalog-filters-count" aria-hidden="true">{filtrosAvanzadosActivos}</span>
+              )}
+            </button>
+          </div>
         </div>
 
-        <div className="filter-group">
-          <label htmlFor="category-select">{t('catalog.categoriaLabel')}</label>
-          <select
-            id="category-select"
-            value={categoriaUrl || ''}
-            onChange={handleCategoryChange}
-            className="filter-select"
-          >
-            <option value="">{t('catalog.todasCategorias')}</option>
-            {categorias.filter(cat => !cat.categoria_padre_id).map(general => (
-              <optgroup key={general.id} label={traducirCategoria(general.nombre, lang)}>
-                <option value={general.nombre}>{t('catalog.todoCategoria', { nombre: traducirCategoria(general.nombre, lang) })}</option>
-                {categorias
-                  .filter(esp => esp.categoria_padre_id === general.id)
-                  .map(esp => (
-                    <option key={esp.id} value={esp.nombre}>{traducirCategoria(esp.nombre, lang)}</option>
+        {filtrosAbiertos && (
+          <div id="catalog-advanced-filters" className="catalog-advanced-panel">
+            {!loading && materialesDisponibles.length > 0 && (
+              <div className="filter-group">
+                <label htmlFor="material-select">{t('catalog.materialLabel')}</label>
+                <select
+                  id="material-select"
+                  value={materialSeleccionado}
+                  onChange={(e) => actualizarParametro('material', e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">{t('catalog.materialTodos')}</option>
+                  {materialesDisponibles.map((mat) => (
+                    <option key={mat} value={mat}>{mat}</option>
                   ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-
-        {!loading && materialesDisponibles.length > 0 && (
-          <div className="filter-group">
-            <label htmlFor="material-select">{t('catalog.materialLabel')}</label>
-            <select
-              id="material-select"
-              value={materialSeleccionado}
-              onChange={(e) => actualizarParametro('material', e.target.value)}
-              className="filter-select"
-            >
-              <option value="">{t('catalog.materialTodos')}</option>
-              {materialesDisponibles.map((mat) => (
-                <option key={mat} value={mat}>{mat}</option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {!loading && epocasDisponibles.length > 0 && (
-          <div className="filter-group">
-            <label htmlFor="epoca-select">{t('catalog.epocaLabel')}</label>
-            <select
-              id="epoca-select"
-              value={epocaSeleccionada}
-              onChange={(e) => actualizarParametro('epoca', e.target.value)}
-              className="filter-select"
-            >
-              <option value="">{t('catalog.epocaTodas')}</option>
-              {epocasDisponibles.map((ep) => (
-                <option key={ep} value={ep}>{ep}</option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {!loading && (hayVenta || hayAlquiler) && (
-          <div className="filter-group">
-            <label htmlFor="modalidad-select">{t('catalog.modalidadLabel')}</label>
-            <select
-              id="modalidad-select"
-              value={modalidadFiltro}
-              onChange={(e) => actualizarParametro('modalidad', e.target.value)}
-              className="filter-select"
-            >
-              <option value="">{t('catalog.modalidadTodas')}</option>
-              {hayVenta && <option value="compra">{t('catalog.modalidadCompra')}</option>}
-              {hayAlquiler && <option value="alquiler">{t('catalog.modalidadAlquiler')}</option>}
-            </select>
-          </div>
-        )}
-
-        {!loading && hayPrecios && (
-          <div className="filter-group filter-group--price">
-            <label htmlFor="precio-max-input">{t('catalog.precioMaxLabel')}</label>
-            <input
-              id="precio-max-input"
-              type="number"
-              min="1"
-              placeholder={t('catalog.precioMaxPlaceholder')}
-              className="filter-input"
-              value={precioMaxUrl}
-              onChange={(e) => actualizarParametro('precioMax', e.target.value)}
-            />
-          </div>
-        )}
-
-        {!loading && hayMedidas && (
-          <div className="filter-group filter-group--width">
-            <label htmlFor="ancho-max-input">{t('catalog.anchoMaxLabel')}</label>
-            <input
-              id="ancho-max-input"
-              type="number"
-              min="1"
-              placeholder={t('catalog.anchoMaxPlaceholder')}
-              className="filter-input"
-              value={anchoMaxUrl}
-              onChange={(e) => actualizarParametro('anchoMax', e.target.value)}
-            />
-          </div>
-        )}
-
-        <div className="filter-group filter-checkbox-group">
-          <label className="checkbox-container">
-            <input
-              type="checkbox"
-              checked={soloDisponibles}
-              onChange={(e) => actualizarParametro('disponible', e.target.checked ? '1' : '')}
-            />
-            <span className="checkbox-custom"></span>
-            {t('catalog.disponible')}
-          </label>
-        </div>
-
-        {/* Siempre visible: por referencia se puede ordenar con o sin precios. Las opciones de
-            precio, solo si hay precios (ordenPorPrecio). */}
-        <div className="filter-group">
-          <label htmlFor="sort-select">{t('catalog.ordenarPor')}</label>
-          <select
-            id="sort-select"
-            value={orden}
-            onChange={handleOrdenChange}
-            className="filter-select"
-          >
-            <option value="recomendados">{t('catalog.ordenRecomendados')}</option>
-            <option value="referencia_asc">{t('catalog.ordenRefAsc')}</option>
-            <option value="referencia_desc">{t('catalog.ordenRefDesc')}</option>
-            {ordenPorPrecio && (
-              <>
-                <option value="menor">{t('catalog.ordenMenor')}</option>
-                <option value="mayor">{t('catalog.ordenMayor')}</option>
-              </>
+                </select>
+              </div>
             )}
-          </select>
-        </div>
 
-        <div className="filter-group filter-group--view-toggle">
-          <span className="filter-group-label-static">{t('catalog.vista')}</span>
-          <CatalogViewToggle vista={vista} onChange={setVista} />
-        </div>
+            {!loading && epocasDisponibles.length > 0 && (
+              <div className="filter-group">
+                <label htmlFor="epoca-select">{t('catalog.epocaLabel')}</label>
+                <select
+                  id="epoca-select"
+                  value={epocaSeleccionada}
+                  onChange={(e) => actualizarParametro('epoca', e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">{t('catalog.epocaTodas')}</option>
+                  {epocasDisponibles.map((ep) => (
+                    <option key={ep} value={ep}>{ep}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {!loading && (hayVenta || hayAlquiler) && (
+              <div className="filter-group">
+                <label htmlFor="modalidad-select">{t('catalog.modalidadLabel')}</label>
+                <select
+                  id="modalidad-select"
+                  value={modalidadFiltro}
+                  onChange={(e) => actualizarParametro('modalidad', e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">{t('catalog.modalidadTodas')}</option>
+                  {hayVenta && <option value="compra">{t('catalog.modalidadCompra')}</option>}
+                  {hayAlquiler && <option value="alquiler">{t('catalog.modalidadAlquiler')}</option>}
+                </select>
+              </div>
+            )}
+
+            {!loading && hayPrecios && (
+              <div className="filter-group filter-group--price">
+                <label htmlFor="precio-max-input">{t('catalog.precioMaxLabel')}</label>
+                <input
+                  id="precio-max-input"
+                  type="number"
+                  min="1"
+                  placeholder={t('catalog.precioMaxPlaceholder')}
+                  className="filter-input"
+                  value={precioMaxUrl}
+                  onChange={(e) => actualizarParametro('precioMax', e.target.value)}
+                />
+              </div>
+            )}
+
+            {!loading && hayMedidas && (
+              <div className="filter-group filter-group--width">
+                <label htmlFor="ancho-max-input">{t('catalog.anchoMaxLabel')}</label>
+                <input
+                  id="ancho-max-input"
+                  type="number"
+                  min="1"
+                  placeholder={t('catalog.anchoMaxPlaceholder')}
+                  className="filter-input"
+                  value={anchoMaxUrl}
+                  onChange={(e) => actualizarParametro('anchoMax', e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="filter-group filter-checkbox-group">
+              <label className="checkbox-container">
+                <input
+                  type="checkbox"
+                  checked={soloDisponibles}
+                  onChange={(e) => actualizarParametro('disponible', e.target.checked ? '1' : '')}
+                />
+                <span className="checkbox-custom"></span>
+                {t('catalog.disponible')}
+              </label>
+            </div>
+          </div>
+        )}
       </div>
 
       <FiltrosActivosChips
@@ -626,7 +793,7 @@ export default function Catalog() {
           <p>{t('catalog.vacioSubtitulo')}</p>
           {/* H40: una salida en vez de un callejón. Quita la categoría, los favoritos y el filtro de
               disponibles; si no había ninguno (el catálogo entero está vacío), no hay nada que quitar. */}
-          {(showFavorites || haySeleccion || categoriaUrl || soloDisponibles || qUrl || materialUrl || epocaUrl || modalidadFiltro || precioMaxUrl) && (
+          {(showFavorites || haySeleccion || categoriaUrl || soloDisponibles || qUrl || materialUrl || epocaUrl || modalidadFiltro || precioMaxUrl || anchoMaxUrl) && (
             <button type="button" className="empty-state-btn" onClick={limpiarFiltros}>
               {showFavorites ? t('catalog.explorarCatalogo') : t('catalog.verTodoCatalogo')}
             </button>

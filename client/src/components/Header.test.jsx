@@ -414,4 +414,27 @@ describe('Header — accesibilidad', () => {
       Object.defineProperty(window, 'scrollY', { value: scrollOriginal, writable: true, configurable: true });
     }
   });
+
+  it('el menú lateral muestra la navegación editorial completa, dirección del almacén y se cierra con Escape', async () => {
+    const user = userEvent.setup();
+    await renderHeader();
+
+    await user.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+    const panelMenu = document.querySelector('.primary-panel');
+    expect(panelMenu).toHaveClass('open');
+
+    for (const etiqueta of ['Productos', 'Catálogo completo', 'Alquiler para rodajes', 'Sobre nosotros', 'Sostenibilidad', 'Contacto y cita']) {
+      expect(within(panelMenu).getByRole('button', { name: new RegExp(etiqueta) })).toBeInTheDocument();
+    }
+    expect(within(panelMenu).getByText(new RegExp(BRAND.contacto.direccion))).toBeInTheDocument();
+    expect(within(panelMenu).getByRole('link', { name: /Cómo llegar/ })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(panelMenu).not.toHaveClass('open');
+
+    await user.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+    await user.click(within(panelMenu).getByRole('button', { name: 'Alquiler para rodajes' }));
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/alquiler-rodajes');
+    expect(panelMenu).not.toHaveClass('open');
+  });
 });

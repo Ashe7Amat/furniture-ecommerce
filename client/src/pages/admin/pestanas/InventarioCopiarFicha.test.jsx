@@ -113,4 +113,54 @@ describe('Inventario — Copiar ficha', () => {
     expect(btn).toHaveTextContent('Copiar ficha');
     expect(btn).not.toHaveClass('is-copied');
   });
+
+  it('copia las fichas seleccionadas en lote desde .bulk-actions y muestra toast con el recuento', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const { user, showToast } = await abrirInventario();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Seleccionar Silla Tolix Verde' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Seleccionar Mesa de roble' }));
+    await user.click(screen.getByRole('button', { name: 'Copiar fichas' }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith('2 fichas copiadas al portapapeles', 'success');
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        [
+          'Silla Tolix Verde (Ref. NAV-SIL-001)',
+          'Medidas: 45 x 45 x 85 cm',
+          'Precio: 180 €',
+          'Alquiler: 25 €/día',
+          `${BRAND.web}/mueble/silla-tolix-verde-123e4567-e89b-12d3-a456-426614174000`
+        ].join('\n'),
+        [
+          'Mesa de roble (Ref. NAV-MES-004)',
+          'Medidas: 180 x 90 x 76 cm',
+          'Precio: 650 €',
+          `${BRAND.web}/mueble/mesa-de-roble-m2`
+        ].join('\n')
+      ].join('\n\n---\n\n')
+    );
+  });
+
+  it('muestra toast de error si falla la copia en lote de fichas', async () => {
+    const { user, showToast } = await abrirInventario();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) },
+      configurable: true
+    });
+    document.execCommand = vi.fn().mockReturnValue(false);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Seleccionar Silla Tolix Verde' }));
+    await user.click(screen.getByRole('button', { name: 'Copiar fichas' }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith('No se pudieron copiar las fichas', 'error');
+    });
+  });
 });

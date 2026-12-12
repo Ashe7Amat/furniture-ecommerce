@@ -71,17 +71,21 @@ beforeEach(() => {
 });
 
 describe('Header — menú lateral', () => {
-  it('«Novedades» e «Inspiración» navegan y cierran el menú', async () => {
+  it('los enlaces editoriales del menú navegan y cierran el menú', async () => {
     await pintar();
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir el menú' }));
-    expect(panel('primary-panel')).toHaveClass('open');
-    fireEvent.click(screen.getByRole('button', { name: 'Novedades' }));
-    expect(screen.getByTestId('ruta')).toHaveTextContent('/catalogo');
-    expect(panel('primary-panel')).not.toHaveClass('open');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir el menú' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Inspiración' }));
-    expect(screen.getByTestId('ruta')).toHaveTextContent('/sobre-nosotros');
+    for (const [nombre, rutaEsperada] of [
+      ['Catálogo completo', '/catalogo'],
+      ['Sobre nosotros', '/sobre-nosotros'],
+      ['Sostenibilidad', '/sostenibilidad'],
+      ['Contacto y cita', '/contacto'],
+      [/Pedir cita/, '/contacto']
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir el menú' }));
+      expect(panel('primary-panel')).toHaveClass('open');
+      fireEvent.click(within(panel('primary-panel')).getByRole('button', { name: nombre }));
+      expect(screen.getByTestId('ruta')).toHaveTextContent(rutaEsperada);
+      expect(panel('primary-panel')).not.toHaveClass('open');
+    }
   });
 
   it('el submenú de productos vuelve con «‹ Volver» y se cierra con su cruz', async () => {

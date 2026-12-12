@@ -3,6 +3,7 @@ import { traducirCategoria } from '../i18n/traducciones';
 import '../styles/FiltrosActivosChips.css';
 
 const CLAVES_ORDEN = {
+  recientes: 'catalog.ordenRecientes',
   referencia_asc: 'catalog.ordenRefAsc',
   referencia_desc: 'catalog.ordenRefDesc',
   menor: 'catalog.ordenMenor',

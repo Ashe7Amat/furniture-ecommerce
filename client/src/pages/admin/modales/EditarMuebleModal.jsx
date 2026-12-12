@@ -9,6 +9,38 @@ import TraduccionesMuebleFields from '../TraduccionesMuebleFields';
 import { limpiarTraducciones } from '../traduccionesMueble';
 import { idDeCategoria } from '../categorias';
 import { prepararFotos, textoOptimizando, textoDemasiadoPeso } from '../../../utils/imagen';
+import { BRAND } from '../../../theme/brand.config';
+import { formatPrice } from '../../../utils/format';
+
+const MAX_DESCRIPCION_META = 150;
+const MIN_DESCRIPCION_SOLA = 80;
+
+const cortarTextoOg = (texto) => {
+  if (texto.length <= MAX_DESCRIPCION_META) return texto;
+  const corte = texto.slice(0, MAX_DESCRIPCION_META - 1);
+  const ultimoEspacio = corte.lastIndexOf(' ');
+  const resumen = ultimoEspacio > 0 ? corte.slice(0, ultimoEspacio) : corte;
+  return `${resumen.replace(/[\s.,;:—-]+$/, '')}…`;
+};
+
+const conPunto = (texto) => (/[.!?…]$/.test(texto) ? texto : `${texto}.`);
+
+const descripcionParaOg = ({ nombre, descripcion } = {}) => {
+  const limpio = String(descripcion || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const texto = /\p{L}/u.test(limpio) ? limpio : '';
+  const nombreLimpio = String(nombre || '').trim();
+  if (!texto) {
+    return nombreLimpio
+      ? cortarTextoOg(`${nombreLimpio} — disponible en ${BRAND.nombre} (${BRAND.contacto.ciudad}).`)
+      : `${BRAND.nombre} · ${BRAND.eslogan} (${BRAND.contacto.ciudad}).`;
+  }
+  if (texto.length < MIN_DESCRIPCION_SOLA && nombreLimpio) {
+    return cortarTextoOg(`${conPunto(nombreLimpio)} ${conPunto(texto)} Disponible en ${BRAND.nombre}.`);
+  }
+  return cortarTextoOg(texto);
+};
 
 // Modal "Editar Producto". Lo pinta el contenedor, fuera de <main>, y su estado (la pieza que se
 // edita y las fotos nuevas) vive allí. El estado del envío es solo de este
@@ -81,6 +113,22 @@ const EditarMuebleModal = ({
       showToast('Error al actualizar el producto', 'error');
     }
   };
+
+  const nombreLimpio = String(mueble?.nombre || '').trim();
+  const ogTitulo = `${nombreLimpio || BRAND.nombre} | ${BRAND.nombre}`;
+  const ogDescripcion = descripcionParaOg({ nombre: nombreLimpio, descripcion: mueble?.descripcion });
+  const primeraImagen =
+    Array.isArray(mueble?.imagenes) && typeof mueble.imagenes[0] === 'string' && mueble.imagenes[0].trim()
+      ? mueble.imagenes[0].trim()
+      : '';
+  const precioVentaNum = Number(mueble?.precio_venta);
+  const ogPrecio =
+    mueble?.precio_venta !== '' &&
+    mueble?.precio_venta != null &&
+    Number.isFinite(precioVentaNum) &&
+    precioVentaNum > 0
+      ? `${formatPrice(precioVentaNum)} €`
+      : null;
 
   return (
     <div className="admin-modal-overlay">
@@ -245,6 +293,30 @@ const EditarMuebleModal = ({
               onChange={(e) => setArchivosNuevos(Array.from(e.target.files))}
             />
           </div>
+
+          <section
+            className="og-preview-box"
+            aria-label="Vista previa en WhatsApp y redes sociales"
+          >
+            <span className="og-preview-eyebrow">Vista previa social (OG / WhatsApp)</span>
+            <div className="og-preview-card">
+              <div className="og-preview-media">
+                {primeraImagen ? (
+                  <img src={primeraImagen} alt="" className="og-preview-img" />
+                ) : (
+                  <div className="og-preview-placeholder" aria-hidden="true">
+                    <span>{BRAND.nombreCorto}</span>
+                  </div>
+                )}
+              </div>
+              <div className="og-preview-body">
+                <span className="og-preview-domain">{BRAND.dominio}</span>
+                <strong className="og-preview-title">{ogTitulo}</strong>
+                <p className="og-preview-desc">{ogDescripcion}</p>
+                {ogPrecio && <span className="og-preview-price">{ogPrecio}</span>}
+              </div>
+            </div>
+          </section>
 
           <button type="submit" className="admin-btn" disabled={envio.enviando}>
             Guardar Cambios

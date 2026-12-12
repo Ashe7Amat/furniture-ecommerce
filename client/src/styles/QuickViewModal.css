@@ -19,14 +19,16 @@
 
 .qv-card {
   background: var(--card-bg);
-  border-radius: 4px;
-  max-width: 1280px;
+  border-radius: var(--radius-md);
+  max-width: 1120px;
   width: 100%;
   max-height: 92vh;
   overflow: auto;
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   position: relative;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
   animation: qvRise 0.35s cubic-bezier(.16,1,.3,1);
 }
 
@@ -58,7 +60,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 560px;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  min-height: 460px;
+  max-height: 82vh;
+  overflow: hidden;
 }
 
 .qv-image-wrap img {
@@ -97,9 +103,29 @@
 
 .qv-name {
   font-family: var(--font-display);
-  font-size: 2.2rem;
-  margin: 18px 0 12px;
+  font-size: 2.1rem;
+  margin: 14px 0 10px;
   color: var(--primary-color);
+  line-height: 1.15;
+}
+
+.qv-meta-pills {
+  list-style: none;
+  margin: 12px 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qv-meta-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-color);
+  color: var(--primary-color);
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 
 .qv-desc {
@@ -173,12 +199,22 @@ a.qv-btn {
   color: var(--bg-color);
 }
 
+.qv-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
 .qv-link-full {
   color: var(--secondary-color);
   font-size: 0.85rem;
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  align-self: flex-start;
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -187,14 +223,32 @@ a.qv-btn {
   border-color: var(--primary-color);
 }
 
+.qv-link-whatsapp {
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.qv-link-whatsapp:hover {
+  border-color: var(--accent-color);
+  background: var(--surface-alt);
+  color: var(--primary-color);
+}
+
 @media (max-width: 720px) {
   .qv-card {
     grid-template-columns: 1fr;
     max-height: 92vh;
   }
   .qv-image-wrap {
-    min-height: 160px;
-    max-height: 30vh;
+    aspect-ratio: 4 / 5;
+    min-height: 240px;
+    max-height: 46vh;
   }
   .qv-body {
     padding: 24px 20px;

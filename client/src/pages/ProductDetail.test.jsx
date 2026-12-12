@@ -1,7 +1,7 @@
 // Ficha de un mueble (/mueble/:id). No tenía tests: se añaden con A6, al empezar a enseñar aquí la
 // referencia real (y quitar la "Ref. SKU-…" que se inventaba con el id).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import ProductDetail from './ProductDetail';
@@ -881,8 +881,14 @@ describe('ProductDetail — Rediseño Interior Premium (Fase 2)', () => {
     expect(ws).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\//));
     expect(ws).toHaveAttribute('target', '_blank');
 
+    const btnCompartir = screen.getByRole('button', { name: 'Compartir' });
+    const btnSolicitar = screen.getByRole('button', { name: 'Solicitar información' });
+    expect(btnSolicitar.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    expect(btnCompartir.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    expect(ws.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    await user.click(screen.getByRole('button', { name: 'Compartir' }));
+    await user.click(btnCompartir);
     expect(await screen.findByText('Enlace copiado')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${BRAND.web}/mueble/aparador-de-roble-${MUEBLE.id}`);
 
@@ -1173,5 +1179,61 @@ describe('ProductDetail — visor de galería y contador', () => {
     expect(document.querySelector('.pd-photo-counter')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Siguiente imagen' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Imagen anterior' })).not.toBeInTheDocument();
+  });
+
+  it('soporta swipe horizontal táctil (>= 40px) y navegación con teclado ArrowLeft/ArrowRight', async () => {
+    const { user } = await montar();
+    const galeria = screen.getByRole('region', { name: 'Galería de imágenes' });
+    expect(galeria).toHaveAttribute('tabindex', '0');
+
+    // Swipe corto (< 40px) no cambia
+    fireEvent.touchStart(galeria, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchEnd(galeria, { changedTouches: [{ clientX: 175, clientY: 100 }] });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+
+    // Scroll vertical (|dy| >= |dx|) no cambia
+    fireEvent.touchStart(galeria, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchEnd(galeria, { changedTouches: [{ clientX: 150, clientY: 200 }] });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+
+    // Swipe hacia la izquierda avanza a foto 2
+    fireEvent.touchStart(galeria, { touches: [{ clientX: 240, clientY: 100 }] });
+    fireEvent.touchEnd(galeria, { changedTouches: [{ clientX: 140, clientY: 108 }] });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/2.jpg');
+
+    // Swipe hacia la derecha vuelve a foto 1
+    fireEvent.touchStart(galeria, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(galeria, { changedTouches: [{ clientX: 180, clientY: 105 }] });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+
+    // Teclado ArrowRight / ArrowLeft cuando tiene foco
+    galeria.focus();
+    fireEvent.keyDown(galeria, { key: 'ArrowRight' });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/2.jpg');
+    fireEvent.keyDown(galeria, { key: 'ArrowLeft' });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+
+    // Si el lightbox está abierto, la galería principal ignora las flechas
+    await user.click(screen.getByRole('button', { name: 'Ampliar imagen' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(galeria, { key: 'ArrowRight' });
+    expect(imagenPrincipal()).toHaveAttribute('src', 'https://img.test/1.jpg');
+  });
+
+  it('genera la ficha técnica PDF con o sin precio según el interruptor', async () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() });
+    const { user } = await montar();
+
+    await user.click(screen.getByRole('button', { name: 'Ficha técnica PDF' }));
+    expect(doc.write).toHaveBeenCalledTimes(1);
+    expect(doc.write.mock.calls[0][0]).toContain('1250 €');
+
+    await user.click(screen.getByLabelText('Sin precio'));
+    await user.click(screen.getByRole('button', { name: 'Ficha técnica PDF' }));
+    expect(doc.write).toHaveBeenCalledTimes(2);
+    expect(doc.write.mock.calls[1][0]).not.toContain('1250 €');
+
+    openSpy.mockRestore();
   });
 });
