@@ -12,23 +12,23 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Footer = () => {
   const { user } = useContext(AuthContext);
-  const { t } = useIdioma();
+  const { lang, t } = useIdioma();
   const [email, setEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
-  const [estado, setEstado] = useState({ tipo: 'idle', texto: '' });
+  const [estado, setEstado] = useState({ tipo: 'idle', clave: '', textoEs: '' });
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     const limpio = email.trim();
     if (!EMAIL_REGEX.test(limpio)) {
-      setEstado({ tipo: 'error', texto: t('footer.emailInvalido') });
+      setEstado({ tipo: 'error', clave: 'footer.emailInvalido', textoEs: '' });
       return;
     }
 
-    setEstado({ tipo: 'sending', texto: '' });
+    setEstado({ tipo: 'sending', clave: '', textoEs: '' });
     const res = await suscribirNewsletter(limpio, honeypot);
     if (res?.error) {
-      setEstado({ tipo: 'error', texto: res.error });
+      setEstado({ tipo: 'error', clave: 'footer.errorSuscripcion', textoEs: res.error });
       return;
     }
 
@@ -36,10 +36,17 @@ const Footer = () => {
     setHoneypot('');
     setEstado({
       tipo: 'success',
-      texto: res?.message || t('footer.graciasSuscripcion')
+      clave: res?.yaSuscrito ? 'footer.yaSuscrito' : 'footer.graciasSuscripcion',
+      textoEs: ''
     });
     trackEvent('newsletter_signup');
   };
+
+  const feedbackTexto = estado.clave
+    ? lang === 'es' && estado.textoEs
+      ? estado.textoEs
+      : t(estado.clave)
+    : '';
 
   return (
     <footer className="kave-footer">
@@ -80,12 +87,12 @@ const Footer = () => {
           <p className="newsletter-privacidad">
             {t('footer.privacidadPrefijo')} <Link to="/privacidad">{t('footer.politicaPrivacidad')}</Link>.
           </p>
-          {estado.texto && (
+          {feedbackTexto && (
             <p
               className={`newsletter-feedback newsletter-feedback--${estado.tipo}`}
               role={estado.tipo === 'error' ? 'alert' : 'status'}
             >
-              {estado.texto}
+              {feedbackTexto}
             </p>
           )}
         </div>

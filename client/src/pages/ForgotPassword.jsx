@@ -6,7 +6,7 @@ import '../styles/Login.css';
 import { useDocumentMeta } from '../utils/useDocumentMeta';
 
 const ForgotPassword = () => {
-  const { t } = useIdioma();
+  const { lang, t } = useIdioma();
   // Página privada o de paso: fuera de los buscadores (SEO del catálogo, 28 oct 2026).
   useDocumentMeta({ title: t('forgot.seoTitle'), noindex: true });
   const [email, setEmail] = useState('');
@@ -30,7 +30,7 @@ const ForgotPassword = () => {
     if (res?.error) {
       setError(res.error);
     } else {
-      setMensaje(res?.message || t('forgot.respaldo'));
+      setMensaje(lang === 'es' ? (res?.message || t('forgot.respaldo')) : t('forgot.respaldo'));
     }
   };
 

@@ -276,11 +276,11 @@ const ProductDetail = () => {
     });
     if (res?.error) {
       setAlertaEstado('error');
-      setAlertaMsg(res.error);
+      setAlertaMsg(lang === 'es' ? (res.error || t('product.alertaError')) : t('product.alertaError'));
       return;
     }
     setAlertaEstado('sent');
-    setAlertaMsg(res?.message || t('product.alertaApuntado'));
+    setAlertaMsg(lang === 'es' ? (res?.message || t('product.alertaApuntado')) : t('product.alertaApuntado'));
     setAlertaEmail('');
   };
 
