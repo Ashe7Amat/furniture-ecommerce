@@ -25,7 +25,6 @@
 
 const { Resend } = require('resend');
 const { BRAND } = require('../config/brand.config');
-const { crearTokenBajaNewsletter } = require('./newsletterToken');
 const { rutaMueble } = require('./slugMueble');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -432,69 +431,6 @@ const construirHtmlBienvenida = (nombreCliente) => `
     </div>
   </div>
 `;
-
-const construirHtmlNewsletter = (urlBaja = null) => `
-  <div style="font-family: ${FUENTE}; color: ${COLOR_TEXTO}; max-width: 600px; margin: 0 auto; background-color: ${COLOR_SUPERFICIE}; border: 1px solid ${COLOR_BORDE}; border-radius: 6px; overflow: hidden;">
-    <div style="background-color: ${COLOR_TEXTO}; padding: 36px 30px; text-align: center;">
-      <h1 style="color: ${COLOR_SUPERFICIE}; font-size: 1.5rem; font-weight: 300; text-transform: uppercase; letter-spacing: 3px; margin: 0 0 10px 0;">${MARCA}</h1>
-      <p style="color: ${COLOR_ACENTO}; font-size: 0.85rem; margin: 0; letter-spacing: 1px; font-style: italic;">${ESLOGAN} · Newsletter</p>
-    </div>
-    <div style="padding: 40px 30px; line-height: 1.6;">
-      <h2 style="font-size: 1.25rem; font-weight: 400; margin-top: 0; color: ${COLOR_TEXTO};">¡Gracias por unirte a ${MARCA}!</h2>
-      <p style="font-size: 0.95rem; color: ${COLOR_TEXTO_SUAVE}; margin-bottom: 20px;">
-        A partir de ahora recibirás novedades de nuestro catálogo, piezas recién restauradas en taller y selecciones de temporada.
-      </p>
-      <div style="text-align: center; margin: 35px 0 15px 0;">
-        <a href="${WEB_PUBLICA}/catalogo" style="background-color: ${COLOR_ACENTO}; color: ${COLOR_SUPERFICIE}; text-decoration: none; padding: 14px 28px; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 500; border-radius: 4px; display: inline-block;">Explorar catálogo</a>
-      </div>
-    </div>
-    <div style="background-color: ${COLOR_CLARO}; border-top: 1px solid ${COLOR_BORDE}; padding: 24px 30px; text-align: center; font-size: 0.8rem; color: ${COLOR_TEXTO_SUAVE};">
-      <p style="margin: 4px 0;"><strong>${MARCA} | ${ESLOGAN}</strong></p>
-      <p style="margin: 4px 0;">${BRAND.contacto.direccion}, ${BRAND.contacto.codigoPostal} ${BRAND.contacto.ciudad}</p>
-      ${
-        urlBaja
-          ? `<p style="margin: 12px 0 0 0;"><a href="${escaparHtml(urlBaja)}" style="color: ${COLOR_SECUNDARIO}; text-decoration: underline;">Darme de baja de la newsletter de ${MARCA}</a></p>`
-          : ''
-      }
-    </div>
-  </div>
-`;
-
-// Envía correo de confirmación al suscribirse a la newsletter; nunca lanza para no bloquear el alta.
-const enviarBienvenidaNewsletter = async ({ email }) => {
-  try {
-    if (!resend) {
-      registrarSimulacion('newsletter', () =>
-        console.log(`Suscripción a newsletter registrada para ${email}`)
-      );
-      return;
-    }
-
-    let urlBaja = null;
-    try {
-      const token = crearTokenBajaNewsletter(email);
-      urlBaja = `${WEB_PUBLICA}/api/newsletter/baja?token=${encodeURIComponent(token)}`;
-    } catch {
-      urlBaja = null;
-    }
-
-    const { data, error } = await resend.emails.send({
-      from: REMITENTE,
-      to: email,
-      subject: `¡Bienvenido/a a la newsletter de ${MARCA}!`,
-      html: construirHtmlNewsletter(urlBaja)
-    });
-
-    if (error) {
-      console.error('Error al enviar email de newsletter (Resend):', error);
-      return;
-    }
-
-    console.log('Correo de newsletter enviado. ID Resend:', data?.id);
-  } catch (error) {
-    console.error('Error al enviar email de newsletter (Resend):', error.message || error);
-  }
-};
 
 // Envía el correo de bienvenida a una cuenta recién registrada. Antes esta web usaba
 // Nodemailer con un SMTP de prueba (Ethereal) solo para este correo, mientras que las
@@ -1155,7 +1091,7 @@ const enviarAvisoDisponibilidad = ({ email, mueble }) =>
   });
 
 module.exports = {
-  enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarBienvenidaNewsletter, enviarMensajeContacto, enviarAlertaAdmin,
+  enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarMensajeContacto, enviarAlertaAdmin,
   enviarConfirmarRegistro, enviarCuentaActivada, enviarConfirmarCambioEmail, enviarAvisoCambioEmail,
   enviarCuentaProtegida, ocultarEmail, enviarConfirmacionReserva, enviarConflictoReserva,
   enviarRecordatorioEntrega, enviarRecordatorioRecogida, enviarAvisoRetraso, enviarCancelacionReserva,

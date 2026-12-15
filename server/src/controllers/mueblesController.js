@@ -82,9 +82,11 @@ const obtenerMuebles = async (req, res) => {
     });
     if (error) throw error;
 
-    // El catálogo casi no cambia entre visitas: se puede cachear un par de minutos en
-    // el navegador y en la CDN de Vercel para no volver a pedirlo en cada carga de página.
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
+    // El catálogo casi no cambia entre visitas: se cachea un poco en el navegador y en la CDN de
+    // Vercel para no volver a pedirlo en cada carga de página. Tiempos cortos (como mucho unos 2
+    // minutos de retraso tras un cambio en el panel; antes podían ser 7): una pieza recién vendida
+    // no debe seguir saliendo en la portada como disponible.
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=60');
     // C1: sin MOSTRAR_PRECIOS=true, el público no ve los precios (utils/precios.js).
     res.status(200).json(paraElPublico(data));
   } catch (error) {
@@ -498,6 +500,14 @@ const construirLineasDesdeCarrito = async (items) => {
   if (error) throw error;
   const porId = new Map((data || []).map((mueble) => [mueble.id, mueble]));
 
+  // Unidades pedidas de cada pieza sumando todas sus líneas: si la misma pieza llega en dos líneas
+  // del carrito, cada una por separado podría caber en el stock y el total no.
+  const pedidasPorPieza = new Map();
+  for (const item of items) {
+    const cantidad = Math.max(1, Number(item.cantidad) || 1);
+    pedidasPorPieza.set(item.productId, (pedidasPorPieza.get(item.productId) || 0) + cantidad);
+  }
+
   const lineas = [];
   for (const item of items) {
     const mueble = porId.get(item.productId);
@@ -505,6 +515,7 @@ const construirLineasDesdeCarrito = async (items) => {
       throw new ErrorValidacion(`La pieza con ID ${item.productId} no existe en catálogo.`);
     }
     const cantidad = Math.max(1, Number(item.cantidad) || 1);
+    const pedidas = pedidasPorPieza.get(item.productId);
     const stockDisponible = mueble.stock == null ? 1 : Number(mueble.stock);
     if (mueble.estado === 'vendido' || stockDisponible <= 0) {
       throw new ErrorValidacion(`Lo sentimos, la pieza "${mueble.nombre}" ya ha sido vendida.`);
@@ -514,7 +525,7 @@ const construirLineasDesdeCarrito = async (items) => {
         `Lo sentimos, la pieza "${mueble.nombre}" está alquilada y no se puede comprar.`
       );
     }
-    if (cantidad > stockDisponible) {
+    if (pedidas > stockDisponible) {
       throw new ErrorValidacion(
         `Solo quedan ${stockDisponible} ${stockDisponible === 1 ? 'unidad disponible' : 'unidades disponibles'} de "${mueble.nombre}".`
       );

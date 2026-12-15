@@ -138,15 +138,6 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = 
       return encontrado ? json(route, encontrado) : json(route, { error: 'Mueble no encontrado.' }, 404);
     }
 
-    if (metodo === 'POST' && ruta === '/newsletter') {
-      const { email, web } = peticion.postDataJSON() || {};
-      if (web) return json(route, { success: true });
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
-        return json(route, { error: 'Introduce un correo electrónico válido.' }, 400);
-      }
-      return json(route, { success: true, message: '¡Gracias por suscribirte! Revisa tu correo.' }, 201);
-    }
-
     if (metodo === 'POST' && ruta === '/alertas-disponibilidad') {
       const { mueble_id, email, web } = peticion.postDataJSON() || {};
       if (web) return json(route, { success: true });
@@ -212,22 +203,6 @@ export const simularApi = async (page, { usuarios = [ADMIN, CLIENTE], muebles = 
             created_at: '2026-10-03T10:00:00Z'
           }
         ]);
-      }
-      if (metodo === 'GET' && ruta === '/admin/newsletter') {
-        return json(route, {
-          total: 1,
-          suscriptores: [{ id: 'nl-1', email: 'suscriptor@nave5.test', created_at: '2026-10-05T10:00:00Z' }]
-        });
-      }
-      if (metodo === 'GET' && ruta === '/admin/newsletter/csv') {
-        return route.fulfill({
-          status: 200,
-          headers: {
-            'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': 'attachment; filename="newsletter-nave5-2026-10-05.csv"'
-          },
-          body: '\uFEFFid;email;created_at\r\nnl-1;suscriptor@nave5.test;2026-10-05T10:00:00Z\r\n'
-        });
       }
       // H37: el panel pide los pedidos por páginas, con el total y los pendientes.
       if (ruta === '/pedidos') {

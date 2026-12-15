@@ -115,6 +115,30 @@ export const cerrarSesionEnServidor = async (refreshToken) => {
   }
 };
 
+// Marca de "el catálogo ha cambiado" que dejan las escrituras de muebles de este navegador. Dura lo
+// que tarda en caducar la caché pública (GET /api/muebles: 1 min en el navegador, unos minutos en la
+// CDN); pasado ese tiempo la lectura pública ya viene fresca sola y se vuelve a usar la caché.
+const CLAVE_VERSION_CATALOGO = `${BRAND.idInterno}_catalogo_cambiado`;
+const DURACION_VERSION_CATALOGO_MS = 10 * 60 * 1000;
+
+export const marcarCatalogoCambiado = () => {
+  try {
+    localStorage.setItem(CLAVE_VERSION_CATALOGO, String(Date.now()));
+  } catch {
+    // Sin localStorage (modo privado estricto): se queda la caché normal.
+  }
+};
+
+const versionCatalogo = () => {
+  try {
+    const marca = Number(localStorage.getItem(CLAVE_VERSION_CATALOGO));
+    if (!marca || Date.now() - marca > DURACION_VERSION_CATALOGO_MS) return null;
+    return String(marca);
+  } catch {
+    return null;
+  }
+};
+
 // Sin opciones: la lectura pública del catálogo. El servidor la deja cachear: el navegador la
 // guarda hasta 1 minuto y la CDN de Vercel unos minutos más. `limit` pide solo los N más recientes.
 // `fresco` es la del panel (la única que lo usa): desde A5 va a GET /api/admin/muebles, con sesión
@@ -130,8 +154,15 @@ export const getMuebles = async (opciones = {}) => {
     } else {
       const params = new URLSearchParams();
       if (opciones.limit) params.set('limit', opciones.limit);
+      // Si desde este navegador se acaba de tocar el catálogo (panel o barra de admin), se pide una
+      // copia nueva: sin `v` el navegador y la CDN de Vercel devolverían la lista de antes durante
+      // unos minutos (la portada enseñaba una pieza ya vendida con el precio viejo).
+      const version = versionCatalogo();
+      if (version) params.set('v', version);
       const query = params.toString() ? `?${params.toString()}` : '';
-      response = await fetch(`${API_URL}/muebles${query}`);
+      response = version
+        ? await fetch(`${API_URL}/muebles${query}`, { cache: 'no-store' })
+        : await fetch(`${API_URL}/muebles${query}`);
     }
     if (!response.ok) {
       throw new Error('Error al obtener los muebles');
@@ -195,6 +226,7 @@ export const registerUser = async (userData) => {
 const escrituraContratoA = async (nombre, url, opciones, mensajeError) => {
   const resultado = await peticion(apiFetch, url, opciones, mensajeError);
   if (resultado.error) console.error(`Error en ${nombre}:`, resultado.error);
+  else marcarCatalogoCambiado();
   return comoContratoA(resultado);
 };
 
@@ -217,8 +249,11 @@ export const deleteMueble = (id) =>
 // administrador). Ya con el formato de peticion.js, { data, error, status }, para que el panel
 // pueda enseñar el motivo del servidor (p. ej. el 409 de la referencia): la pieza nueva viene en
 // data.data[0].
-export const duplicarMueble = (id) =>
-  peticion(apiFetch, `${API_URL}/muebles/${id}/duplicar`, { method: 'POST' }, 'No se pudo duplicar la pieza.');
+export const duplicarMueble = async (id) => {
+  const resultado = await peticion(apiFetch, `${API_URL}/muebles/${id}/duplicar`, { method: 'POST' }, 'No se pudo duplicar la pieza.');
+  if (!resultado.error) marcarCatalogoCambiado();
+  return resultado;
+};
 
 // Un CSV del panel, para Excel (GET a una ruta de /api/admin, con sesión de administrador).
 // Devuelve { blob, nombreArchivo } y lanza si el servidor responde con error. El nombre lo pone el
@@ -269,6 +304,7 @@ export const importarCatalogoCsv = async (archivo, modo) => {
     });
     const cuerpo = await response.json().catch(() => ({}));
     if (!response.ok) return { error: cuerpo.error || 'No se pudo importar el catálogo.' };
+    if (modo === 'apply') marcarCatalogoCambiado();
     return { datos: cuerpo };
   } catch (error) {
     console.error('Error en importarCatalogoCsv:', error);
@@ -802,43 +838,6 @@ export const subirImagenHero = async (file) => {
     return typeof data?.url === 'string' ? data.url : (data || null);
   } catch (error) {
     console.error('Error en subirImagenHero:', error);
-    return null;
-  }
-};
-
-export const suscribirNewsletter = async (email, web = '') => {
-  try {
-    const response = await fetch(`${API_URL}/newsletter`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, ...(web ? { web } : {}) })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return { error: data.error || 'No se pudo completar la suscripción.' };
-    }
-    return data;
-  } catch {
-    return { error: 'Error de conexión con el servidor.' };
-  }
-};
-
-export const getAdminNewsletter = async () => {
-  try {
-    const response = await apiFetch(`${API_URL}/admin/newsletter`, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Error al obtener suscriptores de la newsletter');
-    return await response.json();
-  } catch (error) {
-    console.error('Error en getAdminNewsletter:', error);
-    return null;
-  }
-};
-
-export const exportarNewsletterCsv = async () => {
-  try {
-    return await pedirCsvDelPanel('/admin/newsletter/csv', `newsletter-${BRAND.idInterno}`);
-  } catch (error) {
-    console.error('Error en exportarNewsletterCsv:', error);
     return null;
   }
 };

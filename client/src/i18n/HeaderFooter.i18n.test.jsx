@@ -15,7 +15,6 @@ import * as api from '../services/api';
 vi.mock('../services/api', () => ({
   getCategorias: vi.fn().mockResolvedValue([]),
   getMuebles: vi.fn().mockResolvedValue([]),
-  suscribirNewsletter: vi.fn(),
   crearSesionPago: vi.fn(),
   loginUser: vi.fn(),
   registerUser: vi.fn(),
@@ -71,7 +70,7 @@ describe('Selector desplegable de idioma ES / CA / EN / FR en Header, Footer y C
 
     expect(api.getCategorias).toHaveBeenCalled();
     expect(screen.getByText('¿Qué estás buscando?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Suscribirme' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Visítanos' })).toBeInTheDocument();
     expect(screen.getByText('Tu cesta está vacía')).toBeInTheDocument();
 
     const trigger = () => document.querySelector('.lang-dropdown-btn');
@@ -90,7 +89,7 @@ describe('Selector desplegable de idioma ES / CA / EN / FR en Header, Footer y C
     expect(trigger()).toHaveTextContent('EN');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.getByText('What are you looking for?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Visit us' })).toBeInTheDocument();
     expect(screen.getByText('Your bag is empty')).toBeInTheDocument();
 
     // Abrir y cambiar a Catalán
@@ -99,7 +98,7 @@ describe('Selector desplegable de idioma ES / CA / EN / FR en Header, Footer y C
     expect(document.documentElement.lang).toBe('ca');
     expect(trigger()).toHaveTextContent('CA');
     expect(screen.getByText('Què estàs cercant?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Subscriure’m' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Visita’ns' })).toBeInTheDocument();
     expect(screen.getByText('La teva cistella és buida')).toBeInTheDocument();
 
     // Abrir y cambiar a Francés
@@ -108,7 +107,7 @@ describe('Selector desplegable de idioma ES / CA / EN / FR en Header, Footer y C
     expect(document.documentElement.lang).toBe('fr');
     expect(trigger()).toHaveTextContent('FR');
     expect(screen.getByText('Que recherchez-vous ?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'M’abonner' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Nous rendre visite' })).toBeInTheDocument();
     expect(screen.getByText('Votre panier est vide')).toBeInTheDocument();
   });
 

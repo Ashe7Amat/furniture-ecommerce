@@ -268,13 +268,6 @@ CREATE TABLE public.mensajes_contacto (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Suscriptores a la newsletter del pie de página (solo acceso desde el servidor).
-CREATE TABLE public.newsletter_suscriptores (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email text NOT NULL UNIQUE,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
 -- Avisos de disponibilidad para piezas alquiladas (solo acceso desde el servidor).
 CREATE TABLE public.alertas_disponibilidad (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -402,7 +395,6 @@ ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reservas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mensajes_contacto ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.newsletter_suscriptores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.alertas_disponibilidad ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ajustes_home ENABLE ROW LEVEL SECURITY;
 
