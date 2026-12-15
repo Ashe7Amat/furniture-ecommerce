@@ -157,6 +157,19 @@ describe('Stock multi-unidad y ficha técnica real', () => {
     assert.match(exceso.body.error, /Solo quedan 5 unidades disponibles/);
   });
 
+  test('crear-sesion-pago suma las unidades de una misma pieza repartidas en varias líneas', async () => {
+    const repartido = await request(app)
+      .post('/api/muebles/crear-sesion-pago')
+      .send({
+        items: [
+          { productId: 'm-multi', modalidad: 'compra', cantidad: 3 },
+          { productId: 'm-multi', modalidad: 'compra', cantidad: 3 }
+        ]
+      });
+    assert.equal(repartido.status, 400);
+    assert.match(repartido.body.error, /Solo quedan 5 unidades disponibles/);
+  });
+
   test('procesarSesionPagada descuenta stock parcial manteniendo disponible y marca vendido al agotarse', async () => {
     const meta1 = construirMetadataPago({
       items: [{ productId: 'm-multi', modalidad: 'compra', cantidad: 2 }],

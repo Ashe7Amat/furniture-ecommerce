@@ -64,3 +64,13 @@ describe('datos de la tienda (Home.jsx)', () => {
     expect(home).not.toMatch(/930 00 00 00|openingHours|telephone/);
   });
 });
+
+// Revisión 15 dic 2026: el correo de bienvenida enlaza a https://www.nave5barcelona.com/api/newsletter/baja,
+// pero ese dominio es el de la web: sin este rewrite el enlace caía en la SPA y la baja no se hacía.
+describe('baja de la newsletter (vercel.json)', () => {
+  it('/api/newsletter/baja se reenvía a la API antes del fallback de la SPA', () => {
+    const indice = vercel.rewrites.findIndex((r) => r.source === '/api/newsletter/baja');
+    expect(vercel.rewrites[indice]?.destination).toBe('https://nave5-api.vercel.app/api/newsletter/baja');
+    expect(indice).toBeLessThan(vercel.rewrites.findIndex((r) => r.source === '/(.*)'));
+  });
+});
