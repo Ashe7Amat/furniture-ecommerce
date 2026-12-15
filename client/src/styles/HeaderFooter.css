@@ -706,7 +706,7 @@
 }
 .footer-brand-band {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   padding: 52px 4vw 40px;
   border-bottom: 1px solid var(--border-color);
@@ -737,18 +737,6 @@
   font-size: 0.9rem;
   color: var(--secondary-color);
 }
-.footer-newsletter h2 {
-  margin: 0 0 8px;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 500;
-  color: var(--primary-color);
-}
-.footer-newsletter > p:first-of-type {
-  margin: 0 0 18px;
-  font-size: 0.92rem;
-  color: var(--secondary-color);
-}
 .footer-top {
   padding: 44px 4vw 52px;
 }
@@ -776,60 +764,6 @@
 }
 .footer-instagram-link:hover {
   color: var(--primary-color);
-}
-.newsletter-form {
-  display: flex;
-  border-bottom: 1px solid var(--primary-color);
-  padding-bottom: 5px;
-}
-.newsletter-form input {
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--primary-color);
-  flex: 1;
-  font-size: 0.9rem;
-}
-.newsletter-form button {
-  background: none;
-  border: none;
-  color: var(--primary-color);
-  font-weight: 600;
-  cursor: pointer;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-}
-.newsletter-form button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.newsletter-privacidad {
-  margin-top: 8px;
-  font-size: 0.78rem;
-  color: var(--secondary-color);
-}
-.newsletter-privacidad a {
-  color: var(--primary-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.newsletter-honeypot {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.newsletter-feedback {
-  margin-top: 10px;
-  font-size: 0.85rem;
-}
-.newsletter-feedback--success {
-  color: var(--color-success);
-}
-.newsletter-feedback--error {
-  color: var(--color-danger);
 }
 .sr-only {
   position: absolute;

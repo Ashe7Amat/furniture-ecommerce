@@ -842,43 +842,6 @@ export const subirImagenHero = async (file) => {
   }
 };
 
-export const suscribirNewsletter = async (email, web = '') => {
-  try {
-    const response = await fetch(`${API_URL}/newsletter`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, ...(web ? { web } : {}) })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return { error: data.error || 'No se pudo completar la suscripción.' };
-    }
-    return data;
-  } catch {
-    return { error: 'Error de conexión con el servidor.' };
-  }
-};
-
-export const getAdminNewsletter = async () => {
-  try {
-    const response = await apiFetch(`${API_URL}/admin/newsletter`, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Error al obtener suscriptores de la newsletter');
-    return await response.json();
-  } catch (error) {
-    console.error('Error en getAdminNewsletter:', error);
-    return null;
-  }
-};
-
-export const exportarNewsletterCsv = async () => {
-  try {
-    return await pedirCsvDelPanel('/admin/newsletter/csv', `newsletter-${BRAND.idInterno}`);
-  } catch (error) {
-    console.error('Error en exportarNewsletterCsv:', error);
-    return null;
-  }
-};
-
 export const crearAlertaDisponibilidad = async ({ mueble_id, email, web = '' }) => {
   try {
     const response = await fetch(`${API_URL}/alertas-disponibilidad`, {

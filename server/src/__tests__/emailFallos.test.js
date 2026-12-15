@@ -38,11 +38,6 @@ const casos = [
     'enviarEmailBienvenida',
     () => email.enviarEmailBienvenida('ana@example.com', 'Ana'),
     /bienvenida/
-  ],
-  [
-    'enviarBienvenidaNewsletter',
-    () => email.enviarBienvenidaNewsletter({ email: 'ana@example.com' }),
-    /newsletter/
   ]
 ];
 
