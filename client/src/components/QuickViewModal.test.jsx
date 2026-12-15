@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -258,5 +258,20 @@ describe('QuickViewModal — metadatos y enlace de WhatsApp', () => {
     expect(wa).toHaveAttribute('target', '_blank');
     expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
     expect(decodeURIComponent(wa.getAttribute('href'))).toContain('NAV-SIL-012');
+  });
+});
+
+describe('QuickViewModal — compra online apagada', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('con precio pero sin compra online, "Preguntar por esta pieza" en vez de la cesta', () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', '');
+    const { addToCart } = renderModal();
+    expect(screen.getByText(/90/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Añadir a la cesta' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Preguntar por esta pieza' })).toBeInTheDocument();
+    expect(addToCart).not.toHaveBeenCalled();
   });
 });

@@ -22,5 +22,8 @@ process.env.EMAIL_TOKEN_HASH_SECRET =
 // valor no debe cambiar el resultado de los tests. Los que prueban los precios ocultos la cambian
 // dentro del propio test y la restauran (ver preciosOcultos.test.js).
 process.env.MOSTRAR_PRECIOS = 'true';
+// Igual con la compra online (COMPRAS_ACTIVAS): encendida para los tests de siempre; compraCerrada.test.js
+// la apaga dentro del propio test.
+process.env.COMPRAS_ACTIVAS = 'true';
 
 module.exports = {};

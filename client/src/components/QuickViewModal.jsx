@@ -7,6 +7,7 @@ import { useIdioma } from '../context/LanguageContext';
 import { traducirCampoMueble } from '../i18n/traducciones';
 import { textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
+import { comprasActivas } from '../utils/compras';
 import { urlWhatsappPieza } from '../utils/compartir';
 import { extraerMedidas } from '../utils/medidas';
 import { PLACEHOLDER_IMG } from '../utils/images';
@@ -83,8 +84,8 @@ const QuickViewModal = ({ mueble, onClose }) => {
           </span>
 
           <div className="qv-actions">
-            {/* C3: disponible y sin precios a la vista, se pregunta por ella en vez de comprarla */}
-            {!isSold && !isAlquilado && !tienePrecio(mueble) ? (
+            {/* C3: disponible y sin precios a la vista (o con la compra online apagada), se pregunta por ella en vez de comprarla */}
+            {!isSold && !isAlquilado && (!tienePrecio(mueble) || !comprasActivas()) ? (
               <Link to={rutaPreguntarPorPieza(mueble)} className="qv-btn qv-btn-solid" onClick={onClose}>
                 {t('product.preguntarPorPieza')}
               </Link>

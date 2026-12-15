@@ -24,6 +24,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     // La API "de verdad" a la que apuntaría la web; los tests interceptan todo lo que va ahí.
-    env: { VITE_API_URL: 'http://localhost:5000/api', VITE_GOOGLE_CLIENT_ID: '' }
+    env: { VITE_API_URL: 'http://localhost:5000/api', VITE_GOOGLE_CLIENT_ID: '', VITE_COMPRAS_ACTIVAS: 'true' }
   }
 });

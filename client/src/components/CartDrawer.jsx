@@ -5,6 +5,7 @@ import { CartContext, lineaSinPrecio } from '../context/CartContext';
 import { textoSinPrecio } from '../utils/format';
 import { traducirCampoMueble, traducirCategoria } from '../i18n/traducciones';
 import { urlWhatsappCesta } from '../utils/compartir';
+import { comprasActivas } from '../utils/compras';
 import { ToastContext } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
 import { useIdioma } from '../context/LanguageContext';
@@ -205,8 +206,13 @@ const CartDrawer = () => {
             </div>
             
             {/* C4: con alguna pieza sin precio (precios ocultos) no se puede pagar */}
-            {hayLineasSinPrecio && <p className="cart-sin-precio-msg">{t('cart.sinPrecioEnCesta')}</p>}
-            <button className="cart-checkout-btn" onClick={handleCheckoutClick} disabled={hayLineasSinPrecio}>
+            {/* Compra online apagada (VITE_COMPRAS_ACTIVAS): una cesta guardada de antes no llega al pago */}
+            {!comprasActivas() ? (
+              <p className="cart-sin-precio-msg">{t('cart.compraOnlineCerrada')}</p>
+            ) : (
+              hayLineasSinPrecio && <p className="cart-sin-precio-msg">{t('cart.sinPrecioEnCesta')}</p>
+            )}
+            <button className="cart-checkout-btn" onClick={handleCheckoutClick} disabled={hayLineasSinPrecio || !comprasActivas()}>
               {t('cart.confirmarPedido')}
             </button>
             <a

@@ -12,7 +12,12 @@ const {
 } = require('../utils/calendarioReservas');
 const { fechaLegible, sumarDias } = require('../utils/fechasMadrid');
 const { insertarMuebleConReferencia } = require('../utils/altaMueble');
-const { preciosVisibles, paraElPublico, MENSAJE_COMPRA_CERRADA } = require('../utils/precios');
+const {
+  preciosVisibles,
+  comprasActivas,
+  paraElPublico,
+  MENSAJE_COMPRA_CERRADA
+} = require('../utils/precios');
 const { registrarActividad } = require('../utils/audit');
 const { notificarAlertasDisponibilidad } = require('./alertasController');
 const { extraerUuid } = require('../utils/slugMueble');
@@ -582,8 +587,9 @@ const crearSesionPago = async (req, res) => {
   try {
     // C1: con los precios ocultos no se puede comprar. Se corta aquí, en el servidor, y no solo
     // quitando el botón: un carrito guardado de antes o una llamada directa a esta ruta cobraría
-    // el precio real, y la página de pago de Stripe lo enseñaría.
-    if (!preciosVisibles()) {
+    // el precio real, y la página de pago de Stripe lo enseñaría. Lo mismo con la compra online
+    // apagada (COMPRAS_ACTIVAS), aunque los precios se vean.
+    if (!preciosVisibles() || !comprasActivas()) {
       return res.status(403).json({ error: MENSAJE_COMPRA_CERRADA });
     }
 
