@@ -8,10 +8,6 @@ const {
   importarCatalogoCsv
 } = require('../controllers/catalogoCsvController');
 const { exportarClientesCsv } = require('../controllers/clientesCsvController');
-const {
-  listarSuscriptoresNewsletter,
-  exportarSuscriptoresNewsletterCsv
-} = require('../controllers/newsletterController');
 const { obtenerMensajes, marcarLeido } = require('../controllers/mensajesController');
 const { obtenerAuditLogs } = require('../controllers/auditLogController');
 const { obtenerMetricasDashboard } = require('../controllers/dashboardController');
@@ -80,10 +76,6 @@ router.post('/muebles/import', verificarAdmin, recibirCsv, importarCatalogoCsv);
 
 // Las cuentas de clientes en CSV (id, email, nombre, rol y fecha de alta; nunca la contraseña).
 router.get('/clientes/export', verificarAdmin, exportarClientesCsv);
-
-// Suscriptores de la newsletter (listado y CSV para el panel).
-router.get('/newsletter', verificarAdmin, listarSuscriptoresNewsletter);
-router.get('/newsletter/csv', verificarAdmin, exportarSuscriptoresNewsletterCsv);
 
 // Mensajes del formulario de contacto (pendiente de la migración mensajes_contacto).
 router.get('/mensajes', verificarAdmin, obtenerMensajes);

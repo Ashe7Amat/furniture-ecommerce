@@ -64,3 +64,4 @@ describe('datos de la tienda (Home.jsx)', () => {
     expect(home).not.toMatch(/930 00 00 00|openingHours|telephone/);
   });
 });
+

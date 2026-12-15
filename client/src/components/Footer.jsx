@@ -1,52 +1,14 @@
-import { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useIdioma } from '../context/LanguageContext';
-import { suscribirNewsletter } from '../services/api';
-import { trackEvent } from '../utils/analytics';
 import EnlaceComoLlegar from './EnlaceComoLlegar';
 import '../styles/HeaderFooter.css';
 import { BRAND } from '../theme/brand.config';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const Footer = () => {
   const { user } = useContext(AuthContext);
-  const { lang, t } = useIdioma();
-  const [email, setEmail] = useState('');
-  const [honeypot, setHoneypot] = useState('');
-  const [estado, setEstado] = useState({ tipo: 'idle', clave: '', textoEs: '' });
-
-  const handleNewsletterSubmit = async (e) => {
-    e.preventDefault();
-    const limpio = email.trim();
-    if (!EMAIL_REGEX.test(limpio)) {
-      setEstado({ tipo: 'error', clave: 'footer.emailInvalido', textoEs: '' });
-      return;
-    }
-
-    setEstado({ tipo: 'sending', clave: '', textoEs: '' });
-    const res = await suscribirNewsletter(limpio, honeypot);
-    if (res?.error) {
-      setEstado({ tipo: 'error', clave: 'footer.errorSuscripcion', textoEs: res.error });
-      return;
-    }
-
-    setEmail('');
-    setHoneypot('');
-    setEstado({
-      tipo: 'success',
-      clave: res?.yaSuscrito ? 'footer.yaSuscrito' : 'footer.graciasSuscripcion',
-      textoEs: ''
-    });
-    trackEvent('newsletter_signup');
-  };
-
-  const feedbackTexto = estado.clave
-    ? lang === 'es' && estado.textoEs
-      ? estado.textoEs
-      : t(estado.clave)
-    : '';
+  const { t } = useIdioma();
 
   return (
     <footer className="kave-footer">
@@ -57,45 +19,7 @@ const Footer = () => {
           <p className="footer-brand-city">{`${BRAND.contacto.ciudad} · ${BRAND.contacto.codigoPostal}`}</p>
         </div>
 
-        <div className="footer-newsletter">
-          <h2>{t('footer.newsletterTitulo')}</h2>
-          <p>{t('footer.newsletterSubtitulo')}</p>
-          <form className="newsletter-form" onSubmit={handleNewsletterSubmit} noValidate>
-            <input
-              type="text"
-              name="web"
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-              autoComplete="off"
-              tabIndex={-1}
-              aria-hidden="true"
-              className="newsletter-honeypot"
-            />
-            <input
-              type="email"
-              placeholder={t('footer.emailPlaceholder')}
-              aria-label={t('footer.emailAria')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={estado.tipo === 'sending'}
-              required
-            />
-            <button type="submit" disabled={estado.tipo === 'sending'}>
-              {estado.tipo === 'sending' ? t('footer.enviando') : t('footer.suscribirme')}
-            </button>
-          </form>
-          <p className="newsletter-privacidad">
-            {t('footer.privacidadPrefijo')} <Link to="/privacidad">{t('footer.politicaPrivacidad')}</Link>.
-          </p>
-          {feedbackTexto && (
-            <p
-              className={`newsletter-feedback newsletter-feedback--${estado.tipo}`}
-              role={estado.tipo === 'error' ? 'alert' : 'status'}
-            >
-              {feedbackTexto}
-            </p>
-          )}
-        </div>
+        {/* Aquí estuvo la newsletter (dic 2026). Se quitó el 15 dic 2026 a petición del cliente: no se recogen emails. */}
       </div>
 
       <div className="footer-top">

@@ -1,34 +1,9 @@
-// Flujos E2E de las mejoras v2: newsletter, selector de idioma, filtros por URL y chips,
+// Flujos E2E de las mejoras v2: selector de idioma, filtros por URL y chips,
 // comparador de piezas, ficha enriquecida (visor ampliado, escala visual, vistos recientemente,
 // stock múltiple en cesta, aviso de disponibilidad) y selección compartida + presupuesto de rodaje.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { simularApi, vigilarConsola, cerrarCookies, ADMIN, MUEBLES, MUEBLES_V2, CLIENTE, CONTRASENA, PEDIDO_CLIENTE } from './apiSimulada';
-
-test('newsletter del pie: valida un correo incorrecto y completa la suscripción con éxito', async ({ page }) => {
-  const errores = vigilarConsola(page);
-  const { llamadas, sinSimular } = await simularApi(page);
-
-  await page.goto('/');
-  await cerrarCookies(page);
-
-  const footer = page.getByRole('contentinfo');
-  const campoEmail = footer.getByRole('textbox', { name: 'Correo electrónico para la newsletter' });
-  const boton = footer.getByRole('button', { name: 'Suscribirme' });
-
-  await campoEmail.fill('correo-invalido');
-  await boton.click();
-  await expect(footer.getByRole('alert')).toHaveText('Introduce un correo electrónico válido.');
-
-  await campoEmail.fill('diseno@nave5.test');
-  await boton.click();
-
-  await expect(footer.getByRole('status')).toHaveText('¡Gracias por suscribirte! Revisa tu correo.');
-  await expect(campoEmail).toHaveValue('');
-  expect(llamadas).toContain('POST /newsletter');
-  expect(sinSimular).toEqual([]);
-  expect(errores).toEqual([]);
-});
 
 const abrirIdioma = async (page, codigo) => {
   await page.locator('.lang-dropdown-btn').click();
@@ -70,7 +45,7 @@ test('selector de idioma desplegable: recorre ES -> CA -> EN -> FR, traduce tarj
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(boton).toContainText('ES');
   await expect(page.getByRole('link', { name: 'Ver catálogo', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Únete a nuestra newsletter' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Visítanos' })).toBeVisible();
 
   // El desplegable ofrece los 4 idiomas, con el actual marcado.
   await boton.click();
@@ -84,19 +59,19 @@ test('selector de idioma desplegable: recorre ES -> CA -> EN -> FR, traduce tarj
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
   await expect(boton).toContainText('CA');
   await expect(page.getByRole('link', { name: 'Veure catàleg', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Uneix-te a la nostra newsletter' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Visita’ns' })).toBeVisible();
 
   await abrirIdioma(page, 'EN');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(boton).toContainText('EN');
   await expect(page.getByRole('link', { name: 'Browse catalog', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Join our newsletter' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Visit us' })).toBeVisible();
 
   await abrirIdioma(page, 'FR');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(boton).toContainText('FR');
   await expect(page.getByRole('link', { name: 'Voir le catalogue', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Rejoignez notre newsletter' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nous rendre visite' })).toBeVisible();
 
   // La cabecera no se recorta en las dos anchuras de referencia (con el idioma más largo activo).
   for (const ancho of [900, 1440]) {

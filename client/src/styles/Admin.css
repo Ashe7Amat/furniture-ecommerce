@@ -3442,35 +3442,7 @@
   width: 64px;
 }
 
-/* ─── Subvista Newsletter en Mensajes y Salud del Catálogo en Resumen ─── */
-.mensajes-subtabs {
-  display: inline-flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.mensajes-subtab.is-active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-bg);
-}
-
-.newsletter-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-
-.newsletter-panel-count {
-  margin: 0;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
+/* ─── Salud del Catálogo en Resumen ─── */
 .resumen-salud {
   margin-top: 36px;
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getMuebles, getCategorias } from './api';
+import { getMuebles, getCategorias, updateMueble, marcarCatalogoCambiado } from './api';
 import { setAccessToken, limpiarTokens } from '../utils/authToken';
+import { BRAND } from '../theme/brand.config';
 
 // fetch se sustituye por un doble: estos tests comprueban QUÉ se pide y CÓMO, no la red.
 const respuestaOk = (cuerpo = []) => ({ ok: true, json: async () => cuerpo });
@@ -130,3 +131,33 @@ describe('getAjustesHome: lectura de portada sin caché', () => {
   });
 });
 
+
+describe('tras tocar el catálogo desde este navegador, la lectura pública viene fresca', () => {
+  it('después de marcarCatalogoCambiado, getMuebles salta la caché del navegador y de la CDN', async () => {
+    marcarCatalogoCambiado();
+    await getMuebles({ limit: 4 });
+
+    expect(fetch.mock.calls[0][0]).toMatch(/\/muebles\?limit=4&v=\d+$/);
+    expect(fetch.mock.calls[0][1]).toEqual({ cache: 'no-store' });
+  });
+
+  it('un updateMueble que va bien deja la marca; uno que falla, no', async () => {
+    setAccessToken('token-admin');
+    fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ error: 'fallo' }) });
+    await updateMueble('m1', { estado: 'vendido' });
+    await getMuebles();
+    expect(fetch.mock.calls.at(-1)).toHaveLength(1);
+
+    fetch.mockResolvedValueOnce(respuestaOk({ id: 'm1' }));
+    await updateMueble('m1', { estado: 'vendido' });
+    await getMuebles();
+    expect(fetch.mock.calls.at(-1)[0]).toMatch(/\/muebles\?v=\d+$/);
+  });
+
+  it('pasados 10 minutos la marca caduca y se vuelve a la caché normal', async () => {
+    localStorage.setItem(`${BRAND.idInterno}_catalogo_cambiado`, String(Date.now() - 11 * 60 * 1000));
+    await getMuebles();
+    expect(fetch.mock.calls[0]).toHaveLength(1);
+    expect(fetch.mock.calls[0][0]).toMatch(/\/muebles$/);
+  });
+});

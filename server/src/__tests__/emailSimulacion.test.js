@@ -93,8 +93,7 @@ const ENVIOS = [
   [
     'enviarCuentaProtegida',
     () => email.enviarCuentaProtegida({ email: COMPRADOR.email, nombre: COMPRADOR.nombre })
-  ],
-  ['enviarBienvenidaNewsletter', () => email.enviarBienvenidaNewsletter({ email: COMPRADOR.email })]
+  ]
 ];
 
 let logs;

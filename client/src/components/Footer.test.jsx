@@ -5,14 +5,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Footer from './Footer';
 import ProtectedRoute from './ProtectedRoute';
 import { AuthContext } from '../context/AuthContext';
-import { LanguageProvider } from '../context/LanguageContext';
-import { CLAVE_IDIOMA } from '../i18n/traducciones';
-import { suscribirNewsletter } from '../services/api';
 import { BRAND } from '../theme/brand.config';
-
-vi.mock('../services/api', () => ({
-  suscribirNewsletter: vi.fn()
-}));
 
 const pintar = (user = null) =>
   render(
@@ -45,11 +38,8 @@ describe('Footer', () => {
     expect(medios).not.toHaveTextContent('Apple Pay');
   });
 
-  it('muestra la dirección, horario de showroom, cita previa y la newsletter funcional con enlace a privacidad', () => {
+  it('muestra la dirección, horario de showroom y cita previa', () => {
     pintar();
-    expect(screen.getByRole('button', { name: 'Suscribirme' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Tu email')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', '/privacidad');
     expect(screen.getByText(BRAND.contacto.direccion, { exact: false })).toBeInTheDocument();
     expect(screen.getByText('L–V 10:00–19:00 · Cita previa')).toBeInTheDocument();
     expect(enlace('Pedir cita en el showroom')).toHaveAttribute('href', '/contacto');
@@ -116,80 +106,14 @@ describe('Footer', () => {
     pintar({ nombre: 'Ana' });
     expect(screen.queryByRole('link', { name: 'Panel Admin' })).not.toBeInTheDocument();
   });
+});
 
-  it('newsletter: valida el formato de email antes de enviar', async () => {
-    const user = userEvent.setup();
-    pintar();
-
-    await user.type(screen.getByLabelText('Correo electrónico para la newsletter'), 'invalido');
-    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
-
-    expect(screen.getByRole('alert')).toHaveTextContent(/correo electrónico válido/i);
-    expect(suscribirNewsletter).not.toHaveBeenCalled();
-  });
-
-  it('newsletter: envía el correo, limpia el campo y muestra confirmación', async () => {
-    const user = userEvent.setup();
-    suscribirNewsletter.mockResolvedValue({ success: true, message: '¡Gracias por suscribirte! Revisa tu correo.' });
-    pintar();
-
-    const input = screen.getByLabelText('Correo electrónico para la newsletter');
-    await user.type(input, 'ana@ejemplo.com');
-    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
-
-    expect(suscribirNewsletter).toHaveBeenCalledWith('ana@ejemplo.com', '');
-    expect(await screen.findByRole('status')).toHaveTextContent(/Gracias por suscribirte/i);
-    expect(input).toHaveValue('');
-  });
-
-  it('newsletter: muestra error cuando la API responde con fallo', async () => {
-    const user = userEvent.setup();
-    suscribirNewsletter.mockResolvedValue({ error: 'No se pudo completar la suscripción.' });
-    pintar();
-
-    await user.type(screen.getByLabelText('Correo electrónico para la newsletter'), 'ana@ejemplo.com');
-    await user.click(screen.getByRole('button', { name: 'Suscribirme' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/No se pudo completar la suscripción/i);
-  });
-
-  it('newsletter en francés: traduce confirmación, ya suscrito y error aunque la API responda en español', async () => {
-    const user = userEvent.setup();
-    localStorage.setItem(CLAVE_IDIOMA, 'fr');
-    try {
-      suscribirNewsletter
-        .mockResolvedValueOnce({ success: true, message: '¡Gracias por suscribirte! Revisa tu correo.' })
-        .mockResolvedValueOnce({ success: true, yaSuscrito: true, message: '¡Ya estabas en nuestra lista!' })
-        .mockResolvedValueOnce({ error: 'No se pudo completar la suscripción.' });
-
-      render(
-        <MemoryRouter>
-          <LanguageProvider>
-            <AuthContext.Provider value={{ user: null }}>
-              <Footer />
-            </AuthContext.Provider>
-          </LanguageProvider>
-        </MemoryRouter>
-      );
-
-      const input = screen.getByLabelText('Adresse email pour la newsletter');
-      const boton = screen.getByRole('button', { name: 'M’abonner' });
-
-      await user.type(input, 'jean@ejemplo.com');
-      await user.click(boton);
-      expect(await screen.findByRole('status')).toHaveTextContent(
-        'Merci pour votre inscription ! Vérifiez votre boîte mail.'
-      );
-
-      await user.type(input, 'jean@ejemplo.com');
-      await user.click(boton);
-      expect(await screen.findByRole('status')).toHaveTextContent(/Vous êtes déjà inscrit/i);
-
-      await user.type(input, 'jean@ejemplo.com');
-      await user.click(boton);
-      expect(await screen.findByRole('alert')).toHaveTextContent(/Impossible de finaliser votre inscription/i);
-    } finally {
-      localStorage.removeItem(CLAVE_IDIOMA);
-    }
+// 15 dic 2026: el cliente pidió quitar la newsletter. El pie no recoge ningún email.
+describe('Footer sin newsletter', () => {
+  it('no tiene formulario ni campo de email', () => {
+    const { container } = pintar();
+    expect(container.querySelector('form')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByText(/newsletter/i)).toBeNull();
   });
 });

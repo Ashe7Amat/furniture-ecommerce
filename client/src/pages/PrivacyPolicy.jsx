@@ -21,6 +21,7 @@ const PrivacyPolicy = () => {
           <li><strong>{t('privacy.s2Li2Title')}</strong> {t('privacy.s2Li2Desc')}</li>
           <li><strong>{t('privacy.s2Li3Title')}</strong> {t('privacy.s2Li3Desc')}</li>
           <li><strong>{t('privacy.s2Li4Title')}</strong> {t('privacy.s2Li4Desc')}</li>
+          <li><strong>{t('privacy.s2Li5Title')}</strong> {t('privacy.s2Li5Desc')}</li>
         </ul>
       </div>
 
@@ -31,6 +32,7 @@ const PrivacyPolicy = () => {
           <li>{t('privacy.s3Li2')}</li>
           <li>{t('privacy.s3Li3')}</li>
           <li>{t('privacy.s3Li4')}</li>
+          <li>{t('privacy.s3Li5')}</li>
         </ul>
       </div>
 
