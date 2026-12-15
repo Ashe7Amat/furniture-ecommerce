@@ -571,6 +571,17 @@ export const marcarMensajeLeido = async (id) => {
   }
 };
 
+// Responde desde el panel a un mensaje de contacto (POST /api/admin/mensajes/:id/respuestas): el
+// servidor la guarda y se la manda al cliente por email. Devuelve { data, error, status }; data es
+// la respuesta guardada ({ id, mensaje_id, texto, enviado_por, created_at }).
+export const responderMensaje = (id, texto) =>
+  peticion(
+    apiFetch,
+    `${API_URL}/admin/mensajes/${encodeURIComponent(id)}/respuestas`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) },
+    'No se pudo enviar la respuesta.'
+  );
+
 // ─── Reservas por fechas (docs/reservas-diseno.md) ──────────────────────────────────────────────
 // Todas devuelven { data, error, status } (services/peticion.js) y nunca lanzan: quien llama enseña
 // el motivo que da el servidor (una regla del alquiler, unas fechas que se acaban de ocupar...) y

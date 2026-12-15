@@ -49,6 +49,17 @@ const ENVIOS = [
       })
   ],
   [
+    'enviarRespuestaContacto',
+    () =>
+      email.enviarRespuestaContacto({
+        nombre: COMPRADOR.nombre,
+        email: COMPRADOR.email,
+        texto: `Te llamamos a ${COMPRADOR.direccion}`,
+        mensajeOriginal: `Llamadme al ${COMPRADOR.telefono}`,
+        fechaOriginal: '2026-12-14T03:03:00Z'
+      })
+  ],
+  [
     'enviarAlertaAdmin',
     () =>
       email.enviarAlertaAdmin({

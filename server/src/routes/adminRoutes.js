@@ -8,7 +8,12 @@ const {
   importarCatalogoCsv
 } = require('../controllers/catalogoCsvController');
 const { exportarClientesCsv } = require('../controllers/clientesCsvController');
-const { obtenerMensajes, marcarLeido } = require('../controllers/mensajesController');
+const {
+  obtenerMensajes,
+  marcarLeido,
+  responderMensaje
+} = require('../controllers/mensajesController');
+const { schemaRespuestaMensaje } = require('../schemas/mensajes');
 const { obtenerAuditLogs } = require('../controllers/auditLogController');
 const { obtenerMetricasDashboard } = require('../controllers/dashboardController');
 const { upload } = require('../utils/upload');
@@ -77,9 +82,15 @@ router.post('/muebles/import', verificarAdmin, recibirCsv, importarCatalogoCsv);
 // Las cuentas de clientes en CSV (id, email, nombre, rol y fecha de alta; nunca la contraseña).
 router.get('/clientes/export', verificarAdmin, exportarClientesCsv);
 
-// Mensajes del formulario de contacto (pendiente de la migración mensajes_contacto).
+// Mensajes del formulario de contacto, y las respuestas que se les mandan desde el panel.
 router.get('/mensajes', verificarAdmin, obtenerMensajes);
 router.patch('/mensajes/:id/leido', verificarAdmin, marcarLeido);
+router.post(
+  '/mensajes/:id/respuestas',
+  verificarAdmin,
+  validar(schemaRespuestaMensaje),
+  responderMensaje
+);
 
 // Registro de actividad (audit log)
 router.get('/audit-log', verificarAdmin, obtenerAuditLogs);

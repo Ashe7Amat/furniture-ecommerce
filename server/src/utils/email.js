@@ -716,6 +716,88 @@ const enviarMensajeContacto = async ({ nombre, email, mensaje }) => {
   }
 };
 
+// ─── Respuesta desde el panel a un mensaje de contacto ────────────────────────────────────────────
+// La escribe el administrador en el panel (Mensajes) y le llega al cliente desde REMITENTE, con su
+// mensaje citado debajo. Sirve para no enseñar al cliente el correo personal de quien contesta: en el
+// email solo sale la dirección de la tienda.
+//   - Copia oculta (bcc): las direcciones que reciben el formulario de contacto (CONTACT_EMAILS o
+//     ADMIN_EMAIL), para tener la conversación en el buzón del equipo. El cliente no la ve.
+//   - Responder a (replyTo): solo si RESPUESTAS_REPLY_TO tiene direcciones (separadas por comas). Si
+//     no, el cliente contesta a REMITENTE. Nunca se usa aquí el correo personal por defecto, porque
+//     el cliente lo vería al contestar.
+const direccionesRespuesta = () =>
+  (process.env.RESPUESTAS_REPLY_TO || '')
+    .split(',')
+    .map(direccion => direccion.trim())
+    .filter(Boolean);
+
+const fechaCorta = (fecha) => new Date(fecha).toLocaleString('es-ES', {
+  timeZone: 'Europe/Madrid',
+  dateStyle: 'short',
+  timeStyle: 'short'
+});
+
+const construirHtmlRespuesta = ({ nombre, texto, mensajeOriginal, fechaOriginal }) => {
+  const cuerpo = `
+              <p style="margin: 0; white-space: pre-wrap; color: ${COLOR_OSCURO};">${escaparHtml(texto)}</p>
+              <h2 style="margin: 32px 0 8px 0; font-family: ${FUENTE}; font-size: 13px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: ${COLOR_SECUNDARIO};">Tu mensaje del ${escaparHtml(fechaCorta(fechaOriginal))}</h2>
+              <p style="margin: 0; padding: 12px 16px; border-left: 3px solid ${COLOR_BORDE}; white-space: pre-wrap; font-size: 14px; color: ${COLOR_SECUNDARIO};">${escaparHtml(mensajeOriginal)}</p>
+              <p style="margin: 24px 0 0 0; font-size: 13px; color: ${COLOR_SECUNDARIO};">Para contestar, responde a este email.</p>`;
+  return maquetarEmail({ titulo: `Hola, ${escaparHtml(nombre)}`, cuerpo });
+};
+
+const construirTextoRespuesta = ({ nombre, texto, mensajeOriginal, fechaOriginal }) => [
+  `Hola, ${nombre}`,
+  '',
+  texto,
+  '',
+  `Tu mensaje del ${fechaCorta(fechaOriginal)}:`,
+  ...String(mensajeOriginal).split('\n').map(linea => `> ${linea}`),
+  '',
+  'Para contestar, responde a este email.',
+  '',
+  `${MARCA} · ${WEB_PUBLICA}`
+].join('\n');
+
+// Envía al cliente la respuesta escrita en el panel. Devuelve true/false: el panel tiene que saber si
+// le ha llegado (si no, la respuesta no se guarda y se avisa al administrador).
+const enviarRespuestaContacto = async ({ nombre, email, texto, mensajeOriginal, fechaOriginal }) => {
+  try {
+    const copia = destinatariosContacto();
+    const responderA = direccionesRespuesta();
+
+    if (!resend) {
+      registrarSimulacion('respuesta a un mensaje de contacto', () => {
+        console.log('Para:', email, '· Copia oculta:', copia.join(', '));
+        console.log(texto);
+      });
+      return true;
+    }
+
+    const datos = { nombre, texto, mensajeOriginal, fechaOriginal };
+    const { data, error } = await resend.emails.send({
+      from: REMITENTE,
+      to: [email],
+      bcc: copia,
+      ...(responderA.length > 0 ? { replyTo: responderA } : {}),
+      subject: ASUNTO_RESPUESTA_CONTACTO,
+      html: construirHtmlRespuesta(datos),
+      text: construirTextoRespuesta(datos),
+    });
+
+    if (error) {
+      console.error('Error al enviar la respuesta a un mensaje de contacto (Resend):', error);
+      return false;
+    }
+
+    console.log('Respuesta a un mensaje de contacto enviada. ID Resend:', data?.id);
+    return true;
+  } catch (error) {
+    console.error('Error al enviar la respuesta a un mensaje de contacto (Resend):', error.message || error);
+    return false;
+  }
+};
+
 // ─── Reservas por fechas (docs/reservas-diseno.md, 6.4) ───────────────────────────────────────────
 // `reserva` = { pedidoId, pieza, fechaInicio, horaEntrega, fechaFin, horaRecogida, dias, modoEntrega,
 // modoRecogida, direccion, total }: fechas 'YYYY-MM-DD', horas 'HH:MM' de Madrid y total en euros.
@@ -1092,6 +1174,7 @@ const enviarAvisoDisponibilidad = ({ email, mueble }) =>
 
 module.exports = {
   enviarNotificacionVenta, enviarConfirmacionCliente, enviarEmailBienvenida, enviarMensajeContacto, enviarAlertaAdmin,
+  enviarRespuestaContacto,
   enviarConfirmarRegistro, enviarCuentaActivada, enviarConfirmarCambioEmail, enviarAvisoCambioEmail,
   enviarCuentaProtegida, ocultarEmail, enviarConfirmacionReserva, enviarConflictoReserva,
   enviarRecordatorioEntrega, enviarRecordatorioRecogida, enviarAvisoRetraso, enviarCancelacionReserva,

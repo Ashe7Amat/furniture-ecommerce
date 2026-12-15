@@ -108,6 +108,11 @@ Para cambiarlos sin cerrar las sesiones abiertas, ver las variables `*_PREVIOUS`
    cuenta de Resend.
 4. `ADMIN_EMAIL` recibe los avisos de ventas y reservas; `CONTACT_EMAILS` (separados por comas) los
    mensajes del formulario de contacto.
+5. Opcional, `RESPUESTAS_REPLY_TO` (separados por comas): a dónde contesta el cliente cuando recibe una
+   respuesta enviada desde el panel (Mensajes). Sin ella contesta a `RESEND_FROM`, así que esa dirección
+   tiene que poder recibir correo (un buzón o una redirección). No pongas aquí un correo personal: el
+   cliente lo vería. Las direcciones de `CONTACT_EMAILS` (o `ADMIN_EMAIL`) reciben siempre una copia
+   oculta de cada respuesta, que el cliente no ve.
 
 El logo de la cabecera de los correos es un PNG público: `server/scripts/logo-email.js` lo genera a partir
 del logo de la web, y su URL va en `BRAND.email.logo` y `BRAND.email.logo2x`.
