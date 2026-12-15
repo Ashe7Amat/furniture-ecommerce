@@ -3248,6 +3248,19 @@ Tres revisores independientes coincidieron en todo; no se ha tocado ninguna fich
   Salió también que las copias de las migraciones del 21-22 oct no coinciden con `schema_migrations`
   (`server/migrations/README.md`, "Lo que no está aquí").
 
+### H66 · MEDIA · PANEL · HECHO EN PR, FALTA LA TABLA EN PRODUCCIÓN (15 dic 2026) · Responder desde el panel a los mensajes de contacto
+
+- **Por qué:** al contestar desde Gmail con el botón «Responder al cliente», el cliente veía el correo
+  personal de quien contestaba. Ashe eligió (opción A) contestar desde el panel.
+- **Qué hace:** en el mensaje abierto, «Responder a …» manda el texto por email desde `RESEND_FROM`, con el
+  mensaje del cliente citado debajo y copia oculta a `CONTACT_EMAILS`/`ADMIN_EMAIL`. La respuesta queda
+  en la tabla `mensajes_respuestas`, el mensaje pasa a «Respondido» y hay filtro «Sin responder». Si el email
+  falla, la respuesta guardada se borra (502). Sin la tabla, «Enviar respuesta» responde 503 y la lista
+  sigue funcionando.
+- **Pendiente:** aplicar `server/migrations/20261215020000_create_mensajes_respuestas.sql` (OK escrito de
+  Ashe) y que `contacto@nave5barcelona.com` pueda recibir correo (el 15 dic no tiene buzón): si no, lo que
+  conteste el cliente se pierde. Ver `docs/DEPLOY.md`, `RESPUESTAS_REPLY_TO`.
+
 ## Decisiones de diseño a recordar
 
 - **Id del pedido derivado de la sesión de Stripe** (`idPedidoDeSesion`, UUID v5): hace atómica la

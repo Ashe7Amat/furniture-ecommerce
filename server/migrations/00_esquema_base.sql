@@ -268,6 +268,15 @@ CREATE TABLE public.mensajes_contacto (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Respuestas enviadas desde el panel a los mensajes de contacto (solo acceso desde el servidor).
+CREATE TABLE public.mensajes_respuestas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mensaje_id uuid NOT NULL REFERENCES public.mensajes_contacto(id) ON DELETE CASCADE,
+  texto text NOT NULL,
+  enviado_por text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Avisos de disponibilidad para piezas alquiladas (solo acceso desde el servidor).
 CREATE TABLE public.alertas_disponibilidad (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -322,6 +331,7 @@ CREATE INDEX audit_log_admin_id_idx ON public.audit_log (admin_id);
 
 CREATE INDEX mensajes_contacto_leido_idx ON public.mensajes_contacto (leido);
 CREATE INDEX mensajes_contacto_created_at_idx ON public.mensajes_contacto (created_at DESC);
+CREATE INDEX mensajes_respuestas_mensaje_id_idx ON public.mensajes_respuestas (mensaje_id, created_at);
 CREATE INDEX idx_alertas_disponibilidad_mueble_pendientes
   ON public.alertas_disponibilidad (mueble_id) WHERE notificado_en IS NULL;
 
@@ -395,6 +405,7 @@ ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reservas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mensajes_contacto ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mensajes_respuestas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.alertas_disponibilidad ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ajustes_home ENABLE ROW LEVEL SECURITY;
 

@@ -1,7 +1,7 @@
 // Llamadas a la API de las herramientas nuevas del panel: exportar e importar el catálogo en CSV
 // (con la descarga del archivo) y los mensajes del formulario de contacto.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { exportarCatalogoCsv, exportarClientesCsv, importarCatalogoCsv, getMensajes, marcarMensajeLeido } from './api';
+import { exportarCatalogoCsv, exportarClientesCsv, importarCatalogoCsv, getMensajes, marcarMensajeLeido, responderMensaje } from './api';
 import { setAccessToken, limpiarTokens } from '../utils/authToken';
 import { descargarArchivo } from '../utils/descargarArchivo';
 import { BRAND } from '../theme/brand.config';
@@ -184,6 +184,26 @@ describe('mensajes de contacto', () => {
   it('marcarMensajeLeido devuelve null si falla', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaJson(404, { error: 'no' })));
     expect(await marcarMensajeLeido('c1')).toBeNull();
+  });
+
+  it('responderMensaje manda un POST con { texto } y devuelve la respuesta guardada', async () => {
+    setAccessToken('token-del-admin');
+    const guardada = { id: 'r1', mensaje_id: 'c 1', texto: 'Hola' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaJson(201, guardada)));
+
+    expect(await responderMensaje('c 1', 'Hola')).toEqual({ data: guardada, error: null, status: 201 });
+    const [url, opciones] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/admin\/mensajes\/c%201\/respuestas$/);
+    expect(opciones.method).toBe('POST');
+    expect(opciones.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(opciones.body)).toEqual({ texto: 'Hola' });
+  });
+
+  it('responderMensaje devuelve el motivo del servidor, o uno genérico si no lo trae', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaJson(503, { error: 'Todavía no está activado.' })));
+    expect(await responderMensaje('c1', 'Hola')).toEqual({ data: null, error: 'Todavía no está activado.', status: 503 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaJson(500, null)));
+    expect((await responderMensaje('c1', 'Hola')).error).toBe('No se pudo enviar la respuesta.');
   });
 });
 

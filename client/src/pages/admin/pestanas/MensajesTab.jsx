@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ToastContext } from '../../../context/ToastContext';
-import { marcarMensajeLeido, crearEnCalendarioAdmin } from '../../../services/api';
+import { marcarMensajeLeido, crearEnCalendarioAdmin, responderMensaje } from '../../../services/api';
 import { reservasActivas } from '../../../utils/reservas';
 import Icon from '../Icon';
 import AltaCalendarioModal from '../modales/AltaCalendarioModal';
@@ -110,7 +110,68 @@ const BuscarPiezaModal = ({ muebles, onElegir, onCerrar }) => {
   );
 };
 
-const MensajeModal = ({ mensaje, piezas, marcando, onMarcarLeido, onEditar, onReservar, onBuscar, onCerrar }) => (
+// Respuestas enviadas desde el panel (tabla mensajes_respuestas), de la más antigua a la más nueva.
+const respuestasDe = (mensaje) => mensaje.respuestas || [];
+const estadoMensaje = (mensaje) => {
+  if (respuestasDe(mensaje).length > 0) return { texto: 'Respondido', clase: 'respondido', badge: 'success' };
+  return mensaje.leido
+    ? { texto: 'Leído', clase: 'leido', badge: 'neutral' }
+    : { texto: 'Sin leer', clase: 'no-leido', badge: 'warning' };
+};
+const MAX_RESPUESTA = 5000;
+
+// La caja para contestar: el texto sale por email al cliente desde el remitente de la tienda, con su
+// mensaje citado debajo, sin que vea el correo personal de quien contesta. Lo que conteste el cliente
+// llega al buzón de la tienda, no al panel.
+const ResponderMensaje = ({ mensaje, onEnviada }) => {
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  // La guarda de un segundo envío (doble clic) antes de que el botón se desactive.
+  const enCurso = useRef(false);
+  const vacio = texto.trim() === '';
+
+  const enviar = async (e) => {
+    e.preventDefault();
+    if (vacio || enCurso.current) return;
+    enCurso.current = true;
+    setEnviando(true);
+    setError('');
+    const { data, error: fallo } = await responderMensaje(mensaje.id, texto);
+    enCurso.current = false;
+    setEnviando(false);
+    if (fallo) {
+      setError(fallo);
+      return;
+    }
+    setTexto('');
+    onEnviada(data);
+  };
+
+  return (
+    <form className="mensaje-responder" onSubmit={enviar}>
+      <label htmlFor="mensaje-respuesta">Responder a {mensaje.email}</label>
+      <textarea
+        id="mensaje-respuesta"
+        rows={5}
+        maxLength={MAX_RESPUESTA}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        disabled={enviando}
+        aria-describedby="mensaje-respuesta-ayuda"
+      />
+      <p id="mensaje-respuesta-ayuda" className="mensaje-responder-ayuda">
+        Le llega por email desde la dirección de la tienda, con su mensaje citado debajo. Tu correo personal no aparece.
+      </p>
+      {error && <p className="mensaje-responder-error" role="alert">{error}</p>}
+      <button type="submit" className="admin-btn admin-btn-primary" disabled={vacio || enviando}>
+        {enviando ? 'Enviando…' : 'Enviar respuesta'}
+      </button>
+    </form>
+  );
+};
+
+const MensajeModal = ({ mensaje, piezas, marcando, onMarcarLeido, onEditar, onReservar, onBuscar, onRespondido, onCerrar }) => (
   <div className="admin-modal-overlay">
     <div className="admin-modal-content mensaje-modal admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="mensaje-titulo">
       <div className="admin-modal-header">
@@ -123,7 +184,7 @@ const MensajeModal = ({ mensaje, piezas, marcando, onMarcarLeido, onEditar, onRe
         <dt>Fecha</dt>
         <dd>{fechaMensaje(mensaje.created_at)}</dd>
         <dt>Estado</dt>
-        <dd>{mensaje.leido ? 'Leído' : 'Sin leer'}</dd>
+        <dd>{estadoMensaje(mensaje).texto}</dd>
       </dl>
       <p className="mensaje-texto">{mensaje.mensaje}</p>
       {piezas.length > 0 && (
@@ -141,6 +202,20 @@ const MensajeModal = ({ mensaje, piezas, marcando, onMarcarLeido, onEditar, onRe
           Buscar pieza relacionada
         </button>
       )}
+      {respuestasDe(mensaje).length > 0 && (
+        <section className="mensaje-respuestas" aria-label="Respuestas enviadas">
+          <h4>{respuestasDe(mensaje).length === 1 ? 'Respuesta enviada' : 'Respuestas enviadas'}</h4>
+          <ol>
+            {respuestasDe(mensaje).map((r) => (
+              <li key={r.id}>
+                <span className="mensaje-respuesta-meta">{fechaMensaje(r.created_at)} · {r.enviado_por}</span>
+                <p className="mensaje-respuesta-texto">{r.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <ResponderMensaje key={mensaje.id} mensaje={mensaje} onEnviada={onRespondido} />
       <div className="mensaje-acciones">
         {!mensaje.leido && (
           <button className="admin-btn admin-btn-primary" onClick={onMarcarLeido} disabled={marcando}>
@@ -174,7 +249,12 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
   const [buscando, setBuscando] = useState(false);
 
   const noLeidos = mensajes.filter((m) => !m.leido).length;
-  const visibles = filtro === 'no-leidos' ? mensajes.filter((m) => !m.leido) : mensajes;
+  const FILTROS = {
+    todos: () => true,
+    'no-leidos': (m) => !m.leido,
+    'sin-responder': (m) => respuestasDe(m).length === 0
+  };
+  const visibles = mensajes.filter(FILTROS[filtro]);
 
   const marcarLeido = async () => {
     setMarcando(true);
@@ -187,6 +267,16 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
     setMensajes((lista) => lista.map((m) => (m.id === actualizado.id ? { ...m, leido: true } : m)));
     setAbierto((actual) => ({ ...actual, leido: true }));
     showToast('Mensaje marcado como leído', 'success');
+  };
+
+  // La respuesta ya ha salido por email: se añade al mensaje (en la lista y en el abierto), que además
+  // queda leído, como en el servidor.
+  const respondido = (respuesta) => {
+    const conRespuesta = (m) =>
+      m.id === respuesta.mensaje_id ? { ...m, leido: true, respuestas: [...respuestasDe(m), respuesta] } : m;
+    setMensajes((lista) => lista.map(conRespuesta));
+    setAbierto(conRespuesta);
+    showToast('Respuesta enviada', 'success');
   };
 
   // El editor de la pieza es el del inventario (vive en Admin.jsx); el mensaje se cierra para que no
@@ -237,12 +327,17 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
             <select className="admin-select" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar mensajes">
               <option value="todos">Todos</option>
               <option value="no-leidos">No leídos</option>
+              <option value="sin-responder">Sin responder</option>
             </select>
           </div>
 
           {visibles.length === 0 ? (
             <p className="inventory-empty">
-              {mensajes.length === 0 ? 'Todavía no ha llegado ningún mensaje.' : 'No hay mensajes sin leer.'}
+              {mensajes.length === 0
+                ? 'Todavía no ha llegado ningún mensaje.'
+                : filtro === 'sin-responder'
+                  ? 'No hay mensajes sin responder.'
+                  : 'No hay mensajes sin leer.'}
             </p>
           ) : (
             <div className="admin-table-container">
@@ -267,7 +362,11 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
                       <td title={m.email}>{recortar(m.email, 28)}</td>
                       <td title={m.mensaje}>{recortar(m.mensaje, 60)}</td>
                       <td>{fechaMensaje(m.created_at)}</td>
-                      <td><span className={`mensaje-estado ${m.leido ? 'leido' : 'no-leido'} admin-badge-${m.leido ? 'neutral' : 'warning'}`}>{m.leido ? 'Leído' : 'Sin leer'}</span></td>
+                      <td>
+                        <span className={`mensaje-estado ${estadoMensaje(m).clase} admin-badge-${estadoMensaje(m).badge}`}>
+                          {estadoMensaje(m).texto}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -286,6 +385,7 @@ const MensajesTab = ({ mensajes, setMensajes, errorMensajes, recargarMensajes, m
           onEditar={editarPieza}
           onReservar={reservasActivas() ? reservarPieza : null}
           onBuscar={() => setBuscando(true)}
+          onRespondido={respondido}
           onCerrar={() => setAbierto(null)}
         />
       )}

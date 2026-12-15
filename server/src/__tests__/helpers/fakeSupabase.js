@@ -48,7 +48,7 @@
 // filtro a la URL. Eso último lo cubre queryContract.test.js con el cliente real.
 //
 // Opciones:
-//   muebles, pedidos, categorias, clientes, refresh_tokens, mensajes_contacto,
+//   muebles, pedidos, categorias, clientes, refresh_tokens, mensajes_contacto, mensajes_respuestas,
 //   verificaciones_email, reservas  filas iniciales
 //   indiceUnicoStripe    emula el índice único de pedidos.stripe_session_id (código 23505)
 //   fallos               { 'tabla.accion': error | (consulta) => error|null } hace fallar esa
@@ -171,6 +171,7 @@ const crearFakeSupabase = ({
   clientes = [],
   refresh_tokens = [],
   mensajes_contacto = [],
+  mensajes_respuestas = [],
   alertas_disponibilidad = [],
   verificaciones_email = [],
   password_resets = [],
@@ -187,6 +188,7 @@ const crearFakeSupabase = ({
     clientes: clientes.map((fila) => ({ ...fila })),
     refresh_tokens: refresh_tokens.map((fila) => ({ ...fila })),
     mensajes_contacto: mensajes_contacto.map((fila) => ({ ...fila })),
+    mensajes_respuestas: mensajes_respuestas.map((fila) => ({ ...fila })),
     alertas_disponibilidad: alertas_disponibilidad.map((fila) => ({
       notificado_en: null,
       ...fila

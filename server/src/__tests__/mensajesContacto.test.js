@@ -142,8 +142,10 @@ describe('GET /api/admin/mensajes', () => {
       'id',
       'leido',
       'mensaje',
-      'nombre'
+      'nombre',
+      'respuestas'
     ]);
+    assert.deepEqual(res.body[0].respuestas, []);
     assert.equal(res.headers['cache-control'], 'private, no-store');
   });
 
@@ -211,5 +213,191 @@ describe('PATCH /api/admin/mensajes/:id/leido', () => {
     const res = await conAdmin(request(app).patch(`/api/admin/mensajes/${ID_2}/leido`));
     assert.equal(res.status, 500);
     assert.equal(res.body.error, 'Error al actualizar el mensaje.');
+  });
+});
+
+const RESPUESTAS = [
+  {
+    id: 'r2',
+    mensaje_id: ID_1,
+    texto: 'Segunda respuesta',
+    enviado_por: 'admin@test.com',
+    created_at: '2026-10-02T12:00:00Z'
+  },
+  {
+    id: 'r1',
+    mensaje_id: ID_1,
+    texto: 'Primera respuesta',
+    enviado_por: 'admin@test.com',
+    created_at: '2026-10-02T09:00:00Z'
+  }
+];
+
+describe('GET /api/admin/mensajes con respuestas', () => {
+  test('cada mensaje lleva sus respuestas, de la más antigua a la más nueva', async () => {
+    fake.tablas.mensajes_respuestas.push(...RESPUESTAS.map((r) => ({ ...r })));
+    const res = await conAdmin(request(app).get('/api/admin/mensajes'));
+    assert.equal(res.status, 200);
+    const [luis, ana] = res.body;
+    assert.deepEqual(luis.respuestas, []);
+    assert.deepEqual(
+      ana.respuestas.map((r) => r.texto),
+      ['Primera respuesta', 'Segunda respuesta']
+    );
+    assert.deepEqual(Object.keys(ana.respuestas[0]).sort(), [
+      'created_at',
+      'enviado_por',
+      'id',
+      'mensaje_id',
+      'texto'
+    ]);
+  });
+
+  test('si no se pueden leer las respuestas (p. ej. sin la tabla), la lista sale igual, sin ellas', async () => {
+    fake.fallos['mensajes_respuestas.select'] = {
+      code: '42P01',
+      message: 'relation does not exist'
+    };
+    const res = await conAdmin(request(app).get('/api/admin/mensajes'));
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 2);
+    assert.ok(res.body.every((m) => Array.isArray(m.respuestas) && m.respuestas.length === 0));
+    const log = JSON.stringify(registroErrores.mock.calls.map((c) => c.arguments));
+    assert.match(log, /No se pudieron leer las respuestas/);
+  });
+});
+
+describe('POST /api/admin/mensajes/:id/respuestas', () => {
+  const responder = (id, cuerpo) =>
+    conAdmin(request(app).post(`/api/admin/mensajes/${id}/respuestas`)).send(cuerpo);
+
+  test('guarda la respuesta, manda el email al cliente con su mensaje citado y marca el mensaje como leído', async () => {
+    const orden = [];
+    const enviar = mock.method(email, 'enviarRespuestaContacto', async () => {
+      orden.push(
+        fake.tablas.mensajes_respuestas.length === 1 ? 'email después de guardar' : 'email antes'
+      );
+      return true;
+    });
+
+    const res = await responder(ID_2, { texto: '  Sí, sigue disponible.  ' });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.texto, 'Sí, sigue disponible.');
+    assert.equal(res.body.mensaje_id, ID_2);
+    assert.equal(res.body.enviado_por, 'admin@test.com');
+    assert.deepEqual(orden, ['email después de guardar']);
+    assert.deepEqual(enviar.mock.calls[0].arguments[0], {
+      nombre: 'Luis',
+      email: 'luis@example.com',
+      texto: 'Sí, sigue disponible.',
+      mensajeOriginal: 'Segundo',
+      fechaOriginal: '2026-10-03T10:00:00Z'
+    });
+    assert.equal(fake.tablas.mensajes_contacto.find((m) => m.id === ID_2).leido, true);
+  });
+
+  test('a un mensaje ya leído no lo vuelve a escribir', async () => {
+    mock.method(email, 'enviarRespuestaContacto', async () => true);
+    const res = await responder(ID_1, { texto: 'Gracias' });
+    assert.equal(res.status, 201);
+    assert.equal(fake.escrituras.filter((e) => e.tabla === 'mensajes_contacto').length, 0);
+  });
+
+  test('si el email falla, borra la respuesta guardada y responde 502', async () => {
+    mock.method(email, 'enviarRespuestaContacto', async () => false);
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 502);
+    assert.equal(
+      res.body.error,
+      'No se pudo enviar el email. La respuesta no se ha guardado: inténtalo de nuevo.'
+    );
+    assert.equal(fake.tablas.mensajes_respuestas.length, 0);
+    assert.equal(fake.tablas.mensajes_contacto.find((m) => m.id === ID_2).leido, false);
+  });
+
+  test('si además no se puede borrar, lo apunta en el log y sigue respondiendo 502', async () => {
+    mock.method(email, 'enviarRespuestaContacto', async () => false);
+    fake.fallos['mensajes_respuestas.delete'] = { message: 'caído' };
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 502);
+    const log = JSON.stringify(registroErrores.mock.calls.map((c) => c.arguments));
+    assert.match(log, /No se pudo borrar la respuesta que no se envió/);
+  });
+
+  test('sin la tabla de respuestas: 503 y no se manda ningún email', async () => {
+    const enviar = mock.method(email, 'enviarRespuestaContacto', async () => true);
+    fake.fallos['mensajes_respuestas.insert'] = {
+      code: '42P01',
+      message: 'relation does not exist'
+    };
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 503);
+    assert.equal(
+      res.body.error,
+      'Responder desde el panel todavía no está activado. Contesta desde tu correo.'
+    );
+    assert.equal(enviar.mock.callCount(), 0);
+  });
+
+  test('otro error al guardar: 500 genérico y sin email', async () => {
+    const enviar = mock.method(email, 'enviarRespuestaContacto', async () => true);
+    fake.fallos['mensajes_respuestas.insert'] = { code: 'XX000', message: 'caído' };
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 500);
+    assert.equal(res.body.error, 'No se pudo enviar la respuesta.');
+    assert.equal(enviar.mock.callCount(), 0);
+  });
+
+  test('si falla marcar como leído, la respuesta ya ha salido: 201 y queda en el log', async () => {
+    mock.method(email, 'enviarRespuestaContacto', async () => true);
+    fake.fallos['mensajes_contacto.update'] = { message: 'caído' };
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 201);
+    const log = JSON.stringify(registroErrores.mock.calls.map((c) => c.arguments));
+    assert.match(log, /No se pudo marcar como leído el mensaje respondido/);
+  });
+
+  test('un error al leer el mensaje: 500 genérico', async () => {
+    fake.fallos['mensajes_contacto.select'] = { message: 'caído' };
+    const res = await responder(ID_2, { texto: 'Hola' });
+    assert.equal(res.status, 500);
+  });
+
+  test('sin texto, o con más de 5000 caracteres: 400 sin tocar nada', async () => {
+    const enviar = mock.method(email, 'enviarRespuestaContacto', async () => true);
+    const vacio = await responder(ID_2, { texto: '   ' });
+    assert.equal(vacio.status, 400);
+    assert.match(JSON.stringify(vacio.body), /Escribe la respuesta\./);
+    const largo = await responder(ID_2, { texto: 'a'.repeat(5001) });
+    assert.equal(largo.status, 400);
+    assert.match(JSON.stringify(largo.body), /máximo 5000 caracteres/);
+    assert.equal(enviar.mock.callCount(), 0);
+    assert.equal(fake.escrituras.length, 0);
+  });
+
+  test('un id que no es un UUID: 400; un mensaje que no existe: 404', async () => {
+    const enviar = mock.method(email, 'enviarRespuestaContacto', async () => true);
+    assert.equal((await responder('abc', { texto: 'Hola' })).status, 400);
+    assert.equal(
+      (await responder('33333333-3333-4333-8333-333333333333', { texto: 'Hola' })).status,
+      404
+    );
+    assert.equal(enviar.mock.callCount(), 0);
+  });
+
+  test('sin sesión, 401; con sesión de cliente, 403', async () => {
+    const ruta = `/api/admin/mensajes/${ID_2}/respuestas`;
+    assert.equal((await request(app).post(ruta).send({ texto: 'Hola' })).status, 401);
+    assert.equal(
+      (
+        await request(app)
+          .post(ruta)
+          .set('Authorization', `Bearer ${tokenCliente}`)
+          .send({ texto: 'Hola' })
+      ).status,
+      403
+    );
+    assert.equal(fake.escrituras.length, 0);
   });
 });

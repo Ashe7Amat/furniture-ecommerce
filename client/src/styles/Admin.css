@@ -1491,6 +1491,7 @@
 }
 .mensaje-estado.no-leido { background: var(--color-accent-text); color: var(--color-white); }
 .mensaje-estado.leido { background: var(--color-bg); color: var(--color-secondary); }
+.mensaje-estado.respondido { background: var(--color-bg); color: var(--color-success); }
 .mensajes-error { padding: 20px; border: 1px solid var(--color-danger); border-radius: 6px; }
 .mensajes-error p { margin: 0 0 12px; color: var(--color-danger); }
 .mensaje-modal { max-width: 600px; }
@@ -1513,6 +1514,29 @@
   margin: 0 0 20px;
 }
 .mensaje-acciones { display: flex; gap: 10px; }
+/* Respuestas enviadas desde el panel y la caja para contestar. */
+.mensaje-respuestas { margin: 0 0 20px; }
+.mensaje-respuestas h4 { margin: 0 0 8px; font-size: 0.88rem; color: var(--color-secondary); }
+.mensaje-respuestas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mensaje-respuestas li { border-left: 3px solid var(--color-border); padding: 4px 0 4px 12px; }
+.mensaje-respuesta-meta { font-size: 0.8rem; color: var(--color-secondary); overflow-wrap: anywhere; }
+.mensaje-respuesta-texto { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.mensaje-responder { display: grid; gap: 8px; margin: 0 0 20px; }
+.mensaje-responder label { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
+.mensaje-responder textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: inherit;
+  resize: vertical;
+}
+.mensaje-responder-ayuda { margin: 0; font-size: 0.8rem; color: var(--color-secondary); }
+.mensaje-responder-error { margin: 0; color: var(--color-danger); font-size: 0.88rem; }
+.mensaje-responder button { justify-self: start; }
 /* En el móvil cada mensaje es una tarjeta (quién, cuándo, si está leído, y el texto debajo): la tabla de
    cinco columnas obligaba a deslizar de lado y dejaba el mensaje en una columna de una palabra por línea.
    Los títulos de las columnas se quedan solo para el lector de pantalla. */
