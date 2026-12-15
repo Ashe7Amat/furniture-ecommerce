@@ -18,6 +18,7 @@ import { useIdioma } from '../context/LanguageContext';
 import { traducirCampoMueble } from '../i18n/traducciones';
 import { formatPrice, textoPrecio, tienePrecio } from '../utils/format';
 import { rutaPreguntarPorPieza } from '../utils/preguntarPorPieza';
+import { comprasActivas } from '../utils/compras';
 import { PLACEHOLDER_IMG, obtenerVariantesWebp } from '../utils/images';
 import { trackEvent } from '../utils/analytics';
 import { compartirPieza, urlWhatsappPieza } from '../utils/compartir';
@@ -312,7 +313,11 @@ const ProductDetail = () => {
     }
   };
 
-  const preguntar = mueble.estado !== 'vendido' && mueble.estado !== 'alquilado' && !tienePrecio(mueble);
+  // Con la compra online apagada (VITE_COMPRAS_ACTIVAS), el precio se ve pero el botón de la cesta
+  // se cambia por "Solicitar información", igual que una pieza sin precio.
+  const compraCerrada = tienePrecio(mueble) && !comprasActivas();
+  const preguntar =
+    mueble.estado !== 'vendido' && mueble.estado !== 'alquilado' && (!tienePrecio(mueble) || compraCerrada);
 
   const disp = conReservas && disponibilidad.para === mueble.id ? disponibilidad : null;
   const datosDisp = disp?.estado === 'lista' ? disp.datos : null;
@@ -706,13 +711,16 @@ const ProductDetail = () => {
                 </div>
               </>
             ) : preguntar ? (
-              <button
-                type="button"
-                className="pd-cta-btn pd-cta-solicitar"
-                onClick={() => setModalContactoAbierto(true)}
-              >
-                {t('product.solicitarInfo')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="pd-cta-btn pd-cta-solicitar"
+                  onClick={() => setModalContactoAbierto(true)}
+                >
+                  {t('product.solicitarInfo')}
+                </button>
+                {compraCerrada && <p className="pd-aviso-reservas">{t('product.compraOnlinePronto')}</p>}
+              </>
             ) : sinCompra ? (
               disp && !conCalendario && (
                 <button

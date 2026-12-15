@@ -74,6 +74,9 @@ export default defineConfig({
     globals: true,
     testTimeout: 30000,
     setupFiles: './src/setupTests.js',
+    // Los tests de siempre prueban la cesta y el pago, así que aquí la compra online está encendida.
+    // Los que prueban la compra cerrada la apagan con vi.stubEnv (ver compras.test.jsx).
+    env: { VITE_COMPRAS_ACTIVAS: 'true' },
     // e2e/ son los tests de Playwright (npm run test:e2e), no de Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**'],
     // Cobertura (tarea 7): solo con `npm run test:coverage`. Cuenta el código de src/, sin los tests

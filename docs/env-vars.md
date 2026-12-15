@@ -222,6 +222,18 @@ no las sustituye: si un comentario diverge de la plantilla, la plantilla es la f
   minutos (`s-maxage=120` más `stale-while-revalidate=300`), así que el cambio puede tardar en verse.
 - **Ejemplo:** `MOSTRAR_PRECIOS=false` (catálogo sin precios ni compra) o `MOSTRAR_PRECIOS=true`
 
+### `COMPRAS_ACTIVAS`
+- **Qué hace:** interruptor del servidor para la compra online, aparte de los precios.
+  - `true`: `POST /api/muebles/crear-sesion-pago` crea la sesión de pago en Stripe como siempre (si
+    `MOSTRAR_PRECIOS` también es `true`).
+  - Cualquier otro valor, o sin poner: esa ruta responde 403 («La compra online no está disponible…»)
+    sin leer la base de datos ni llamar a Stripe. Los precios se siguen viendo si `MOSTRAR_PRECIOS=true`.
+- **Formato:** `true` exacto, en minúsculas.
+- **Obligatoria:** no. **Por defecto, sin poner, está apagado** (catálogo solo informativo, 15 dic 2026).
+  Va a la par con `VITE_COMPRAS_ACTIVAS` del cliente: para reactivar la compra hay que poner las dos.
+- **Al cambiarla:** en Vercel (nave5-api) hay que redesplegar.
+- **Ejemplo:** `COMPRAS_ACTIVAS=true`
+
 ### `RESERVAS_ACTIVAS`
 - **Qué hace:** interruptor del servidor para las reservas por fechas (`docs/reservas-diseno.md`, 9.1).
   - `true`: `POST /api/reservas/sesion-pago` crea reservas provisionales y sus sesiones de pago.
@@ -256,6 +268,17 @@ no las sustituye: si un comentario diverge de la plantilla, la plantilla es la f
 - **Dónde se obtiene:** panel de GA4, Admin > Flujos de datos > Web.
 - **Obligatoria:** no -- si se deja en blanco, no se carga GA4.
 - **Ejemplo:** `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
+
+### `VITE_COMPRAS_ACTIVAS`
+- **Qué hace:** interruptor del cliente para la compra online. Con `true`, la ficha y la vista rápida
+  tienen el botón «Añadir a mi cesta» y la cesta deja «Confirmar Pedido». Con cualquier otro valor, o sin
+  poner, los precios se ven pero el botón se cambia por «Solicitar información» (con el aviso «De momento
+  no vendemos online…») y la cesta no deja pagar.
+- **Formato:** `true` exacto, en minúsculas.
+- **Obligatoria:** no. **Por defecto, sin poner, está apagado.** Va a la par con `COMPRAS_ACTIVAS` del
+  servidor. Los tests (Vitest y Playwright) la ponen a `true`.
+- **Al cambiarla:** en Vercel (nave5-demo) hay que redesplegar: Vite la mete en el código al construir.
+- **Ejemplo:** `VITE_COMPRAS_ACTIVAS=true`
 
 ### `VITE_RESERVAS_ACTIVAS`
 - **Qué hace:** interruptor del cliente para las reservas por fechas (`docs/reservas-diseno.md`, 9.1). Con

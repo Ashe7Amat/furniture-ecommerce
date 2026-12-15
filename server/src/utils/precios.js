@@ -9,6 +9,12 @@
 // panel (GET /api/admin/muebles) sigue viendo siempre los precios reales.
 const preciosVisibles = () => process.env.MOSTRAR_PRECIOS === 'true';
 
+// Compra online (COMPRAS_ACTIVAS): aparte de enseñar los precios, el cliente quiere que de momento
+// el catálogo sea solo informativo. Solo "true" deja iniciar un pago; sin poner, o con cualquier otro
+// valor, POST /api/muebles/checkout responde 403 aunque los precios se vean. La web tiene su propio
+// interruptor (VITE_COMPRAS_ACTIVAS) para quitar el botón de la cesta. Se lee en cada petición.
+const comprasActivas = () => process.env.COMPRAS_ACTIVAS === 'true';
+
 // Un mueble (o una lista) tal y como se le puede enseñar al público.
 const sinPreciosOcultos = (mueble) =>
   preciosVisibles() ? mueble : { ...mueble, precio_venta: null, precio_alquiler_dia: null };
@@ -18,4 +24,4 @@ const paraElPublico = (datos) =>
 const MENSAJE_COMPRA_CERRADA =
   'La compra online no está disponible en este momento. Pregúntanos por la pieza en la página de contacto.';
 
-module.exports = { preciosVisibles, paraElPublico, MENSAJE_COMPRA_CERRADA };
+module.exports = { preciosVisibles, comprasActivas, paraElPublico, MENSAJE_COMPRA_CERRADA };

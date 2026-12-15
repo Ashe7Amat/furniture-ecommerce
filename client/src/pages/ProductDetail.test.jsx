@@ -1237,3 +1237,32 @@ describe('ProductDetail — visor de galería y contador', () => {
     openSpy.mockRestore();
   });
 });
+
+// Compra online apagada (VITE_COMPRAS_ACTIVAS): el precio se ve, pero no se puede añadir a la cesta.
+describe('ProductDetail — compra online apagada', () => {
+  it('enseña el precio, cambia "Añadir a mi cesta" por "Solicitar información" y lo explica', async () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', '');
+    await montar();
+
+    expect(screen.getAllByText(/1\.?250/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Añadir a mi cesta' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Solicitar información' })).toBeInTheDocument();
+    expect(screen.getByText(/De momento no vendemos online/)).toBeInTheDocument();
+  });
+
+  it('una pieza sin precio no lleva el aviso de la venta online (sigue "Solicitar información")', async () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', '');
+    await montar({ ...MUEBLE, precio_venta: null, precio_alquiler_dia: null });
+
+    expect(screen.getByRole('button', { name: 'Solicitar información' })).toBeInTheDocument();
+    expect(screen.queryByText(/De momento no vendemos online/)).not.toBeInTheDocument();
+  });
+
+  it('con VITE_COMPRAS_ACTIVAS=true, el botón de la cesta vuelve', async () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', 'true');
+    await montar();
+
+    expect(screen.getByRole('button', { name: 'Añadir a mi cesta' })).toBeInTheDocument();
+    expect(screen.queryByText(/De momento no vendemos online/)).not.toBeInTheDocument();
+  });
+});

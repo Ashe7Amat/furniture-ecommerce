@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -306,5 +306,25 @@ describe('CartDrawer — consultar cesta por WhatsApp', () => {
     );
 
     expect(screen.getByRole('link', { name: etiqueta })).toBeInTheDocument();
+  });
+});
+
+describe('CartDrawer — compra online apagada', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('una cesta guardada de antes no deja pagar y se explica por qué', () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', '');
+    renderDrawer({ cartItems: [itemBase()], cartTotal: 90 });
+    expect(screen.getByRole('button', { name: 'Confirmar Pedido' })).toBeDisabled();
+    expect(screen.getByText(/De momento no vendemos online/)).toBeInTheDocument();
+  });
+
+  it('con VITE_COMPRAS_ACTIVAS=true se puede confirmar el pedido', () => {
+    vi.stubEnv('VITE_COMPRAS_ACTIVAS', 'true');
+    renderDrawer({ cartItems: [itemBase()], cartTotal: 90 });
+    expect(screen.getByRole('button', { name: 'Confirmar Pedido' })).toBeEnabled();
+    expect(screen.queryByText(/De momento no vendemos online/)).not.toBeInTheDocument();
   });
 });
